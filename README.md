@@ -8,11 +8,11 @@ Nominal settings cover **2.1–15 V**, **0.50–6.00 A**, and **72 W maximum V �
 
 1. Fit the Peltier's hot-side heatsink and connect its two factory leads to `J_TEC`, with the intended cooling polarity.
 2. Connect a computer to **USB PROGRAM**. Install the host tool's requirements, then run `python3 firmware/host/control.py configure 12.0 5.5` from the repository root.
-3. Connect **PD POWER**. A valid saved profile starts after approximately one second of qualified PD power. The programming cable can be removed while the output runs.
+3. Connect **PD POWER**. A valid saved profile starts after approximately one second of qualified PD power once the HOT probe has a fresh reading at or below 70 °C. The programming cable can be removed while the output runs.
 
 **POWER**, **RUN**, and **FAULT** LEDs show supply, output and fault state. USB commands change/save limits, stop/start output and enter the RP2040's ROM BOOTSEL loader for drag-and-drop UF2 flashing. A blank board defaults to 12 V / 5.5 A with output OFF until configured or explicitly started. Protective faults latch OFF; see [firmware and recovery instructions](firmware/README.md).
 
-Connect one [HiLetgo DS18B20 probe](https://www.amazon.com/dp/B00M1PM55K) to each **HOT** and **COLD** screw terminal: **red → 3V3, yellow → DATA, black → GND**. The selected Amazon five-pack has 1 m factory cables; two probes are used. USB `STATUS` reports both temperatures, validity, age and sensor status. Temperature monitoring is optional and does not change the saved voltage/current profile or automatically regulate temperature.
+Connect a [HiLetgo DS18B20 probe](https://www.amazon.com/dp/B00M1PM55K) to **HOT** for operation and an optional second probe to **COLD**: **red → 3V3, yellow → DATA, black → GND**. The selected Amazon five-pack has 1 m factory cables; two probes are used. USB `STATUS` reports both temperatures, validity, age and sensor status. A fresh HOT reading above 70 °C, or five seconds without a good HOT reading while running, latches output off.
 
 Plug the selected [Noctua NF-A8 PWM 12 V fan](https://www.amazon.com/dp/B00NEMG62M) directly into **FAN**, using its factory 4-pin cable. Its manufacturer-rated maximum draw is **0.08 A / 0.96 W**, within the board's 0.5 A continuous fan budget. The Molex 47053-1000 header also accepts compatible 12 V 3- and 4-wire PC fans. Fan power starts with qualified PD and stays on when the Peltier output is stopped. Tach and PWM are unconnected, so this Noctua runs at full speed (2200 rpm); connect directly without the supplied Low-Noise Adaptor. [Selection and specifications](docs/fan-sourcing.json) record the exact 12 V model, Amazon availability and compatibility.
 

@@ -15,9 +15,5 @@ bool pd_session_tick(pd_session *s, bool ready, bool saved_valid, uint32_t now) 
     return false;
   }
   if (!s->ready_previous) { s->ready_since = now; s->ready_previous = true; }
-  if (s->pending && !s->safety_latched && saved_valid && now - s->ready_since >= 1000u) {
-    s->pending = false;
-    return true;
-  }
-  return false;
+  return s->pending && !s->safety_latched && saved_valid && now - s->ready_since >= 1000u;
 }

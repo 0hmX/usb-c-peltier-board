@@ -31,8 +31,11 @@ static void failed(pd_temperature *sensor, pd_temp_status status, uint32_t now) 
   sensor->valid = false; sensor->converting = false;
   sensor->status = status; sensor->deadline = now + 1000u;
 }
+bool pd_temp_fresh(const pd_temperature *sensor, uint32_t now) {
+  return sensor->valid && now - sensor->sampled_at <= 2000u;
+}
 void pd_temp_tick(pd_temperature *sensor, const pd_temp_bus *bus, uint32_t now) {
-  if (sensor->valid && now - sensor->sampled_at > 2000u) {
+  if (sensor->valid && !pd_temp_fresh(sensor, now)) {
     sensor->valid = false; sensor->status = PD_TEMP_STALE;
   }
   if ((int32_t)(now - sensor->deadline) < 0) return;
@@ -77,12 +80,14 @@ const char *pd_temp_status_name(pd_temp_status status) {
 }
 void pd_temp_json(const pd_temperature *sensor, uint32_t now, const char *name, char *text, size_t size) {
   char temperature[16] = "null", age[16] = "null";
-  if (sensor->valid) {
+  bool fresh = pd_temp_fresh(sensor, now);
+  if (fresh) {
     int value = sensor->sixteenths_c;
     unsigned magnitude = (unsigned)(value < 0 ? -value : value);
     snprintf(temperature, sizeof temperature, "%s%u.%04u", value < 0 ? "-" : "", magnitude / 16u, (magnitude % 16u) * 625u);
   }
   if (sensor->ever_valid) snprintf(age, sizeof age, "%lu", (unsigned long)(now - sensor->sampled_at));
   snprintf(text, size, "\"%s_c\":%s,\"%s_valid\":%u,\"%s_age_ms\":%s,\"%s_status\":\"%s\"",
-    name, temperature, name, (unsigned)sensor->valid, name, age, name, pd_temp_status_name(sensor->status));
+    name, temperature, name, (unsigned)fresh, name, age, name,
+    pd_temp_status_name(sensor->valid && !fresh ? PD_TEMP_STALE : sensor->status));
 }
