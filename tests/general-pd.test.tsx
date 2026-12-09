@@ -411,6 +411,15 @@ describe("general USB-C PD Peltier driver", () => {
     expect(pinNet("U_MCU", 38)).toBe("OUTPUT_CURRENT_ADC")
   })
 
+  test("TEC voltage divider keeps OUTPUT_VOLTAGE_ADC within 3.3 V at maximum converter OVP", () => {
+    // TPS55289 §6.5 specifies a 24.5 V maximum trip point. RP2040 §2.9.5
+    // limits the analog input to IOVDD, which is 3.3 V on this board.
+    const topOhms = resistance("R_V_ADC_TOP") * 0.99
+    const bottomOhms = resistance("R_V_ADC_BOTTOM") * 1.01
+    // Opposite corners of the 1% resistor tolerances maximize the ADC voltage.
+    expect(24.5 * bottomOhms / (topOhms + bottomOhms)).toBeLessThanOrEqual(3.3)
+  })
+
   test("programming USB powers logic through a reverse-blocking mux and exposes real recovery pads", () => {
     expect(component("U_MCU").manufacturer_part_number).toBe("RP2040")
     expect(component("U_LOGIC_MUX").manufacturer_part_number).toBe("TPS2116DRLR")
