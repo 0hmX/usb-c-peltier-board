@@ -395,7 +395,7 @@ describe("general USB-C PD Peltier driver", () => {
     expect(pinNet("U_MCU", 2)).toBe("I2C_SDA")
     // ADC conversion factors must describe the installed sense network.
     for (const [top, bottom, rail, sense, pin, topOhms, bottomOhms] of [
-      ["R_V_ADC_TOP", "R_V_ADC_BOTTOM", "TEC_POS", "OUTPUT_VOLTAGE_ADC", 39, 100_000, 20_000],
+      ["R_V_ADC_TOP", "R_V_ADC_BOTTOM", "TEC_POS", "OUTPUT_VOLTAGE_ADC", 39, 100_000, 13_000],
       ["R_PD_ADC_TOP", "R_PD_ADC_BOTTOM", "VBUS_QUALIFIED", "INPUT_VOLTAGE_ADC", 40, 150_000, 22_000],
     ] as const) {
       expect(resistance(top)).toBe(topOhms)

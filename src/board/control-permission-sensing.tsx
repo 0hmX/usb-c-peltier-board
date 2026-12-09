@@ -14,7 +14,7 @@ export function PermissionAndSensing() {
       <schematictext text="CURRENT / GP26 ADC0" schX={-10.15} schY={0.35} fontSize={0.32} anchor="left" />
       <schematictext text="0.2 V/A; 1k + 100nF filter" schX={-10.15} schY={-0.35} fontSize={0.23} anchor="left" />
       <schematictext text="TEC VOLTAGE / GP27 ADC1" schX={-3.85} schY={0.35} fontSize={0.32} anchor="left" />
-      <schematictext text="100k / 20k: V_TEC / 6" schX={-3.85} schY={-0.35} fontSize={0.23} anchor="left" />
+      <schematictext text="100k / 13k: V_TEC x 13 / 113" schX={-3.85} schY={-0.35} fontSize={0.23} anchor="left" />
       <schematictext text="QUALIFIED PD / GP28 ADC2" schX={2.45} schY={0.35} fontSize={0.32} anchor="left" />
       <schematictext text="150k / 22k: V_PD x 22 / 172" schX={2.45} schY={-0.35} fontSize={0.23} anchor="left" />
       <schematictext text="PROGRAM VBUS / GP29 ADC3" schX={8.75} schY={0.35} fontSize={0.32} anchor="left" />
@@ -48,8 +48,8 @@ export function PermissionAndSensing() {
     <Resistor0603 name="R_V_ADC_TOP" schX={-2.8} schY={-1.4} schRotation={270} resistance="100k" pcbX={16} pcbY={-11} schSheetName="MONITOR"
       manufacturerPartNumber="0603WAF1003T5E" supplierPartNumbers={{ jlcpcb: ["C25803"] }}
       connections={{ pin1: "net.TEC_POS", pin2: "net.OUTPUT_VOLTAGE_ADC" }} />
-    <Resistor0603 name="R_V_ADC_BOTTOM" schX={-2.8} schY={-4.2} schRotation={270} resistance="20k" pcbX={16} pcbY={-15} schSheetName="MONITOR"
-      manufacturerPartNumber="0603WAF2002T5E" supplierPartNumbers={{ jlcpcb: ["C4184"] }}
+    <Resistor0603 name="R_V_ADC_BOTTOM" schX={-2.8} schY={-4.2} schRotation={270} resistance="13k" pcbX={16} pcbY={-15} schSheetName="MONITOR"
+      manufacturerPartNumber="0603WAF1302T5E" supplierPartNumbers={{ jlcpcb: ["C22797"] }}
       connections={{ pin1: "net.OUTPUT_VOLTAGE_ADC", pin2: "net.GND" }} />
     <Resistor0603 name="R_PD_ADC_TOP" schX={3.5} schY={-1.4} schRotation={270} resistance="150k" pcbX={-20} pcbY={-25} schSheetName="MONITOR"
       manufacturerPartNumber="0603WAF1503T5E" supplierPartNumbers={{ jlcpcb: ["C22807"] }}

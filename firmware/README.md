@@ -109,7 +109,7 @@ The build's custom board header is `include/general_pd_rp2040.h`.
 | HOT / COLD 1-Wire DATA | GP8 / 11; GP9 / 12 |
 | I2C0 SDA / SCL, converter address 0x75 | GP0 / 2; GP1 / 3 |
 | Current ADC0, nominal 0.2 V/A | GP26 / 38 |
-| Output ADC1, divider 100k/20k | GP27 / 39 |
+| Output ADC1, divider 100k/13k | GP27 / 39 |
 | Qualified PD input ADC2, divider 150k/22k | GP28 / 40 |
 | PROGRAM VBUS ADC3, divider 15k/20k | GP29 / 41 |
 | USB DM / DP via 27 Ω | Dedicated pins 46 / 47 |
