@@ -24,6 +24,7 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
     minViaEdgeToPadEdgeClearance={0.17} minViaHoleDiameter={0.3} minViaPadDiameter={0.6}
     minTraceToHoleEdgeClearance={0.25} minViaHoleEdgeToViaHoleEdgeClearance={0.25} minBoardEdgeClearance={0.3}
     pcbStyle={{ viaHoleDiameter: 0.3, viaPadDiameter: 0.6 }}
+    defaultViaTenting="both_sides"
     isViaInPadAllowed routeRemaining={false} schematicDisabled={schematicDisabled}
     pcbSx={{ "& silkscreentext": { visibility: "hidden" } }}
     schTraceAutoLabelEnabled schMaxTraceDistance={8}>

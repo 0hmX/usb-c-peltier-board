@@ -18,9 +18,17 @@ Plug the selected [Noctua NF-A8 PWM 12 V fan](https://www.amazon.com/dp/B00NEMG6
 
 For another module, configure limits within its ratings before connecting PD. The board provides fixed output polarity. Programming USB alone powers the control electronics and probe ports. The probe connectors expose independent 3.3 V GPIO signals for other digital sensors with suitable firmware; the existing SDA/SCL debug pads also expose the I²C bus.
 
+## Mount and wire the board
+
+Fit four M3 standoffs and a rigid insulating sheet below the PCB. Keep soldered pins clear of the sheet and keep the board off the heatsink. Support the USB cables at the enclosure so plugging and unplugging loads the chassis.
+
+Disconnect both USB cables before wiring the Peltier. Verify the module polarity from its documentation. For the screw-terminal revision, strip any tinned lead ends and crimp ferrules sized for the wire and accepted by the terminal. Tighten to the terminal specification and tug-check both leads.
+
+Mount the electronics above the cold plate. Route the probe and TEC cables down into drip loops before they rise to the PCB. Fit a ventilated guard over hot components and wait for the board and heatsink to cool before handling. See the [assembly instructions](docs/general-pd-driver.md#assembly-and-qualification).
+
 ## Board and build
 
-The **72.5 × 71 mm, four-layer board** uses **35.7% less area** than the original 100 × 80 mm layout. It routes power and signals with broad power copper, Kelvin shunt sensing, a whole-board inner1 ground plane and an inner2 ground reference beneath USB. It retains the original electrical net partition and separate PD/programming supply paths. All purchased parts and copper debug pads are on the top side. Both USB ports face left; TEC and probe terminals face right, and the fan header is top-entry near the bottom edge. It has **134 purchased component placements**, all with concrete JLCPCB identifiers, plus **16 copper debug pads** for SWD, boot/reset, rails, enable, current sensing and I²C. The pads are PCB features, excluded from the purchased BOM. All silkscreen is intentionally omitted, including connector names, polarity, pin-1 dots, footprint outlines and reference labels. Use the schematic and a separate assembly/wiring guide before fitting parts or connecting power.
+The **72.5 × 71 mm, four-layer board** uses **35.7% less area** than the original 100 × 80 mm layout. It routes power and signals with broad power copper, Kelvin shunt sensing, a whole-board inner1 ground plane and an inner2 ground reference beneath USB. It retains the original electrical net partition and separate PD/programming supply paths. All purchased parts and copper debug pads are on the top side. Both USB ports face left; TEC and probe terminals face right, and the fan header is top-entry near the bottom edge. It has **134 purchased component placements**, all with concrete JLCPCB identifiers, plus **10 copper debug pads** for SWD, boot/reset, logic rails, enable and I²C. The pads are PCB features, excluded from the purchased BOM. All silkscreen is intentionally omitted, including connector names, polarity, pin-1 dots, footprint outlines and reference labels. Use the schematic and a separate assembly/wiring guide before fitting parts or connecting power.
 
 ```sh
 bun install --frozen-lockfile

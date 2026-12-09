@@ -23,13 +23,13 @@ beforeAll(async () => {
 }, FIXTURE_RENDER_TIMEOUT)
 
 describe("complete PCB routing", () => {
-  test("routing preserves the original named pins, NC pins and electrical net partition", () => {
-    // Hash of canonical {net names, component.pin groups} from the original
-    // unrouted board. Copper IDs, placements and generated via ports are absent.
-    const originalNetlist = "2df111c39b7d3294a0155048451ab575d62202339edb9e6157b2c3a0de41d77b"
+  test("routing preserves the named pins, NC pins and electrical net partition after debug pad removal", () => {
+    // Hash of canonical {net names, component.pin groups} after removing the six
+    // high-energy probe pads. Copper IDs, placements and generated via ports are absent.
+    const originalNetlist = "d01006d554a260a10d3abcea0747bd1283f8cabca900ed0ca0380a618e64a0d4"
     expect(createHash("sha256").update(sourceConnectivity(circuit.getCircuitJson()).signature).digest("hex"))
       .toBe(originalNetlist)
-    expect(physical.requiredPortCount).toBe(430)
+    expect(physical.requiredPortCount).toBe(424)
     expect(physical.groups).toHaveLength(76)
     expect(physical.ignoredNcPortCount).toBe(39)
     // Physical package metal is limited to the original connector shells and
@@ -89,9 +89,20 @@ describe("complete PCB routing", () => {
       }
     }
     const layers = ["top", ...Array.from({ length: board.num_layers - 2 }, (_, i) => `inner${i + 1}`), "bottom"].sort()
-    expect(circuit.db.pcb_via.list().length).toBeGreaterThanOrEqual(routingData.vias.length)
-    for (const via of circuit.db.pcb_via.list()) {
-      expect(via.layers.map(String).sort()).toEqual(layers)
+    const vias = circuit.db.pcb_via.list()
+    // A layer transition can emit a second via record at the same through drill.
+    const drillSite = (via: typeof vias[number]) =>
+      [via.x.toFixed(6), via.y.toFixed(6), via.hole_diameter, via.outer_diameter].join(",")
+    const through = vias.filter(via => [...via.layers].sort().join() === layers.join())
+    const throughSites = new Set(through.map(drillSite))
+    expect(throughSites.size).toBeGreaterThanOrEqual(routingData.vias.length)
+    expect(vias.filter(via => !throughSites.has(drillSite(via))).map(via => via.pcb_via_id)).toEqual([])
+    expect([board.default_via_tented_on_top, board.default_via_tented_on_bottom]).toEqual([true, true])
+    const exposed = through.filter(via => via.tented_on_top === false || via.tented_on_bottom === false)
+    const thermal = inspectThermalVias(circuit.getCircuitJson())
+    expect(exposed.map(via => via.pcb_via_id).sort()).toEqual(
+      [...thermal.allowedErrorIds].map(pair => pair.slice("via_in_pad_".length, pair.indexOf("_pcb_smtpad_"))).sort())
+    for (const via of vias) {
       expect(via.hole_diameter).toBeGreaterThanOrEqual(board.min_via_hole_diameter!)
       expect(via.outer_diameter).toBeGreaterThanOrEqual(board.min_via_pad_diameter!)
       expect(via.outer_diameter).toBeGreaterThan(via.hole_diameter)

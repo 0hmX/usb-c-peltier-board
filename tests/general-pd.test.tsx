@@ -511,9 +511,9 @@ describe("general USB-C PD Peltier driver", () => {
 
     const probes = {
       TP_SWDIO: "SWDIO", TP_SWCLK: "SWCLK", TP_BOOTSEL: "BOOTSEL_PAD", TP_RUN: "MCU_RUN",
-      TP_3V3: "CTRL_3V3", TP_GND: "GND", TP_RAW_PD: "VBUS_RAW", TP_QUAL_PD: "VBUS_QUALIFIED",
-      TP_5V: "LOGIC_5V", TP_TEC: "TEC_POS", TP_OUT: "DRIVER_OUT", TP_EN: "DRIVER_ENABLE",
-      TP_ISP: "DRIVER_ISP", TP_ISN: "DRIVER_ISN", TP_SCL: "I2C_SCL", TP_SDA: "I2C_SDA",
+      TP_3V3: "CTRL_3V3", TP_GND: "GND",
+      TP_5V: "LOGIC_5V", TP_EN: "DRIVER_ENABLE",
+      TP_SCL: "I2C_SCL", TP_SDA: "I2C_SDA",
     }
     for (const [name, net] of Object.entries(probes)) {
       const source = component(name)
