@@ -20,7 +20,7 @@ import { SafetyInputs } from "./safety-inputs"
 
 export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicDisabled?: boolean } = {}) {
   // Exposed-pad thermal arrays require POFV; routing tests allow only the 13 exact pairs.
-  return <board width={72.5} height={71} outlineOffsetX={-3.75} outlineOffsetY={-0.5} layers={4} thickness={1.6} defaultViaTenting="both_sides"
+  return <board width={73.4} height={75.4} outlineOffsetX={-3.3} outlineOffsetY={-0.6} layers={4} thickness={1.6} defaultViaTenting="both_sides"
     title="USB-C PD Peltier driver · adjustable CC/CV"
     minTraceWidth={0.2} minTraceToPadEdgeClearance={0.17} minPadEdgeToPadEdgeClearance={0.17}
     minViaEdgeToPadEdgeClearance={0.17} minViaHoleDiameter={0.3} minViaPadDiameter={0.6}
@@ -32,12 +32,12 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
       "& group[name=OPERATOR_LABELS] silkscreentext": { visibility: "visible" },
     }}
     schTraceAutoLabelEnabled schMaxTraceDistance={8}>
-    {/* The left pair brackets the USB connectors; the right pair supports the load side. */}
-    {[-36, 28.5].flatMap(x => [-32.9, 31.9].map(y =>
+    {/* The center-left mount supports the board between the two USB ports. */}
+    {[[ -35.3, -33.4 ], [ -35.3, -8.6 ], [ -35.3, 32.4 ], [ 28.5, -33.7 ], [ 28.5, 32.4 ]].map(([x, y]) =>
       <Fragment key={`${x},${y}`}>
         <hole pcbX={x} pcbY={y} diameter={3.2} />
-        <keepout pcbX={x} pcbY={y} shape="circle" radius={3} layers={["top", "inner1", "inner2", "bottom"]} />
-      </Fragment>))}
+        <keepout pcbX={x} pcbY={y} shape="circle" radius={3.75} layers={["top", "inner1", "inner2", "bottom"]} />
+      </Fragment>)}
     <net name="GND" isGroundNet />
     <net name="TEC_POS" isPowerNet />
     <net name="OUTPUT_CURRENT_ADC" isPowerNet={false} />
@@ -147,25 +147,33 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
       connections={{ pin1: "net.GND", pin2: "net.TEC_POS" }} />
 
     <group name="OPERATOR_LABELS">
-      <silkscreentext pcbX={-5.9} pcbY={-34.4} fontSize={1.2} text="STOP" />
-      <silkscreentext pcbX={-33} pcbY={17.2} fontSize={1.4} text="PD 20V" />
-      <silkscreentext pcbX={-34} pcbY={-27} fontSize={1.4} text="PROG" />
-      <silkscreentext pcbX={19} pcbY={-25} fontSize={1.2} text="FAN" />
-      <silkscreentext pcbX={20} pcbY={-23.5} fontSize={1} text="1" />
-      <silkscreentext pcbX={0} pcbY={32.5} fontSize={1.4} text="HOT SURFACES" />
-      <silkscreentext pcbX={0} pcbY={30} fontSize={1.4} text="DISCONNECT PD BEFORE WIRING" />
-      <silkscreentext pcbX={31.4} pcbY={20.5} fontSize={1.15} pcbRotation={90} text="TEC+" />
-      <silkscreentext pcbX={31.4} pcbY={25.5} fontSize={1.15} pcbRotation={90} text="TEC−" />
-      <silkscreentext pcbX={28.9} pcbY={16.4} fontSize={1.3} text="HOT" />
-      <silkscreentext pcbX={26.35} pcbY={8.65} fontSize={0.82} anchorAlignment="center_right" text="3V3" />
-      <silkscreentext pcbX={26.35} pcbY={11} fontSize={0.82} anchorAlignment="center_right" text="DATA" />
-      <silkscreentext pcbX={26.35} pcbY={13.15} fontSize={0.82} anchorAlignment="center_right" text="GND" />
-      <silkscreentext pcbX={24.45} pcbY={8.65} fontSize={0.8} text="1" />
-      <silkscreentext pcbX={28.8} pcbY={1.2} fontSize={1.3} text="COLD" />
-      <silkscreentext pcbX={26} pcbY={-10.5} fontSize={0.82} anchorAlignment="center_right" text="3V3" />
-      <silkscreentext pcbX={26} pcbY={-8} fontSize={0.82} anchorAlignment="center_right" text="DATA" />
-      <silkscreentext pcbX={26} pcbY={-5.5} fontSize={0.82} anchorAlignment="center_right" text="GND" />
-      <silkscreentext pcbX={24.05} pcbY={-10.5} fontSize={0.8} text="1" />
+      <silkscreentext pcbX={-14.5} pcbY={-35.35} fontSize={2.2} anchorAlignment="center" text="STOP" />
+      <silkscreentext pcbX={-4.8} pcbY={-35.35} fontSize={2.2} anchorAlignment="center" text="THERMO" />
+      <silkscreentext pcbX={-33.5} pcbY={17.35} fontSize={2.2} anchorAlignment="center" text="PD 20V" />
+      <silkscreentext pcbX={-34} pcbY={-27.1} fontSize={2.2} anchorAlignment="center" text="PROG" />
+      <silkscreentext pcbX={19.2} pcbY={-28.55} fontSize={2.2} anchorAlignment="center" text="FAN" />
+      <silkscreentext pcbX={22.99} pcbY={-30.6} fontSize={2.2} anchorAlignment="center" text="1" />
+      <silkscreentext pcbX={0} pcbY={35.0} fontSize={2.2} anchorAlignment="center" text="HOT SURFACES" />
+      <silkscreentext pcbX={0} pcbY={32.6} fontSize={2.2} anchorAlignment="center" text="DISCONNECT USB BEFORE WIRING" />
+      <silkscreentext pcbX={32.05} pcbY={19.9} fontSize={2.2} pcbRotation={90} anchorAlignment="center" text="TEC+" />
+      <silkscreentext pcbX={32.05} pcbY={26.1} fontSize={2.2} pcbRotation={90} anchorAlignment="center" text="TEC-" />
+      <silkscreentext pcbX={29} pcbY={16.45} fontSize={2.2} anchorAlignment="center" text="HOT" />
+      <silkscreentext pcbX={28.7} pcbY={1.0} fontSize={2.2} anchorAlignment="center" text="COLD" />
+      <silkscreentext pcbX={22.45} pcbY={0.65} fontSize={2.2} anchorAlignment="center" text="4 NC" />
+      <silkscreentext pcbX={-13.2} pcbY={-36.83} fontSize={2.2} anchorAlignment="center" text="1 3V3  2 DATA  3 GND" />
+      <silkscreentext pcbX={23.7} pcbY={-17.27} fontSize={2.2} anchorAlignment="center" text="PWR" />
+      <silkscreentext pcbX={28.2} pcbY={-13.95} fontSize={2.2} anchorAlignment="center" text="RUN" />
+      <silkscreentext pcbX={30.3} pcbY={-17.27} fontSize={2.2} anchorAlignment="center" text="FLT" />
+      <silkscreentext pcbX={2.4} pcbY={-26.85} fontSize={2.2} anchorAlignment="center" text="SWCLK" />
+      <silkscreentext pcbX={4.5} pcbY={-32.5} fontSize={2.2} anchorAlignment="center" text="SWDIO" />
+      <silkscreentext pcbX={7.9} pcbY={-30.65} fontSize={2.2} anchorAlignment="center" text="RUN" />
+      <silkscreentext pcbX={7.5} pcbY={-36.52} fontSize={2.2} anchorAlignment="center" text="BOOTSEL" />
+      <silkscreentext pcbX={10.5} pcbY={-32.05} fontSize={2.2} anchorAlignment="center" text="GND" />
+      <silkscreentext pcbX={-22.2} pcbY={-21.15} fontSize={2.2} anchorAlignment="center" text="5V" />
+      <silkscreentext pcbX={-7.45} pcbY={-21.7} fontSize={2.2} anchorAlignment="center" text="3V3" />
+      <silkscreentext pcbX={9.0} pcbY={-6.3} fontSize={2.2} anchorAlignment="center" text="EN" />
+      <silkscreentext pcbX={-12.3} pcbY={-6.25} fontSize={2.2} anchorAlignment="center" text="SCL" />
+      <silkscreentext pcbX={-10} pcbY={-12.7} fontSize={2.2} anchorAlignment="center" text="SDA" />
     </group>
 
     <RoutedCopper {...routingData as RoutedCopperData} />

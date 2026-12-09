@@ -63,12 +63,12 @@ test("five M3 standoffs have 7.5 mm all-layer keepouts and 3 mm edge webs", () =
 test("top silkscreen identifies power, probe wiring and safety controls", () => {
   const labels = circuit.db.pcb_silkscreen_text.list().filter(label => label.layer === "top")
     .map(label => label.text)
-  for (const text of ["TEC+", "TEC-", "HOT", "COLD", "PD 20V", "PROG", "FAN",
-    "HOT SURFACES", "DISCONNECT PD BEFORE WIRING"]) {
+  for (const text of ["TEC+", "TEC-", "HOT", "COLD", "PD 20V", "PROG", "FAN", "1", "STOP", "THERMO",
+    "HOT SURFACES", "DISCONNECT USB BEFORE WIRING"]) {
     expect(labels).toContain(text)
   }
-  for (const pin of ["3V3", "DATA", "GND"]) {
-    expect(labels.filter(label => label === pin)).toHaveLength(2)
+  for (const label of ["1 3V3  2 DATA  3 GND", "4 NC", "PWR", "RUN", "FLT", "SWCLK", "SWDIO", "BOOTSEL", "GND", "5V", "3V3", "EN", "SCL", "SDA"]) {
+    expect(labels).toContain(label)
   }
 })
 
@@ -78,8 +78,11 @@ test("the Gerber prints the complete TEC minus and legible operator legends", as
     const input = join(dir, "fixture.circuit.json")
     const output = join(dir, "fab.zip")
     await Bun.write(input, JSON.stringify(circuit.getCircuitJson()))
-    const exported = Bun.spawnSync(["./node_modules/.bin/tsci", "export", input, "-f", "gerbers", "-o", output])
+    const exported = Bun.spawnSync(["bun", "run", "scripts/export-fabrication.ts", input, output])
     if (exported.exitCode !== 0) throw new Error(exported.stderr.toString())
+    const entries = Bun.spawnSync(["unzip", "-Z1", output])
+    expect(entries.exitCode).toBe(0)
+    expect(entries.stdout.toString().match(/^drill-L\d+-L\d+\.drl$/gm)).toEqual(["drill-L1-L4.drl"])
     const extracted = Bun.spawnSync(["unzip", "-p", output, "F_SilkScreen.gbr"])
     if (extracted.exitCode !== 0) throw new Error(extracted.stderr.toString())
     const gerber = extracted.stdout.toString()
