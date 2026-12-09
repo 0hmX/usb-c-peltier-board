@@ -96,9 +96,12 @@ static void conversion_and_telemetry(void) {
   pd_temp_tick(&hot, &bus, 1050); assert(hot.valid && hot.converting);
   probes[0].data[8] ^= 1;
   pd_temp_tick(&hot, &bus, 1850);
-  assert(!hot.valid && hot.status == PD_TEMP_CRC && hot.sampled_at == 800);
+  assert(hot.valid && hot.status == PD_TEMP_CRC && hot.sampled_at == 800);
   pd_temp_json(&hot, 1900, "hot", text, sizeof text);
-  assert(strstr(text, "\"hot_c\":null") && strstr(text, "\"hot_age_ms\":1100"));
+  assert(strstr(text, "\"hot_c\":85.0000") && strstr(text, "\"hot_age_ms\":1100"));
+  probes[0].reset_status = PD_TEMP_BUS;
+  pd_temp_tick(&hot, &bus, hot.deadline);
+  assert(!hot.valid && hot.status == PD_TEMP_BUS);
   set_temperature(1, -162, 3);
   pd_temp_tick(&cold, &bus, 1900); pd_temp_tick(&cold, &bus, 2700);
   assert(cold.valid && cold.sixteenths_c == -162 && !hot.valid); /* Independent ports. */
