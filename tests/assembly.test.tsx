@@ -150,8 +150,8 @@ describe("native Peltier assembly", () => {
         // no silk, keep the established physical USB face/anchor contract, not
         // the now outline-free inference (which points at the wrong edge).
         expect(pcb.rotation).toBe(270)
-        expect(connection.boardPoint[0]).toBeCloseTo(Number(pcb.display_offset_x) - 7.237483112, 5)
-        expect(connection.boardPoint[1]).toBeCloseTo(Number(pcb.display_offset_y), 5)
+        expect(connection.boardPoint[0]).toBeCloseTo(parseFloat(String(pcb.display_offset_x)) - 7.237483112, 5)
+        expect(connection.boardPoint[1]).toBeCloseTo(parseFloat(String(pcb.display_offset_y)), 5)
         expect(externalGeometry(connection.partName).source.display_name).toContain("Cable Matters 201440")
       }
       const { cad, mesh } = externalGeometry(connection.partName)
