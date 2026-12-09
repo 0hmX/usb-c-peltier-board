@@ -103,7 +103,7 @@ static bool sample(unsigned channel, uint16_t *value) {
 static bool measure(void) {
   uint16_t current, voltage, input, program;
   if (!sample(0, &current) || !sample(1, &voltage) || !sample(2, &input) || !sample(3, &program)) return false;
-  measured_mv = (uint16_t)((uint32_t)voltage * PD_ADC_REFERENCE_MV * 6u / 4095u);
+  measured_mv = (uint16_t)((uint32_t)voltage * PD_ADC_REFERENCE_MV * 113u / (4095u * 13u));
   measured_ma = (uint16_t)((uint32_t)current * PD_ADC_REFERENCE_MV * 5u / 4095u);
   input_mv = (uint16_t)((uint32_t)input * PD_ADC_REFERENCE_MV * 172u / (4095u * 22u));
   program_mv = (uint16_t)((uint32_t)program * PD_ADC_REFERENCE_MV * 7u / (4095u * 4u));

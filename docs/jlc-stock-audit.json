@@ -155,6 +155,12 @@
         "manufacturer_part_number": "CL05B104KB5NNNC",
         "jlcpcb_part_number": "C960916",
         "rating": "100nF 50V X7R"
+      },
+      {
+        "designators": ["R_V_ADC_BOTTOM"],
+        "manufacturer_part_number": "0603WAF1302T5E",
+        "jlcpcb_part_number": "C22797",
+        "rating": "13kΩ ±1%"
       }
     ],
     "current_bom": "docs/component-sourcing.csv"
