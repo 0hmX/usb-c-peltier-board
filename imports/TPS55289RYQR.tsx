@@ -36,7 +36,7 @@ export const TPS55289RYQR = (props: ChipProps<typeof pinLabels>) => {
     <chip
       pinLabels={pinLabels}
       pinAttributes={pinAttributes}
-      schWidth={4.6}
+      schWidth={3.4}
       schHeight={6.4}
       schPinArrangement={{
         leftSide: { pins: [7, 1, 3, 4, 6], direction: "top-to-bottom" },
