@@ -23,19 +23,20 @@ beforeAll(async () => {
 }, FIXTURE_RENDER_TIMEOUT)
 
 describe("complete PCB routing", () => {
-  test("routing preserves the named pins, NC pins and electrical net partition with keyed connectors and protected probe supplies", () => {
+  test("routing preserves the named pins, NC pins and electrical net partition with the active-low STOP input", () => {
     // Canonical {net names, component.pin groups} excludes placement and copper.
-    const originalNetlist = "12980515cb12f489451915cdb62a399dc670d3c830d22e0a1b8d007f281fa6c5"
+    const originalNetlist = "9ba11810d98ab4d54d1b0e0a04a2716a5d8cc393cd31f75ee9f724b7420e509d"
     expect(createHash("sha256").update(sourceConnectivity(circuit.getCircuitJson()).signature).digest("hex"))
       .toBe(originalNetlist)
-    expect(physical.requiredPortCount).toBe(428)
-    expect(physical.groups).toHaveLength(78)
-    expect(physical.ignoredNcPortCount).toBe(40)
+    expect(physical.requiredPortCount).toBe(435)
+    expect(physical.groups).toHaveLength(79)
+    expect(physical.ignoredNcPortCount).toBe(39)
     // Physical package metal is limited to the original connector shells and
     // verified USBLC6 flow-through conductors; it cannot stand in for PCB wires.
     const packageMetal = [
       ...["J_USB", "J_PROGRAM"].map(name => [17, "pin17_internal_1", "pin17_internal_2", "pin17_internal_3"].map(pin => `${name}.${pin}`)),
       ...[[1, 6], [3, 4]].map(pins => pins.map(pin => `U_PROGRAM_ESD.${pin}`)),
+      ...[[1, 2], [3, 4]].map(pins => pins.map(pin => `SW_STOP.${pin}`)),
     ].map(pins => pins.sort().join()).sort()
     expect([...new Set(sourceConnectivity(circuit.getCircuitJson()).internalKeys.map(pins => pins.sort().join()))].sort())
       .toEqual(packageMetal)

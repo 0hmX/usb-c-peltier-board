@@ -1,6 +1,6 @@
 # Simple USB-C PD Peltier driver
 
-An adjustable **voltage and current limited power driver** for two-wire DC Peltier modules, with two USB-C ports: **PD POWER** for the load and **USB PROGRAM** for firmware and serial configuration. The default module is one **HiLetgo TEC1-12706 from Amazon**, at **12 V / 5.5 A**. Control uses an **RP2040** with a 12 MHz crystal and 16 MiB QSPI flash. Two **DS18B20 probe ports** monitor the hot and cold sides, and a keyed PC fan header provides fixed **12 V / 0.5 A** fan power. There are no display or buttons.
+An adjustable **voltage and current limited power driver** for two-wire DC Peltier modules, with two USB-C ports: **PD POWER** for the load and **USB PROGRAM** for firmware and serial configuration. The default module is one **HiLetgo TEC1-12706 from Amazon**, at **12 V / 5.5 A**. Control uses an **RP2040** with a 12 MHz crystal and 16 MiB QSPI flash. Two **DS18B20 probe ports** monitor the hot and cold sides, and a keyed PC fan header provides fixed **12 V / 0.5 A** fan power. A top-side **STOP** switch provides an active-low GPIO11 signal to compatible firmware.
 
 Nominal settings cover **2.1–15 V**, **0.50–6.00 A**, and **72 W maximum V × I**. Use a **100 W, 20 V / 5 A USB-C PD source** and **5 A electronically marked cable**. The converter's hardware feedback loop limits current; firmware sets the limits and rejects combinations exceeding the power budget.
 
@@ -28,7 +28,7 @@ Mount the electronics above the cold plate. Route the probe and TEC cables down 
 
 ## Board and build
 
-The **72.5 × 71 mm, four-layer board** uses **35.7% less area** than the original 100 × 80 mm layout. It routes power and signals with broad power copper, Kelvin shunt sensing, a whole-board inner1 ground plane and an inner2 ground reference beneath USB. It retains separate PD and programming supply paths. All purchased parts and copper debug pads are on the top side. Both USB ports face left. The TEC, probe and fan connectors are top-entry. It has **137 purchased component placements**, all with concrete JLCPCB identifiers, plus **10 copper debug pads** for SWD, boot/reset, logic rails, enable and I²C. The pads are PCB features, excluded from the purchased BOM. Top silkscreen identifies the USB ports, TEC polarity, probe contacts, fan pin 1 and the hot-surface warning. Refer to the wiring guide before connecting power.
+The **72.5 × 71 mm, four-layer board** uses **35.7% less area** than the original 100 × 80 mm layout. It routes power and signals with broad power copper, Kelvin shunt sensing, a whole-board inner1 ground plane and an inner2 ground reference beneath USB. It retains separate PD and programming supply paths. All purchased parts and copper debug pads are on the top side. Both USB ports face left. The TEC, probe and fan connectors are top-entry. It has **139 purchased component placements**, all with concrete JLCPCB identifiers, plus **10 copper debug pads** for SWD, boot/reset, logic rails, enable and I²C. The pads are PCB features, excluded from the purchased BOM. Top silkscreen identifies the USB ports, TEC polarity, probe contacts, fan pin 1, STOP and the hot-surface warning. Refer to the wiring guide before connecting power.
 
 ```sh
 bun install --frozen-lockfile
@@ -51,7 +51,7 @@ TEC, HOT, COLD and FAN sit along the right board edge, with the sensor protectio
 
 Circuit TSX uses explicit parts, coordinates, purchasing identifiers and pin connections. Small files group the programming supply, RP2040, sensing, fan power and status/debug circuitry; CAD geometry calculations stay in the assembly model file.
 
-In **Schematic**, use the **Sheet** menu to follow the nine A4 pages: PD input, adjustable TEC power, USB/logic supplies, RP2040 signals, RP2040 power, permission/measurements, LEDs/debug, fan power, and temperature probes. The MCU units share one physical RP2040; labels carry signals between pages. `tests/schematic.test.tsx` renders the schematics with native rule checks and verifies symbol separation and all 57 MCU package pins.
+In **Schematic**, use the **Sheet** menu to follow the ten A4 pages: PD input, adjustable TEC power, USB/logic supplies, RP2040 signals, RP2040 power, permission/measurements, LEDs/debug, fan power, temperature probes, and STOP. The MCU units share one physical RP2040; labels carry signals between pages. `tests/schematic.test.tsx` renders the schematics with native rule checks and verifies symbol separation and all 57 MCU package pins.
 
 `index.circuit.tsx` opens the complete native assembly in the dev server's **3D** tab: the board, selected Peltier, two USB cables, both temperature probes, the Noctua fan and their factory cables. The **PCB** and **Schematic** tabs show the driver circuitry. External accessories use `assembly.device` / `assembly.part` CAD geometry and do not add purchased PCB parts or electrical nets. The export also produces `dist/assembly/assembly.html`, `assembly.glb` and `assembly.png`. Supplier component CAD, manufacturer fan CAD and illustrative probe/cable geometry are distinguished in [model provenance](assets/assembly/provenance.json).
 

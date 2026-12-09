@@ -16,6 +16,8 @@ import { A_0603WAF1001T5E as Resistor0603 } from "../../imports/A_0603WAF1001T5E
 import { CC0603KRX7R9BB104 as Capacitor100nF } from "../parts/C14663"
 import { CC0603KRX7R8BB105 as Capacitor1uF } from "../../imports/CC0603KRX7R8BB105"
 
+import { SafetyInputs } from "./safety-inputs"
+
 export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicDisabled?: boolean } = {}) {
   // Exposed-pad thermal arrays require POFV; routing tests allow only the 13 exact pairs.
   return <board width={72.5} height={71} outlineOffsetX={-3.75} outlineOffsetY={-0.5} layers={4} thickness={1.6} defaultViaTenting="both_sides"
@@ -139,11 +141,13 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
     <ControlBlock />
     <FanPowerBlock />
     <TemperaturePorts />
+    <SafetyInputs />
     <XT30UPB_M name="J_TEC" {...connectorPlacements.J_TEC} schX={19.5} schY={3} schSheetName="POWER"
       schPinArrangement={{ leftSide: [1, 2], rightSide: [] }}
       connections={{ pin1: "net.GND", pin2: "net.TEC_POS" }} />
 
     <group name="OPERATOR_LABELS">
+      <silkscreentext pcbX={-5.9} pcbY={-34.4} fontSize={1.2} text="STOP" />
       <silkscreentext pcbX={-33} pcbY={17.2} fontSize={1.4} text="PD 20V" />
       <silkscreentext pcbX={-34} pcbY={-27} fontSize={1.4} text="PROG" />
       <silkscreentext pcbX={19} pcbY={-25} fontSize={1.2} text="FAN" />
@@ -153,14 +157,15 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
       <silkscreentext pcbX={31.4} pcbY={20.5} fontSize={1.15} pcbRotation={90} text="TEC+" />
       <silkscreentext pcbX={31.4} pcbY={25.5} fontSize={1.15} pcbRotation={90} text="TEC−" />
       <silkscreentext pcbX={28.9} pcbY={16.4} fontSize={1.3} text="HOT" />
-      <silkscreentext pcbX={26.35} pcbY={9.3} fontSize={0.82} anchorAlignment="center_right" text="3V3" />
+      <silkscreentext pcbX={26.35} pcbY={8.65} fontSize={0.82} anchorAlignment="center_right" text="3V3" />
       <silkscreentext pcbX={26.35} pcbY={11} fontSize={0.82} anchorAlignment="center_right" text="DATA" />
       <silkscreentext pcbX={26.35} pcbY={13.15} fontSize={0.82} anchorAlignment="center_right" text="GND" />
+      <silkscreentext pcbX={24.45} pcbY={8.65} fontSize={0.8} text="1" />
       <silkscreentext pcbX={28.8} pcbY={1.2} fontSize={1.3} text="COLD" />
       <silkscreentext pcbX={26} pcbY={-10.5} fontSize={0.82} anchorAlignment="center_right" text="3V3" />
       <silkscreentext pcbX={26} pcbY={-8} fontSize={0.82} anchorAlignment="center_right" text="DATA" />
       <silkscreentext pcbX={26} pcbY={-5.5} fontSize={0.82} anchorAlignment="center_right" text="GND" />
-      <silkscreencircle pcbX={26.05} pcbY={-11.6} radius={0.25} />
+      <silkscreentext pcbX={24.05} pcbY={-10.5} fontSize={0.8} text="1" />
     </group>
 
     <RoutedCopper {...routingData as RoutedCopperData} />

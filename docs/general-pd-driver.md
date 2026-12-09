@@ -62,6 +62,10 @@ The keyed **Molex 47053-1000** header connects **pin1=GND, pin2=12V, pin3=tach N
 
 The selected fan is the **[Noctua NF-A8 PWM, Amazon B00NEMG62M](https://www.amazon.com/dp/B00NEMG62M)**, the standard beige/brown 12 V model. [Noctua's specifications](https://www.noctua.at/en/products/nf-a8-pwm/specifications) give **0.08 A maximum / 0.96 W**, a factory 4-pin plug and 200 mm sleeved cable, **2200 rpm**, **32.67 CFM**, an SSO2 bearing and **six-year warranty**. It plugs directly into the existing header and runs at full speed with PWM unconnected; use the direct cable without the Low-Noise Adaptor. The 80 × 80 × 25 mm frame is 81 × 81 × 27 mm with its anti-vibration pads. Amazon US showed **In Stock**, **$17.95**, **500+ bought in the past month**, **4.9/5 with 2,269 ratings**, sold by **Noctua Cooling Solutions** and shipped by **Amazon**, checked 14 October 2026. [The selection record](fan-sourcing.json) distinguishes US availability from other delivery regions. The fan and cable are external accessories; the PCB circuit and purchased JLC BOM are unchanged. The assembly shows connectivity and does not specify the hot-side heatsink or establish thermal performance.
 
+## Hardware STOP input
+
+The normally-open top-side SW_STOP ties RP2040 GPIO11 (physical pin 14) to GND when pressed. R_STOP_PULLUP holds it high at 3.3 V until pressed. The switch is a logic input and requires firmware that handles GPIO11. Disconnect PD before rewiring or servicing the board.
+
 ## Parts, cables and debug
 
 | Role | Selected source |
@@ -85,11 +89,12 @@ The selected fan is the **[Noctua NF-A8 PWM, Amazon B00NEMG62M](https://www.amaz
 | Reverse-blocking logic mux | TPS2116DRLR, C3235557; [TI datasheet](https://www.ti.com/lit/ds/symlink/tps2116.pdf) |
 | USB data protection | USBLC6-2SC6, C7519; [ST datasheet](https://www.st.com/resource/en/datasheet/cd00050750.pdf) |
 | Auxiliary 5 V / logic 3.3 V | LMR50410Y5FQDBVRQ1, C2871822 / TLV75533PDBVR, C404027; [buck](https://www.ti.com/lit/ds/symlink/lmr50410-q1.pdf), [LDO](https://www.ti.com/lit/ds/symlink/tlv755p.pdf) |
+| Hardware STOP | XKB TS-1187A-B-A-B, C318884, with a 10 kΩ pull-up |
 | Keyed TEC output | AMASS XT30UPB-M, C428721, pin 1 GND, pin 2 TEC positive. The connector's catalog current exceeds 8 A. Qualify the mated pair, leads and PCB under sustained load. |
 | POWER / RUN / FAULT | Yellow KT-0603Y C2287 / green KT-0603YG C2289 / red KT-0603R C2286 |
 | Both USB cables | [Cable Matters 201440](https://www.cablematters.com/pc-1532-123-usb-c-20-charging-cable-with-240w-power-delivery.aspx), 1 m, 5 A, e-marked, USB 2.0 data |
 
-[Inventory](component-sourcing.csv) records **137 purchased placements across 59 exact JLC SKUs**. The [timestamped stock snapshot](jlc-stock-audit.json) and CSV retain historical observations for the original 54 SKUs. The added C960916 capacitor and C22797 resistor still need a stock audit. Stock and pricing change; the tscircuit parts engine’s availability warnings are separate from these direct catalog observations and netlist validation. No fabrication or component order has been placed.
+[Inventory](component-sourcing.csv) records **139 purchased placements across 60 exact JLC SKUs**. The [timestamped stock snapshot](jlc-stock-audit.json) and CSV retain historical observations for the original 54 SKUs. The added C960916 capacitor and C22797 resistor still need a stock audit. Stock and pricing change; the tscircuit parts engine’s availability warnings are separate from these direct catalog observations and netlist validation. No fabrication or component order has been placed.
 
 Use wire rated for the configured current at the installation temperature. Seller lengths and gauges vary. Qualify extensions with the connector and module harness. Both selected USB cables support data, although PD POWER uses only power/CC. The model distinguishes their roles by color and labels; these are illustrative cable shapes.
 

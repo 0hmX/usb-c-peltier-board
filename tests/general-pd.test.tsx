@@ -354,6 +354,18 @@ describe("general USB-C PD Peltier driver", () => {
       root(sourcePin("U_MCU", 12).source_port_id))
   })
 
+  test("the normally-open STOP switch pulls GPIO11 low and has a 10 kΩ pull-up", () => {
+    expect(pinNet("U_MCU", 14)).toBe("STOP_N")
+    expect(component("SW_STOP").supplier_part_numbers?.jlcpcb).toEqual(["C318884"])
+    expect(pinNet("SW_STOP", 1)).toBe("STOP_N")
+    expect(pinNet("SW_STOP", 2)).toBe("STOP_N")
+    expect(pinNet("SW_STOP", 3)).toBe("GND")
+    expect(pinNet("SW_STOP", 4)).toBe("GND")
+    expect(resistance("R_STOP_PULLUP")).toBe(10_000)
+    expect(pinNet("R_STOP_PULLUP", 1)).toBe("CTRL_3V3")
+    expect(pinNet("R_STOP_PULLUP", 2)).toBe("STOP_N")
+  })
+
   test("reset and PD fault independently disable output while live logic has a 5 V driver bias", () => {
     expect(pinNet("U_DRIVER", 1)).toBe("DRIVER_ENABLE")
     expect(pinNet("R_DRIVER_EN_TOP", 1)).toBe("VBUS_QUALIFIED")
