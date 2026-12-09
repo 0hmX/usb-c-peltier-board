@@ -67,6 +67,9 @@ static void session_tests(void) {
   assert(!pd_session_tick(&session, true, true, 10));
   assert(!pd_session_tick(&session, true, true, 1009));
   assert(pd_session_tick(&session, true, true, 1010));
+  assert(session.pending); /* Wait for additional startup checks. */
+  assert(pd_session_tick(&session, true, true, 1020));
+  pd_session_cancel(&session);
   assert(!pd_session_tick(&session, true, true, 100000));
 
   /* A short readiness interruption restarts the qualification interval. */

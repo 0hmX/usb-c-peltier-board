@@ -16,20 +16,36 @@
 #include <stdio.h>
 #include <string.h>
 
-#define FAULT_MAGIC 0x53414645u
-#define FAULT_SCRATCH_INDEX 2u /* ROM USB uses0/1; SDK/ROM reboot uses4–7. */
+#define FAULT_TAG 0x53414600u
+#define FAULT_TAG_MASK 0xFFFFFF00u
+#define FAULT_SCRATCH_INDEX 2u /* ROM USB uses 0/1; SDK/ROM reboot uses 4–7. */
+#define LIMIT_WINDOW_SAMPLES 4u
 #define I2C_TIMEOUT_US 10000u
 #define PROFILE_OFFSET (PD_PROFILE_ADDRESS - XIP_BASE)
 _Static_assert(PICO_FLASH_SIZE_BYTES == 16u * 1024u * 1024u, "W25Q128JVSIQ is 16 MiB");
 _Static_assert(PROFILE_OFFSET + FLASH_SECTOR_SIZE == PICO_FLASH_SIZE_BYTES, "Profile reserves the final sector");
+
+/* These numeric fault codes are retained across watchdog resets. */
+typedef enum {
+  FAULT_NONE = 0, FAULT_ADC = 1, FAULT_PD = 2, FAULT_SETTINGS = 3, FAULT_BUS = 4,
+  FAULT_LOAD = 5, FAULT_LIMIT = 6, FAULT_SAVE = 7, FAULT_OVERTEMP = 8,
+  FAULT_HOT_SENSOR = 9, FAULT_RESET = 10
+} fault_code;
+static const char *const fault_names[] = {
+  [FAULT_NONE] = "NONE", [FAULT_ADC] = "ADC", [FAULT_PD] = "PD",
+  [FAULT_SETTINGS] = "SETTINGS", [FAULT_BUS] = "BUS", [FAULT_LOAD] = "LOAD",
+  [FAULT_LIMIT] = "LIMIT", [FAULT_SAVE] = "SAVE", [FAULT_OVERTEMP] = "OVERTEMP",
+  [FAULT_HOT_SENSOR] = "HOT_SENSOR", [FAULT_RESET] = "RESET_OR_PROTECTION"
+};
 
 static pd_settings settings, saved_settings;
 static pd_session session;
 static pd_temperature hot_sensor, cold_sensor;
 static bool running, constant_current, measurement_ok, saved_valid, usb_started, usb_attached, flash_valid;
 static uint16_t measured_mv, measured_ma, input_mv, program_mv;
-static uint8_t excessive_samples;
-static const char *fault;
+static uint32_t limit_mv_sum, limit_ma_sum;
+static uint8_t limit_samples, excessive_windows;
+static fault_code fault;
 static uint32_t boot_deadline;
 static bool boot_pending, program_present;
 static uint32_t milliseconds(void) { return (uint32_t)to_ms_since_boot(get_absolute_time()); }
@@ -38,13 +54,25 @@ static void kill(void) {
   gpio_put(PD_PERMISSION_PIN, false); gpio_put(PD_RUN_LED_PIN, false);
   running = false; constant_current = false;
 }
-static void fail(const char *reason, bool protective) {
-  kill(); fault = reason; pd_session_fault(&session, protective);
-  if (protective) watchdog_hw->scratch[FAULT_SCRATCH_INDEX] = FAULT_MAGIC;
+static void fail(fault_code reason, bool protective) {
+  kill();
+  if (protective || !session.safety_latched) fault = reason;
+  if (protective) watchdog_hw->scratch[FAULT_SCRATCH_INDEX] = FAULT_TAG | reason;
+  pd_session_fault(&session, protective);
   gpio_put(PD_FAULT_LED_PIN, true);
 }
+static fault_code restore_fault(bool watchdog_reset) {
+  uint32_t retained = watchdog_hw->scratch[FAULT_SCRATCH_INDEX];
+  if ((retained & FAULT_TAG_MASK) == FAULT_TAG) {
+    uint32_t code = retained & ~FAULT_TAG_MASK;
+    if (code > FAULT_NONE && code < count_of(fault_names)) return (fault_code)code;
+    /* Older firmware stored the same tag with a legacy byte (0x45). */
+  } else if (!watchdog_reset) return FAULT_NONE;
+  watchdog_hw->scratch[FAULT_SCRATCH_INDEX] = FAULT_TAG | FAULT_RESET;
+  return FAULT_RESET;
+}
 void isr_hardfault(void) {
-  kill(); watchdog_hw->scratch[FAULT_SCRATCH_INDEX] = FAULT_MAGIC;
+  kill(); (void)restore_fault(true); /* Preserve a previously retained reason. */
   while (1) tight_loop_contents();
 }
 static void gpio_init_safe(void) {
@@ -98,41 +126,62 @@ static bool driver_write_verified(uint8_t reg, uint8_t value) {
 static void start_output(void) {
   kill(); pd_session_cancel(&session); sleep_ms(2); /* EN low resets OE to zero. */
   measurement_ok = measure();
-  if (!measurement_ok) { fail("ADC", true); return; }
-  if (!pd_ready()) { fail("PD", false); return; }
-  if (!pd_valid(&settings)) { fail("SETTINGS", true); return; }
+  if (!measurement_ok) { fail(FAULT_ADC, true); return; }
+  if (!pd_ready()) { fail(FAULT_PD, false); return; }
+  if (!pd_valid(&settings)) { fail(FAULT_SETTINGS, true); return; }
+  if (!pd_temp_fresh(&hot_sensor, milliseconds())) { fail(FAULT_HOT_SENSOR, false); return; }
+  if (hot_sensor.sixteenths_c > PD_HOT_LIMIT_SIXTEENTHS_C) { fail(FAULT_OVERTEMP, true); return; }
   gpio_put(PD_PERMISSION_PIN, true); sleep_ms(5);
   uint16_t ref = pd_reference_code(settings.voltage_mv);
   if (!driver_write_verified(6, TPS_MODE_OFF) || !driver_write_verified(4, TPS_INTERNAL_FB) ||
       !driver_write_verified(0, (uint8_t)ref) || !driver_write_verified(1, (uint8_t)(ref >> 8)) ||
       !driver_write_verified(2, pd_current_code(settings.current_ma)) || !driver_write_verified(3, 0x00) ||
-      !driver_write_verified(5, TPS_CDC_FAULTS)) { fail("BUS", true); return; }
+      !driver_write_verified(5, TPS_CDC_FAULTS)) { fail(FAULT_BUS, true); return; }
   uint8_t status;
   measurement_ok = measure();
-  if (!measurement_ok) { fail("ADC", true); return; }
-  if (!pd_ready()) { fail("PD", false); return; }
-  if (!driver_read(7, &status)) { fail("BUS", true); return; }
-  if (status & TPS_FATAL_STATUS) { fail("LOAD", true); return; }
-  if (!driver_write_verified(6, TPS_MODE_ON)) { fail("BUS", true); return; }
-  running = true; fault = NULL; constant_current = false; excessive_samples = 0;
+  if (!measurement_ok) { fail(FAULT_ADC, true); return; }
+  if (!pd_ready()) { fail(FAULT_PD, false); return; }
+  if (!driver_read(7, &status)) { fail(FAULT_BUS, true); return; }
+  if (status & TPS_FATAL_STATUS) { fail(FAULT_LOAD, true); return; }
+  if (!pd_temp_fresh(&hot_sensor, milliseconds())) { fail(FAULT_HOT_SENSOR, false); return; }
+  if (!driver_write_verified(6, TPS_MODE_ON)) { fail(FAULT_BUS, true); return; }
+  running = true; fault = FAULT_NONE; constant_current = false;
+  limit_samples = excessive_windows = 0;
+  limit_mv_sum = limit_ma_sum = 0;
   pd_session_clear(&session); watchdog_hw->scratch[FAULT_SCRATCH_INDEX] = 0;
   gpio_put(PD_RUN_LED_PIN, true); gpio_put(PD_FAULT_LED_PIN, false);
 }
-static void stop_output(void) {
+static bool stop_output(void) {
   pd_session_cancel(&session);
-  if (running && !driver_write_verified(6, TPS_MODE_OFF)) { fail("BUS", true); return; }
-  running = false; constant_current = false; gpio_put(PD_RUN_LED_PIN, false);
+  if (running && !driver_write_verified(6, TPS_MODE_OFF)) {
+    fail(FAULT_BUS, true);
+    return false;
+  }
+  kill();
+  return true;
 }
 static void check_output(void) {
-  if (!pd_ready()) { fail("PD", false); return; }
-  if (!gpio_get(PD_DRIVER_FAULT_PIN)) { fail("LOAD", true); return; }
+  if (!pd_ready()) { fail(FAULT_PD, false); return; }
+  if (!gpio_get(PD_DRIVER_FAULT_PIN)) { fail(FAULT_LOAD, true); return; }
+  uint32_t now = milliseconds();
+  if (pd_temp_fresh(&hot_sensor, now) && hot_sensor.sixteenths_c > PD_HOT_LIMIT_SIXTEENTHS_C) {
+    fail(FAULT_OVERTEMP, true); return;
+  }
+  if (now - hot_sensor.sampled_at >= PD_HOT_TIMEOUT_MS) { fail(FAULT_HOT_SENSOR, true); return; }
   uint8_t status, mode;
-  if (!driver_read(7, &status) || !driver_read(6, &mode)) { fail("BUS", true); return; }
-  if ((status & TPS_FATAL_STATUS) || mode != TPS_MODE_ON) { fail("LOAD", true); return; }
+  if (!driver_read(7, &status) || !driver_read(6, &mode)) { fail(FAULT_BUS, true); return; }
+  if ((status & TPS_FATAL_STATUS) || mode != TPS_MODE_ON) { fail(FAULT_LOAD, true); return; }
   constant_current = (status & 0x40u) != 0;
-  if (measured_mv > settings.voltage_mv + 600u || measured_ma > settings.current_ma + 600u) {
-    if (++excessive_samples >= 3) fail("LIMIT", true);
-  } else excessive_samples = 0;
+  limit_mv_sum += measured_mv;
+  limit_ma_sum += measured_ma;
+  if (++limit_samples < LIMIT_WINDOW_SAMPLES) return;
+  /* Compare each window's mean against the limit without rounding. */
+  bool excessive = limit_mv_sum > LIMIT_WINDOW_SAMPLES * (settings.voltage_mv + 600u) ||
+                   limit_ma_sum > LIMIT_WINDOW_SAMPLES * (settings.current_ma + 600u);
+  limit_samples = 0;
+  limit_mv_sum = limit_ma_sum = 0;
+  excessive_windows = excessive ? excessive_windows + 1 : 0;
+  if (excessive_windows >= 2) fail(FAULT_LIMIT, true);
 }
 static bool save_profile(void) {
   if (running || !flash_valid) return false;
@@ -160,7 +209,7 @@ static void status(void) {
   pd_temp_json(&cold_sensor, now, "cold", cold, sizeof cold);
   snprintf(response, sizeof response,
     "{\"run\":%u,\"cc\":%u,\"pd\":%u,\"fault\":\"%s\",\"set_mv\":%u,\"limit_ma\":%u,\"approx_mv\":%u,\"approx_ma\":%u,\"input_mv\":%u,\"saved\":%u,\"boot_ready\":1,%s,%s}",
-    (unsigned)running, (unsigned)constant_current, (unsigned)pd_ready(), fault ? fault : "NONE",
+    (unsigned)running, (unsigned)constant_current, (unsigned)pd_ready(), fault_names[fault],
     (unsigned)settings.voltage_mv, (unsigned)settings.current_ma, (unsigned)measured_mv,
     (unsigned)measured_ma, (unsigned)input_mv, (unsigned)saved_valid, hot, cold);
   reply(response);
@@ -173,17 +222,17 @@ static void command(const char *line) {
     if (running) { reply("ERR STOP_FIRST"); return; }
     pd_set(&settings, c.voltage_mv, c.current_ma); pd_session_cancel(&session); reply("OK SET"); break;
   case CMD_RUN: if (!running) start_output(); reply(running ? "OK RUN" : "ERR RUN_CHECK_STATUS"); break;
-  case CMD_STOP: stop_output(); reply(running ? "ERR STOP" : "OK STOP"); break;
+  case CMD_STOP: reply(stop_output() ? "OK STOP" : "ERR STOP_BUS"); break;
   case CMD_SAVE:
     if (running) reply("ERR STOP_FIRST");
     else {
       pd_session_cancel(&session);
-      bool ok = save_profile(); if (!ok) fail("SAVE", true);
+      bool ok = save_profile(); if (!ok) fail(FAULT_SAVE, true);
       reply(ok ? "OK SAVE" : "ERR SAVE");
     }
     break;
   case CMD_CLEAR:
-    kill(); pd_session_clear(&session); watchdog_hw->scratch[FAULT_SCRATCH_INDEX] = 0; fault = NULL;
+    kill(); pd_session_clear(&session); watchdog_hw->scratch[FAULT_SCRATCH_INDEX] = 0; fault = FAULT_NONE;
     gpio_put(PD_FAULT_LED_PIN, false); reply("OK CLEAR"); break;
   case CMD_STATUS: status(); break;
   case CMD_BOOT:
@@ -221,14 +270,9 @@ static void usb_task(void) {
   }
 }
 static void check_saved_profile(uint32_t now) {
-  if (pd_session_tick(&session, pd_ready(), saved_valid, now)) {
+  if (pd_session_tick(&session, pd_ready(), saved_valid, now) && pd_temp_fresh(&hot_sensor, now)) {
     settings = saved_settings; start_output();
   }
-}
-static const char *restore_fault(bool watchdog_reset) {
-  if (!watchdog_reset && watchdog_hw->scratch[FAULT_SCRATCH_INDEX] != FAULT_MAGIC) return NULL;
-  watchdog_hw->scratch[FAULT_SCRATCH_INDEX] = FAULT_MAGIC;
-  return "RESET_OR_PROTECTION";
 }
 int main(void) {
   gpio_init_safe(); kill();
@@ -241,11 +285,11 @@ int main(void) {
   pd_defaults(&settings);
   saved_valid = flash_valid && pd_profile_read((const pd_profile *)PD_PROFILE_ADDRESS, &saved_settings);
   if (saved_valid) settings = saved_settings;
-  pd_session_init(&session, saved_valid, fault != NULL);
+  pd_session_init(&session, saved_valid, fault != FAULT_NONE);
   if (fault) gpio_put(PD_FAULT_LED_PIN, true);
   while (1) {
     measurement_ok = measure();
-    if (!measurement_ok) fail("ADC", true);
+    if (!measurement_ok && !session.safety_latched) fail(FAULT_ADC, true);
     if (running) check_output();
     usb_task();
     if (boot_pending && (int32_t)(milliseconds() - boot_deadline) >= 0) {

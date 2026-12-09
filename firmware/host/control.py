@@ -44,9 +44,14 @@ def exchange(connection, command):
 
 def parse_status(text):
     result = json.loads(text)
-    required = {"set_mv", "limit_ma", "input_mv", "saved", "boot_ready"}
+    required = {"set_mv", "limit_ma", "input_mv", "saved", "boot_ready", "fault"}
     if not isinstance(result, dict) or not required <= result.keys():
         raise ValueError("The selected serial port is not a compatible PD driver")
+    faults = {"NONE", "ADC", "PD", "SETTINGS", "BUS", "LOAD", "LIMIT", "SAVE",
+              "OVERTEMP", "HOT_SENSOR", "RESET_OR_PROTECTION"}
+    fault = result["fault"]
+    if not isinstance(fault, str) or fault not in faults:
+        raise ValueError("Invalid driver fault")
     statuses = {"WARMUP", "CONVERTING", "OK", "MISSING", "BUS", "ROM_CRC",
                 "FAMILY", "PARASITE", "CONVERSION", "CRC", "DATA", "STALE"}
     for name in ("hot", "cold"):
@@ -71,7 +76,7 @@ def main():
     configure = commands.add_parser("configure", help="Set and save an autonomous profile")
     configure.add_argument("voltage", type=mill_units, help="Volts, e.g. 12.0")
     configure.add_argument("current", type=mill_units, help="Amperes, e.g. 5.5")
-    configure.add_argument("--run", action="store_true", help="Start now when PD power is qualified")
+    configure.add_argument("--run", action="store_true", help="Start now when PD power is qualified and the HOT probe is ready")
     for name in ("status", "run", "stop", "clear", "boot"):
         commands.add_parser(name)
     args = parser.parse_args()

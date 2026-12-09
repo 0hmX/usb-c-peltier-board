@@ -26,6 +26,7 @@ typedef struct {
 uint8_t pd_temp_crc(const uint8_t *bytes, size_t length);
 pd_temp_status pd_temp_decode(const uint8_t scratchpad[9], int16_t *sixteenths_c);
 void pd_temp_init(pd_temperature *sensor, unsigned pin, uint32_t now);
+bool pd_temp_fresh(const pd_temperature *sensor, uint32_t now);
 void pd_temp_tick(pd_temperature *sensor, const pd_temp_bus *bus, uint32_t now);
 const char *pd_temp_status_name(pd_temp_status status);
 void pd_temp_json(const pd_temperature *sensor, uint32_t now, const char *name, char *text, size_t size);

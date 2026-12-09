@@ -9,6 +9,8 @@
 #define PD_MAX_MW 72000u
 #define PD_DEFAULT_MV 12000u
 #define PD_DEFAULT_MA 5500u
+#define PD_HOT_LIMIT_SIXTEENTHS_C (70 * 16)
+#define PD_HOT_TIMEOUT_MS 5000u
 #define TPS_ADDRESS 0x75u
 #define TPS_MODE_OFF 0x30u
 #define TPS_MODE_ON 0xB0u

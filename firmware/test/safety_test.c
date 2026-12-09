@@ -37,7 +37,7 @@ static void reset_fixture(void) {
   pd_session_init(&session, saved_valid, false);
   pd_temp_init(&hot_sensor, PD_HOT_SENSOR_PIN, now_ms);
   pd_temp_init(&cold_sensor, PD_COLD_SENSOR_PIN, now_ms);
-  fault = NULL;
+  fault = FAULT_NONE;
   kill();
   measurement_ok = measure();
 }
@@ -57,7 +57,7 @@ static void run_cool(void) {
 static void stop_bus_failure(void) {
   run_cool();
   i2c_ok = false;
-  CHECK(strncmp(send("STOP"), "ERR ", 4) == 0);
+  CHECK(strcmp(send("STOP"), "ERR STOP_BUS\r\n") == 0);
   CHECK(!gpio_state[PD_PERMISSION_PIN] && !running && session.safety_latched);
   CHECK(strstr(send("STATUS"), "\"fault\":\"BUS\"") != NULL);
 }
@@ -72,10 +72,34 @@ static void auto_requires_hot_sample(void) {
   CHECK(running);
 }
 
+static void run_requires_fresh_hot_sample(void) {
+  CHECK(strcmp(send("RUN"), "ERR RUN_CHECK_STATUS\r\n") == 0);
+  CHECK(!gpio_state[PD_PERMISSION_PIN] && !session.safety_latched);
+  hot_sample(35 * 16);
+  now_ms += 2001;
+  CHECK(strcmp(send("RUN"), "ERR RUN_CHECK_STATUS\r\n") == 0);
+  CHECK(!gpio_state[PD_PERMISSION_PIN] && !session.safety_latched);
+  run_cool();
+  CHECK(strcmp(send("STOP"), "OK STOP\r\n") == 0);
+  CHECK(!gpio_state[PD_PERMISSION_PIN] && !running);
+}
+
 static void overtemperature(void) {
   run_cool();
-  hot_sample(71 * 16);
+  hot_sample(PD_HOT_LIMIT_SIXTEENTHS_C);
   check_output();
+  CHECK(running);
+  hot_sample(PD_HOT_LIMIT_SIXTEENTHS_C + 1);
+  check_output();
+  CHECK(!running && !gpio_state[PD_PERMISSION_PIN] && session.safety_latched);
+  CHECK(strstr(send("STATUS"), "\"fault\":\"OVERTEMP\"") != NULL);
+}
+
+static void hot_start(void) {
+  hot_sample(PD_HOT_LIMIT_SIXTEENTHS_C + 1);
+  check_saved_profile(now_ms);
+  now_ms += 1000;
+  check_saved_profile(now_ms);
   CHECK(!running && !gpio_state[PD_PERMISSION_PIN] && session.safety_latched);
   CHECK(strstr(send("STATUS"), "\"fault\":\"OVERTEMP\"") != NULL);
 }
@@ -84,10 +108,10 @@ static void hot_sample_timeout(void) {
   run_cool();
   hot_sensor.valid = false;
   hot_sensor.status = PD_TEMP_CRC;
-  now_ms = hot_sensor.sampled_at + 4900;
+  now_ms = hot_sensor.sampled_at + PD_HOT_TIMEOUT_MS - 1;
   check_output();
   CHECK(running);
-  now_ms += 101;
+  ++now_ms;
   check_output();
   CHECK(!running && !gpio_state[PD_PERMISSION_PIN] && session.safety_latched);
   CHECK(strstr(send("STATUS"), "\"fault\":\"HOT_SENSOR\"") != NULL);
@@ -108,6 +132,19 @@ static void adc_noise(void) {
   CHECK(running && !session.safety_latched);
 }
 
+static void sustained_adc_excess(void) {
+  const uint16_t sustained_current = 1700; /* About 6850 mA. */
+  run_cool();
+  for (unsigned i = 0; i < LIMIT_WINDOW_SAMPLES; ++i) current_sample(sustained_current);
+  CHECK(running);
+  for (unsigned i = 0; i < LIMIT_WINDOW_SAMPLES; ++i) current_sample(1489);
+  for (unsigned i = 0; i < LIMIT_WINDOW_SAMPLES; ++i) current_sample(sustained_current);
+  CHECK(running);
+  for (unsigned i = 0; i < LIMIT_WINDOW_SAMPLES; ++i) current_sample(sustained_current);
+  CHECK(!running && !gpio_state[PD_PERMISSION_PIN] && session.safety_latched);
+  CHECK(strstr(send("STATUS"), "\"fault\":\"LIMIT\"") != NULL);
+}
+
 static void retained_fault_reason(void) {
   run_cool();
   gpio_state[PD_DRIVER_FAULT_PIN] = false;
@@ -115,15 +152,24 @@ static void retained_fault_reason(void) {
   CHECK(strstr(send("STATUS"), "\"fault\":\"LOAD\"") != NULL);
   fault = restore_fault(true);
   CHECK(strstr(send("STATUS"), "\"fault\":\"LOAD\"") != NULL);
+  CHECK(restore_fault(false) == FAULT_LOAD);
+  CHECK(strcmp(send("CLEAR"), "OK CLEAR\r\n") == 0);
+  CHECK(restore_fault(false) == FAULT_NONE);
+  CHECK(restore_fault(true) == FAULT_RESET);
+  watchdog_regs.scratch[FAULT_SCRATCH_INDEX] = 0x53414645u;
+  CHECK(restore_fault(false) == FAULT_RESET);
 }
 
 int main(void) {
   const struct { const char *name; void (*check)(void); } tests[] = {
     {"STOP reports converter write failure", stop_bus_failure},
     {"saved profile waits for a HOT sample", auto_requires_hot_sample},
+    {"RUN requires a fresh HOT sample", run_requires_fresh_hot_sample},
     {"overtemperature latches output off", overtemperature},
+    {"an overheated HOT probe blocks automatic start", hot_start},
     {"invalid HOT sample times out", hot_sample_timeout},
     {"brief current noise leaves output running", adc_noise},
+    {"sustained excess trips both ADC windows", sustained_adc_excess},
     {"watchdog reset retains the fault reason", retained_fault_reason},
   };
   unsigned failed = 0;
