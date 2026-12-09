@@ -1,3 +1,4 @@
+import { A_1812L050_30PR } from "../../imports/A_1812L050_30PR"
 import { CL10B103KB8NNNC } from "../../imports/CL10B103KB8NNNC"
 import { A_2N7002 } from "../../imports/A_2N7002"
 import { BAT54W } from "../../imports/BAT54W"
@@ -63,8 +64,11 @@ export function FanPowerBlock() {
         3-pin fans use pins 1-3; 4-pin fans run at full speed with PWM unconnected.
         The open-collector tach output is pulled up to the MCU supply.
         https://noctua.at/pub/media/wysiwyg/Noctua_PWM_specifications_white_paper.pdf */}
+    <A_1812L050_30PR name="F_FAN" pcbX={-20.7} pcbY={-29.39} pcbRotation={180} layer="bottom"
+      schX={8.6} schY={2} schSheetName="FAN"
+      connections={{ pin1: "net.FAN_12V", pin2: "net.FAN_12V_OUT" }} />
     <PcFanHeader name="J_FAN" {...connectorPlacements.J_FAN} schX={11.5} schY={1.2} schRotation={0} schSheetName="FAN"
-      connections={{ pin1: "net.GND", pin2: "net.FAN_12V", pin3: "net.FAN_TACH_RAW" }} noConnect={["pin4"]} />
+      connections={{ pin1: "net.GND", pin2: "net.FAN_12V_OUT", pin3: "net.FAN_TACH_RAW" }} noConnect={["pin4"]} />
     <PESD15VL1BA name="D_FAN_TACH_ESD" pcbX={28.5} pcbY={-21.4}
       schX={11.5} schY={-3.8} schSheetName="FAN"
       connections={{ pin1: "net.FAN_TACH_RAW", pin2: "net.GND" }} />

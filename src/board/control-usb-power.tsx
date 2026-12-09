@@ -49,14 +49,14 @@ export function ProgrammingAndLogicPower() {
       schWidth={1.675} schHeight={0.875}
       schPinArrangement={{ leftSide: [5, 4], rightSide: [6, 3], topSide: [1], bottomSide: [2] }}
       connections={{ pin1: "net.AUX_BOOT", pin2: "net.GND", pin3: "net.AUX_5V",
-        pin4: "net.VBUS_RAW", pin5: "net.VBUS_RAW", pin6: "net.AUX_SW" }} />
+        pin4: "net.VBUS_FUSED", pin5: "net.VBUS_FUSED", pin6: "net.AUX_SW" }} />
     <SWPA4018S4R7MT name="L_AUX" schX={-5} schY={-4} schRotation={0} pcbX={-15} pcbY={-10.2} pcbRotation={0} schSheetName="LOGIC"
       connections={{ pin1: "net.AUX_SW", pin2: "net.AUX_5V" }} />
     {/* Raw PD capacitance remains below USB-C's 10 uF attachment limit. */}
     <Capacitor2u2F name="C_AUX_IN" schX={-15} schY={-6} schRotation={270} pcbX={-22} pcbY={-13.8} pcbRotation={180} schSheetName="LOGIC"
-      connections={{ pin1: "net.VBUS_RAW", pin2: "net.GND" }} />
+      connections={{ pin1: "net.VBUS_FUSED", pin2: "net.GND" }} />
     <Capacitor100nF name="C_AUX_HF" schX={-13} schY={-6} schRotation={270} maxVoltageRating="50V" pcbX={-21.7} pcbY={-11.9} pcbRotation={180} schSheetName="LOGIC"
-      connections={{ pin1: "net.VBUS_RAW", pin2: "net.GND" }} />
+      connections={{ pin1: "net.VBUS_FUSED", pin2: "net.GND" }} />
     <Capacitor100nF name="C_AUX_BOOT" schX={-8} schY={-1.5} schRotation={0} maxVoltageRating="50V" pcbX={-18.5} pcbY={-9} pcbRotation={270} schSheetName="LOGIC"
       connections={{ pin1: "net.AUX_BOOT", pin2: "net.AUX_SW" }} />
     <Capacitor10uF name="C_AUX_OUT" schX={-2} schY={-6} schRotation={270} maxVoltageRating="25V" pcbX={-13.400054} pcbY={-14.5} pcbRotation={270} schSheetName="LOGIC"

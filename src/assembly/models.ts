@@ -78,14 +78,14 @@ function tecLead(pin: "pin1" | "pin2", partName: string, offset: number, color: 
   const path: Point3[] = [boardPoint, [boardPoint[0], boardPoint[1], 16], [connectorPlacements.J_TEC.pcbX + 15, boardPoint[1], 16],
     [connectorPlacements.J_TEC.pcbX + 34, moduleCenter[1] + offset, 4], modulePoint]
   return { partName, boardConnector: "J_TEC", pin, boardPoint, modulePoint, path, position: boardPoint,
-    displayName: pin === "pin2" ? "TEC positive lead · red · path illustration" : "TEC negative lead · black · path illustration",
+    displayName: pin === "pin1" ? "TEC positive lead · red · path illustration" : "TEC negative lead · black · path illustration",
     model: wire(path.map(point => subtract(point, boardPoint)), 0.75, color) }
 }
 
 export const usbPdCable = usbCable("J_USB", "USB_PD_CABLE", 1, [0.19, 0.21, 0.25])
 export const usbProgramCable = usbCable("J_PROGRAM", "USB_PROGRAM_CABLE", -1, [0.68, 0.73, 0.79])
-export const tecPositiveLead = tecLead("pin2", "TEC_POS_LEAD", -3, [0.78, 0.17, 0.21])
-export const tecNegativeLead = tecLead("pin1", "TEC_NEG_LEAD", 3, [0.125, 0.14, 0.17])
+export const tecPositiveLead = tecLead("pin1", "TEC_POS_LEAD", -3, [0.78, 0.17, 0.21])
+export const tecNegativeLead = tecLead("pin2", "TEC_NEG_LEAD", 3, [0.125, 0.14, 0.17])
 
 // Selected HiLetgo B00M1PM55K housing dimensions are not published/verified.
 // These cylinders are explicitly illustrative, not seller-specified dimensions.
@@ -133,7 +133,7 @@ const fanBoardPoint = connectorPoint(connectorPlacements.J_FAN, [0, 0.98001455, 
 const fanJoin: Point3 = [fanBoardPoint[0], fanBoardPoint[1], 22]
 const fanColors = [
   { pin: "pin1", signal: "GND", colorName: "black", boardConnected: true, color: [0.03, 0.03, 0.035] as Point3 },
-  { pin: "pin2", signal: "FAN_12V", colorName: "yellow", boardConnected: true, color: [0.95, 0.76, 0.05] as Point3 },
+  { pin: "pin2", signal: "FAN_12V_OUT", colorName: "yellow", boardConnected: true, color: [0.95, 0.76, 0.05] as Point3 },
   { pin: "pin3", signal: "FAN_TACH_RAW", colorName: "green", boardConnected: true, color: [0.04, 0.5, 0.12] as Point3 },
   { pin: "pin4", signal: "PWM_NC", colorName: "blue", boardConnected: false, color: [0.04, 0.18, 0.85] as Point3 },
 ]

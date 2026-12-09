@@ -19,14 +19,14 @@
       {
         "nativePart": "TEC_POS_LEAD",
         "boardConnector": "J_TEC",
-        "pin": "pin2",
+        "pin": "pin1",
         "polarity": "positive",
         "illustrationColor": "red"
       },
       {
         "nativePart": "TEC_NEG_LEAD",
         "boardConnector": "J_TEC",
-        "pin": "pin1",
+        "pin": "pin2",
         "polarity": "negative",
         "illustrationColor": "black"
       }
@@ -172,7 +172,7 @@
       },
       {
         "pin": "pin2",
-        "signal": "FAN_12V",
+        "signal": "FAN_12V_OUT",
         "color": "yellow",
         "boardConnected": true
       },

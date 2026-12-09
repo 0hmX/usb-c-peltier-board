@@ -96,7 +96,7 @@ describe("general USB-C PD Peltier driver", () => {
     const placed = placedComponents(circuit)
     const nameOf = (id: string) => parts.find(part => part.source_component_id === id)?.name ?? id
     expect(placed.filter(part => part.layer === "bottom").map(part => nameOf(part.source_component_id)).sort())
-      .toEqual(["Q_INTERLOCK_KILL", "Q_MCU_RELEASE", "R_INTERLOCK_BIAS"])
+      .toEqual(["D_VBUS_TVS", "F_FAN", "F_USB", "Q_INTERLOCK_KILL", "Q_MCU_RELEASE", "R_INTERLOCK_BIAS"])
     const outOfBounds = placed.filter(part =>
       Math.abs(part.center.x - board.center.x) + part.width / 2 > width / 2 + 0.01 ||
       Math.abs(part.center.y - board.center.y) + part.height / 2 > height / 2 + 0.01)
@@ -139,7 +139,7 @@ describe("general USB-C PD Peltier driver", () => {
       if (name === "J_TEC") {
         expect(gap).toBeGreaterThanOrEqual(2)
         expect(top).toBeLessThanOrEqual(board.center.y + board.height! / 2 - 2)
-        expect(component(name).supplier_part_numbers?.jlcpcb).toEqual(["C428721"])
+        expect(component(name).supplier_part_numbers?.jlcpcb).toEqual(["C108769"])
       }
       // Imported component bounds cover copper, so also check the connector's body envelope.
       expect(placedComponents(circuit).filter(other => other.layer === placed.layer &&
@@ -174,13 +174,13 @@ describe("general USB-C PD Peltier driver", () => {
   test("20 V / 5 A PD qualification is the only input to the load converter", () => {
     // Count the complete directly exposed capacitor bank, rather than one
     // designator: USB-C legacy attachment allows at most 10uF on raw VBUS.
-    const rawCapacitanceF = directCapacitance("VBUS_RAW")
+    const rawCapacitanceF = directCapacitance("VBUS_FUSED")
     expect(rawCapacitanceF).toBeGreaterThan(0)
     expect(rawCapacitanceF * 1.2).toBeLessThanOrEqual(10e-6)
     expect(component("J_USB").manufacturer_part_number).toBe("USB4085-GF-A")
     for (const pin of [1, 2, 5, 23]) expect(pinNet("U_PD", pin)).toBe("PD_3V3")
     expect(pinNet("U_PD", 6)).toBe("GND")
-    expect(pinNet("U_PD", 18)).toBe("VBUS_RAW")
+    expect(pinNet("U_PD", 18)).toBe("VBUS_FUSED")
     for (const pin of [16, 17]) expect(pinNet("U_PD", pin)).toBeUndefined()
     expect(pinNet("J_USB", 1)).toBe("CC1")
     expect(pinNet("J_USB", 14)).toBe("CC2")
@@ -190,15 +190,15 @@ describe("general USB-C PD Peltier driver", () => {
       expect(pinNet(name, 4)).toBe("PD_GATE")
     }
     for (const pin of [5, 6, 7, 8]) {
-      expect(pinNet("Q_INPUT", pin)).toBe("VBUS_RAW")
+      expect(pinNet("Q_INPUT", pin)).toBe("VBUS_FUSED")
       expect(pinNet("Q_REVERSE", pin)).toBe("VBUS_QUALIFIED")
     }
     expect(pinNet("U_DRIVER", 7)).toBe("VBUS_QUALIFIED")
     expect(pinNet("R_DC_SENSE", 1)).toBe("VBUS_QUALIFIED")
     expect(pinNet("R_DC_SENSE", 2)).toBe("PD_VDC_OUT")
     expect(pinNet("U_PD", 11)).toBe("PD_VDC_OUT")
-    expect(pinNet("J_TEC", 1)).toBe("GND")
-    expect(pinNet("J_TEC", 2)).toBe("TEC_POS")
+    expect(pinNet("J_TEC", 1)).toBe("TEC_POS")
+    expect(pinNet("J_TEC", 2)).toBe("GND")
   })
 
   test("the hardware CC loop measures a series shunt and the converter has both bootstrap paths", () => {
@@ -281,7 +281,7 @@ describe("general USB-C PD Peltier driver", () => {
     expect(component("J_FAN").manufacturer_part_number).toBe("470531000")
     expect(component("J_FAN").supplier_part_numbers?.jlcpcb).toEqual(["C240840"])
     expect(pinNet("J_FAN", 1)).toBe("GND")
-    expect(pinNet("J_FAN", 2)).toBe("FAN_12V")
+    expect(pinNet("J_FAN", 2)).toBe("FAN_12V_OUT")
     expect(pinNet("J_FAN", 4)).toBeUndefined()
     expect(sourcePin("J_FAN", 4).do_not_connect).toBe(true)
     // Check actual drilled contacts: the rotated keyed header presents GND,
@@ -429,7 +429,7 @@ describe("general USB-C PD Peltier driver", () => {
 
     // A fixed 3.3 V SKU here would not supply the driver's required external bias.
     expect(component("U_AUX").manufacturer_part_number).toBe("LMR50410Y5FQDBVRQ1")
-    expect(pinNet("U_AUX", 5)).toBe("VBUS_RAW")
+    expect(pinNet("U_AUX", 5)).toBe("VBUS_FUSED")
     expect(pinNet("U_AUX", 3)).toBe("AUX_5V")
     expect(pinNet("L_AUX", 2)).toBe("AUX_5V")
     expect(pinNet("U_DRIVER", 18)).toBe("LOGIC_5V")

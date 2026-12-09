@@ -91,7 +91,7 @@ describe("native Peltier assembly", () => {
     expect(device.db.pcb_board.list()).toHaveLength(1)
     expect(placedComponents(device).filter(part => !part.do_not_place)).toHaveLength(
       placedComponents(board).filter(part => !part.do_not_place).length)
-    expect(placedComponents(device).filter(part => !part.do_not_place)).toHaveLength(153)
+    expect(placedComponents(device).filter(part => !part.do_not_place)).toHaveLength(156)
     expect(placedComponents(device).filter(part => part.do_not_place)).toHaveLength(10)
     expect(physicalSignature(device)).toEqual(physicalSignature(board))
     expect(electricalSignature(device)).toEqual(electricalSignature(board))
@@ -101,7 +101,7 @@ describe("native Peltier assembly", () => {
     expect(originalConnections.map(connection => [connection.partName, connection.boardConnector,
       "pin" in connection ? connection.pin : undefined])).toEqual([
       ["USB_PD_CABLE", "J_USB", undefined], ["USB_PROGRAM_CABLE", "J_PROGRAM", undefined],
-      ["TEC_POS_LEAD", "J_TEC", "pin2"], ["TEC_NEG_LEAD", "J_TEC", "pin1"],
+      ["TEC_POS_LEAD", "J_TEC", "pin1"], ["TEC_NEG_LEAD", "J_TEC", "pin2"],
     ])
     const { source: tecSource, cad: tecCad, mesh: tecMesh } = externalGeometry("TEC_DEFAULT")
     expect(tecSource.display_name).toContain("TEC1-12706")
@@ -140,7 +140,7 @@ describe("native Peltier assembly", () => {
         expect(connection.boardPoint[1]).toBeCloseTo(pcbPort.y, 5)
         const trace = device.db.source_trace.list().find(trace => trace.connected_source_port_ids.includes(sourcePort.source_port_id))!
         const net = device.db.source_net.list().find(net => trace.connected_source_net_ids.includes(net.source_net_id))!
-        expect(net.name).toBe(pin === 2 ? "TEC_POS" : "GND")
+        expect(net.name).toBe(pin === 1 ? "TEC_POS" : "GND")
         const point = connection.modulePoint
         expect(point[0]).toBeCloseTo(tecCad.position.x + tecMesh.boundingBox.min.x, 5)
         expect(point[1]).toBeGreaterThan(tecCad.position.y + tecMesh.boundingBox.min.z)

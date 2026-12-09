@@ -3,7 +3,9 @@ import { CYPD3177_24LQXQT } from "../../imports/CYPD3177_24LQXQT"
 import { AO4407A } from "../../imports/AO4407A"
 import { USB4085_GF_A } from "../../imports/USB4085_GF_A"
 import { connectorPlacements } from "../assembly/connector-placement"
-import { XT30UPB_M } from "../../imports/XT30UPB_M"
+import { XT30UPB_F30_G_Y } from "../../imports/XT30UPB_F30_G_Y"
+import { A_0451007_MRL } from "../../imports/A_0451007_MRL"
+import { SMBJ22A } from "../../imports/SMBJ22A"
 import { MMBT3904_RANGE_100_300_ } from "../parts/C20526"
 import { GRM31CC72A475KE11L } from "../parts/C237304"
 import { AdjustablePowerStage } from "./power-stage"
@@ -58,6 +60,12 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
         pin2: "net.GND", pin8: "net.GND", pin9: "net.GND", pin16: "net.GND", pin17: "net.GND",
         pin3: "net.VBUS_RAW", pin7: "net.VBUS_RAW", pin10: "net.VBUS_RAW", pin15: "net.VBUS_RAW" }}
       noConnect={["pin4", "pin5", "pin6", "pin11", "pin12", "pin13"]} />
+    <A_0451007_MRL name="F_USB" pcbX={-25.4} pcbY={14.95} pcbRotation={180} layer="bottom"
+      schX={-8} schY={3.5} schSheetName="PD"
+      connections={{ pin1: "net.VBUS_RAW", pin2: "net.VBUS_FUSED" }} />
+    <SMBJ22A name="D_VBUS_TVS" pcbX={-25.75} pcbY={23.1607} pcbRotation={270} layer="bottom"
+      schX={-8} schY={-2} schRotation={270} schSheetName="PD"
+      connections={{ pin1: "net.VBUS_FUSED", pin2: "net.GND" }} />
     <CYPD3177_24LQXQT name="U_PD" pcbX={-24} pcbY={18.5} pcbRotation={180} schX={-2} schY={2.5} schRotation={0} schSheetName="PD" schWidth={2.71} schHeight={3.64}
       schPinArrangement={{
         leftSide: { direction: "top-to-bottom", pins: ["CC1", "CC2", "D_NEG", "D_POS", "HPI_INT", "GPIO_1", "FLIP", "HPI_SDA", "HPI_SCL"] },
@@ -69,7 +77,7 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
         // Datasheet tables 2–4: MIN=MAX=20 V, COARSE=5 A, FINE=0 A.
         pin1: "net.PD_3V3", pin2: "net.PD_3V3", pin3: "net.PD_GATE_DRIVE",
         pin5: "net.PD_3V3", pin6: "net.GND", pin9: "net.PD_FAULT", pin11: "net.PD_VDC_OUT",
-        pin14: "net.CC2", pin15: "net.CC1", pin18: "net.VBUS_RAW", pin19: "net.GND",
+        pin14: "net.CC2", pin15: "net.CC1", pin18: "net.VBUS_FUSED", pin19: "net.GND",
         pin22: "net.GND", pin23: "net.PD_3V3", pin24: "net.PD_CORE", pin25: "net.GND",
       }} noConnect={["SAFE_PWR_EN", "HPI_INT", "GPIO_1", "FLIP", "HPI_SDA", "HPI_SCL", "DNU1", "DNU2", "D_NEG", "D_POS"]} />
     {/* Every parallel MOSFET source and drain pin is wired explicitly. */}
@@ -78,10 +86,10 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
     <trace from=".Q_INPUT > .pin2" to="net.PFET_SOURCE" />
     <trace from=".Q_INPUT > .pin3" to="net.PFET_SOURCE" />
     <trace from=".Q_INPUT > .pin4" to="net.PD_GATE" />
-    <trace from=".Q_INPUT > .pin5" to="net.VBUS_RAW" />
-    <trace from=".Q_INPUT > .pin6" to="net.VBUS_RAW" />
-    <trace from=".Q_INPUT > .pin7" to="net.VBUS_RAW" />
-    <trace from=".Q_INPUT > .pin8" to="net.VBUS_RAW" />
+    <trace from=".Q_INPUT > .pin5" to="net.VBUS_FUSED" />
+    <trace from=".Q_INPUT > .pin6" to="net.VBUS_FUSED" />
+    <trace from=".Q_INPUT > .pin7" to="net.VBUS_FUSED" />
+    <trace from=".Q_INPUT > .pin8" to="net.VBUS_FUSED" />
     <AO4407A name="Q_REVERSE" pcbX={-17.5} pcbY={9} pcbRotation={270} schX={13} schY={5} schRotation={0} schSheetName="PD" />
     <trace from=".Q_REVERSE > .pin1" to="net.PFET_SOURCE" />
     <trace from=".Q_REVERSE > .pin2" to="net.PFET_SOURCE" />
@@ -92,9 +100,9 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
     <trace from=".Q_REVERSE > .pin7" to="net.VBUS_QUALIFIED" />
     <trace from=".Q_REVERSE > .pin8" to="net.VBUS_QUALIFIED" />
     <GRM31CC72A475KE11L name="C_USB" pcbX={-23.7} pcbY={4.5} pcbRotation={0} schX={-8} schY={7} schRotation={270} schSheetName="PD"
-      connections={{ pin1: "net.VBUS_RAW", pin2: "net.GND" }} />
+      connections={{ pin1: "net.VBUS_FUSED", pin2: "net.GND" }} />
     <Capacitor100nF name="C_PD_VBUS" maxVoltageRating="50V" pcbX={-27.96} pcbY={17.250066} pcbRotation={180} schX={-5.5} schY={7} schRotation={270} schSheetName="PD"
-      connections={{ pin1: "net.VBUS_RAW", pin2: "net.GND" }} />
+      connections={{ pin1: "net.VBUS_FUSED", pin2: "net.GND" }} />
     <Capacitor1uF name="C_PD_3V3" maxVoltageRating="25V" pcbX={-23.750938} pcbY={14.54} pcbRotation={270} schX={-7} schY={-1.5} schRotation={270} schSheetName="PD"
       connections={{ pin1: "net.PD_3V3", pin2: "net.GND" }} />
     <Capacitor100nF name="C_PD_3V3_HF1" maxVoltageRating="50V" pcbX={-20.04} pcbY={17.250066} pcbRotation={0} schX={-4} schY={-1.5} schRotation={270} schSheetName="PD"
@@ -142,9 +150,9 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
     <FanPowerBlock />
     <TemperaturePorts />
     <SafetyInputs />
-    <XT30UPB_M name="J_TEC" {...connectorPlacements.J_TEC} schX={19.5} schY={3} schSheetName="POWER"
+    <XT30UPB_F30_G_Y name="J_TEC" {...connectorPlacements.J_TEC} schX={19.5} schY={3} schSheetName="POWER"
       schPinArrangement={{ leftSide: [1, 2], rightSide: [] }}
-      connections={{ pin1: "net.GND", pin2: "net.TEC_POS" }} />
+      connections={{ pin1: "net.TEC_POS", pin2: "net.GND" }} />
 
     <group name="OPERATOR_LABELS">
       <silkscreentext pcbX={-14.5} pcbY={-35.35} fontSize={2.2} anchorAlignment="center" text="STOP" />

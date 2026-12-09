@@ -142,6 +142,18 @@ test("the PD input has a series fuse and downstream TVS, and the fan feed has a 
   expect(pinNets("J_FAN.2")).not.toContain("FAN_12V")
 })
 
+test("female TEC output has the specified polarity and a stitched outer-layer return", () => {
+  expect(part("J_TEC")?.manufacturer_part_number).toBe("XT30UPB-F30.G.Y")
+  expect(pinNets("J_TEC.1")).toContain("TEC_POS")
+  expect(pinNets("J_TEC.2")).toContain("GND")
+  const layers = routingData.pours.filter(pour =>
+    ["GND_C_TEC_BULK", "GND_TEC_RETURN_BOTTOM"].includes(pour.name) && pour.connectsTo === "net.GND")
+    .map(pour => pour.layer).sort()
+  expect(layers).toEqual(["bottom", "top"])
+  expect(routingData.vias.filter(via => via.net === "GND" &&
+    via.x >= 18.2 && via.x <= 25 && via.y >= 24.05 && via.y <= 29.05).length).toBeGreaterThanOrEqual(20)
+})
+
 test("COLD is inboard and its keyed header has 2 mm pitch", () => {
   const cold = pcbPart("J_COLD_SENSOR")!
   const board = circuit.db.pcb_board.list()[0]!

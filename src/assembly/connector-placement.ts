@@ -2,7 +2,7 @@
 export const connectorPlacements = {
   J_USB: { pcbX: -33, pcbY: 10, pcbRotation: 270 },
   J_PROGRAM: { pcbX: -33, pcbY: -20, pcbRotation: 270 },
-  J_TEC: { pcbX: 27.5, pcbY: 23, pcbRotation: 270 },
+  J_TEC: { pcbX: 27.5, pcbY: 23, pcbRotation: 90 },
   J_HOT_SENSOR: { pcbX: 29.05, pcbY: 11, pcbRotation: 270 },
   J_COLD_SENSOR: { pcbX: 28.8, pcbY: -6.75, pcbRotation: 90 },
   J_FAN: { pcbX: 26.8, pcbY: -25, pcbRotation: 180 },
