@@ -91,7 +91,7 @@ describe("native Peltier assembly", () => {
     expect(device.db.pcb_board.list()).toHaveLength(1)
     expect(placedComponents(device).filter(part => !part.do_not_place)).toHaveLength(
       placedComponents(board).filter(part => !part.do_not_place).length)
-    expect(placedComponents(device).filter(part => !part.do_not_place)).toHaveLength(139)
+    expect(placedComponents(device).filter(part => !part.do_not_place)).toHaveLength(141)
     expect(placedComponents(device).filter(part => part.do_not_place)).toHaveLength(10)
     expect(physicalSignature(device)).toEqual(physicalSignature(board))
     expect(electricalSignature(device)).toEqual(electricalSignature(board))
@@ -243,7 +243,7 @@ describe("native Peltier assembly", () => {
     }
   })
 
-  test("manufacturer fan CAD and the four-wire factory plug match the real header without changing its NC signals", () => {
+  test("manufacturer fan CAD and the four-wire factory plug match the board pinout", () => {
     const details = provenance.fan
     expect(details.source).toBe("https://www.amazon.com/dp/B00NEMG62M")
     expect(details.dimensionsVerified).toBe(true)
@@ -257,7 +257,9 @@ describe("native Peltier assembly", () => {
     expect(details.lowNoiseAdaptorFitted).toBe(false)
     const { source, cad, mesh } = externalGeometry(fan.partName)
     expect(source.display_name).toContain("official NF-A8 family CAD")
-    expect(mesh.triangles.length).toBe(details.geometry.conversion.triangles)
+    expect(fan.model.polygons.length).toBe(details.geometry.conversion.triangles)
+    // The rounded source mesh has 33 degenerate faces that the renderer omits.
+    expect(mesh.triangles.length).toBe(details.geometry.conversion.renderedTriangles)
     expect(cad.position).toEqual({ x: fan.position[0], y: fan.position[1], z: fan.position[2] })
     for (const [i, axis] of (["x", "z", "y"] as const).entries())
       expect(mesh.boundingBox.max[axis] - mesh.boundingBox.min[axis]).toBeCloseTo(details.bodyWithPadsDimensionsMm[i]!, 4)

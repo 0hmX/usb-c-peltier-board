@@ -51,14 +51,14 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
     <schematicsheet name="MCU_POWER" displayName="RP2040 power and decoupling" sheetIndex={5} />
     <schematicsheet name="MONITOR" displayName="Output permission and voltage/current monitoring" sheetIndex={6} />
     <schematicsheet name="DEBUG" displayName="Status LEDs and debug test pads" sheetIndex={7} />
-    <schematicsheet name="FAN" displayName="Fixed 12 V fan power" sheetIndex={8} />
+    <schematicsheet name="FAN" displayName="Fixed 12 V fan power and tachometer" sheetIndex={8} />
     <schematicsheet name="SENSORS" displayName="Hot- and cold-side temperature probes" sheetIndex={9} />
-    <USB4085_GF_A name="J_USB" {...connectorPlacements.J_USB} schX={-11} schY={4.2} schRotation={0} schSheetName="PD"
+    <USB4085_GF_A name="J_USB" {...connectorPlacements.J_USB} schX={-11} schY={4.2} schRotation={0} schSheetName="PD" schWidth={1.575}
       connections={{ pin1: "net.CC1", pin14: "net.CC2",
         pin2: "net.GND", pin8: "net.GND", pin9: "net.GND", pin16: "net.GND", pin17: "net.GND",
         pin3: "net.VBUS_RAW", pin7: "net.VBUS_RAW", pin10: "net.VBUS_RAW", pin15: "net.VBUS_RAW" }}
       noConnect={["pin4", "pin5", "pin6", "pin11", "pin12", "pin13"]} />
-    <CYPD3177_24LQXQT name="U_PD" pcbX={-24} pcbY={18.5} pcbRotation={180} schX={-2} schY={2.5} schRotation={0} schSheetName="PD" schWidth={4.5} schHeight={4.8}
+    <CYPD3177_24LQXQT name="U_PD" pcbX={-24} pcbY={18.5} pcbRotation={180} schX={-2} schY={2.5} schRotation={0} schSheetName="PD" schWidth={2.71} schHeight={3.64}
       schPinArrangement={{
         leftSide: { direction: "top-to-bottom", pins: ["CC1", "CC2", "D_NEG", "D_POS", "HPI_INT", "GPIO_1", "FLIP", "HPI_SDA", "HPI_SCL"] },
         rightSide: { direction: "top-to-bottom", pins: ["VBUS_FET_EN", "VDC_OUT", "FAULT", "SAFE_PWR_EN", "DNU1", "DNU2"] },

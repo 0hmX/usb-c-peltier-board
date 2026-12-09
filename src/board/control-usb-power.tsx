@@ -20,7 +20,7 @@ export function ProgrammingAndLogicPower() {
       <schematictext text="TPS2116: MODE = 0, PR1 = 0 → higher-voltage 5 V source, reverse blocking" schX={0} schY={0} fontSize={0.28} />
     </group>
     <USB4085_GF_A name="J_PROGRAM" {...connectorPlacements.J_PROGRAM} schX={-12} schY={7} schRotation={0} schSheetName="LOGIC"
-      schWidth={4} schHeight={4.4}
+      schWidth={1.57} schHeight={4.4}
       schPinArrangement={{ leftSide: [], rightSide: [3, 7, 10, 15, 1, 14, 4, 13, 5, 12, 2, 8, 9, 16, 17, 6, 11] }}
       connections={{ pin1: "net.PROGRAM_CC1", pin14: "net.PROGRAM_CC2",
         pin2: "net.GND", pin8: "net.GND", pin9: "net.GND", pin16: "net.GND", pin17: "net.GND",
@@ -37,7 +37,7 @@ export function ProgrammingAndLogicPower() {
     {/* Program USB powers only logic. TPS2116 prevents either USB source feeding
         the other, and avoids a Schottky drop on the main converter's VCC supply. */}
     <TPS2116DRLR name="U_LOGIC_MUX" schX={4} schY={-4} schRotation={0} pcbX={-19} pcbY={-17} schSheetName="LOGIC" noConnect={["ST"]}
-      schWidth={3} schHeight={2.5}
+      schWidth={2.055} schHeight={0.97}
       schPinArrangement={{ leftSide: [3, 6], rightSide: [2, 7], topSide: [8], bottomSide: [1, 4, 5] }}
       connections={{ pin1: "net.GND", pin2: "net.LOGIC_5V", pin7: "net.LOGIC_5V", pin3: "net.AUX_5V",
         pin4: "net.GND", pin5: "net.GND", pin6: "net.PROGRAM_VBUS" }} />
@@ -46,7 +46,7 @@ export function ProgrammingAndLogicPower() {
     <Capacitor1uF name="C_LOGIC_MUX_OUT" schX={8} schY={-6} schRotation={270} maxVoltageRating="25V" pcbX={-20.4} pcbY={-19.7} pcbRotation={270} schSheetName="LOGIC"
       connections={{ pin1: "net.LOGIC_5V", pin2: "net.GND" }} />
     <LMR50410Y5FQDBVRQ1 name="U_AUX" schX={-10} schY={-4} schRotation={0} pcbX={-21} pcbY={-9} pcbRotation={180} schSheetName="LOGIC"
-      schWidth={3} schHeight={2.5}
+      schWidth={1.675} schHeight={0.875}
       schPinArrangement={{ leftSide: [5, 4], rightSide: [6, 3], topSide: [1], bottomSide: [2] }}
       connections={{ pin1: "net.AUX_BOOT", pin2: "net.GND", pin3: "net.AUX_5V",
         pin4: "net.VBUS_RAW", pin5: "net.VBUS_RAW", pin6: "net.AUX_SW" }} />
@@ -62,7 +62,7 @@ export function ProgrammingAndLogicPower() {
     <Capacitor10uF name="C_AUX_OUT" schX={-2} schY={-6} schRotation={270} maxVoltageRating="25V" pcbX={-13.400054} pcbY={-14.5} pcbRotation={270} schSheetName="LOGIC"
       connections={{ pin1: "net.AUX_5V", pin2: "net.GND" }} />
     <TLV75533PDBVR name="U_CTRL_LDO" schX={12} schY={-4} schRotation={0} pcbX={-12} pcbY={-21.1} pcbRotation={180} schSheetName="LOGIC" noConnect={["NC"]}
-      schWidth={2.5} schHeight={2}
+      schWidth={1.675} schHeight={0.875}
       schPinArrangement={{ leftSide: [1, 3], rightSide: [5], topSide: [4], bottomSide: [2] }}
       connections={{ pin1: "net.LOGIC_5V", pin2: "net.GND", pin3: "net.LOGIC_5V", pin5: "net.CTRL_3V3" }} />
     <Capacitor1uF name="C_LDO_IN" schX={10} schY={-7} schRotation={270} maxVoltageRating="25V" pcbX={-13.300099} pcbY={-18} pcbRotation={90} schSheetName="LOGIC"

@@ -43,7 +43,7 @@ export function GeneralPdDriverAssembly({ schematicDisabled = false }: { schemat
     <assembly.part name="FAN_DEFAULT" displayName="Noctua NF-A8 PWM · official NF-A8 family CAD"
       cadModel={{ jscad: fan.model, positionOffset: { x: fan.position[0], y: fan.position[1], z: fan.position[2] },
         modelOriginPosition: { x: 0, y: 0, z: 0 }, modelUnitToMmScale: 1 }} />
-    <assembly.part name="FAN_CABLE" displayName="Noctua factory 200 mm sleeved cable · GND / 12 V / tach NC / PWM NC"
+    <assembly.part name="FAN_CABLE" displayName="Noctua factory 200 mm sleeved cable · GND / 12 V / tach / PWM NC"
       cadModel={{ jscad: fanCable.model,
         positionOffset: { x: fanCable.boardPoint[0], y: fanCable.boardPoint[1], z: fanCable.boardPoint[2] },
         modelOriginPosition: { x: 0, y: 0, z: 0 }, modelUnitToMmScale: 1 }} />

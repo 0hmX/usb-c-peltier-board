@@ -134,7 +134,7 @@ const fanJoin: Point3 = [fanBoardPoint[0], fanBoardPoint[1], 22]
 const fanColors = [
   { pin: "pin1", signal: "GND", colorName: "black", boardConnected: true, color: [0.03, 0.03, 0.035] as Point3 },
   { pin: "pin2", signal: "FAN_12V", colorName: "yellow", boardConnected: true, color: [0.95, 0.76, 0.05] as Point3 },
-  { pin: "pin3", signal: "TACH_NC", colorName: "green", boardConnected: false, color: [0.04, 0.5, 0.12] as Point3 },
+  { pin: "pin3", signal: "FAN_TACH_RAW", colorName: "green", boardConnected: true, color: [0.04, 0.5, 0.12] as Point3 },
   { pin: "pin4", signal: "PWM_NC", colorName: "blue", boardConnected: false, color: [0.04, 0.18, 0.85] as Point3 },
 ]
 const fanConductors = fanColors.map(conductor => {

@@ -22,7 +22,7 @@ export function FanPowerBlock() {
       <schematictext text="12 V / 0.5 A fan budget" schX={10} schY={3} fontSize={0.25} />
       <schematictext text="1 V × (1 + 110k / 10k) = 12 V" schX={5} schY={-5} fontSize={0.25} />
       <schematictext text="Fan stays powered when TEC is off" schX={0} schY={-5.8} fontSize={0.25} />
-      <schematictext text="Pin 3: tach unmonitored / pin 4: PWM open → full speed" schX={10} schY={-2} fontSize={0.25} />
+      <schematictext text="Open PWM (pin 4) → full speed" schX={10} schY={-2} fontSize={0.25} />
       <netlabel net="GND" connectsTo=".U_FAN > .pin2" schX={0} schY={-0.9} anchorSide="top" />
       <netlabel net="GND" connectsTo=".C_FAN_IN > .pin2" schX={-5} schY={-0.4} anchorSide="top" />
       <netlabel net="GND" connectsTo=".C_FAN_IN_HF > .pin2" schX={-2.8} schY={-0.4} anchorSide="top" />
@@ -34,7 +34,7 @@ export function FanPowerBlock() {
     </group>
     {/* Fan power remains on while qualified PD is present, including TEC Off.
         It is independent of the variable TEC output. */}
-    <LMR50410XDBVR name="U_FAN" schX={0} schY={1} schRotation={0} pcbX={-29} pcbY={-0.29999999999999716} pcbRotation={180} schSheetName="FAN"
+    <LMR50410XDBVR name="U_FAN" schX={0} schY={1} schRotation={0} pcbX={-29} pcbY={-0.29999999999999716} pcbRotation={180} schSheetName="FAN" schWidth={1.675} schHeight={1.885}
       connections={{ pin1: "net.FAN_BOOT", pin2: "net.GND", pin3: "net.FAN_FB",
         pin4: "net.VBUS_QUALIFIED", pin5: "net.VBUS_QUALIFIED", pin6: "net.FAN_SW" }} />
     <SWPA8040S330MT name="L_FAN" schX={4} schY={1.7} schRotation={0} pcbX={-21.3} pcbY={-1.2999999999999972} schSheetName="FAN"
@@ -57,10 +57,17 @@ export function FanPowerBlock() {
       connections={{ pin1: "net.FAN_FB", pin2: "net.GND" }} />
     {/* Molex 47053-1000 is a standard keyed PC fan header. Compatible 12 V
         3-pin fans use pins 1-3; 4-pin fans run at full speed with PWM unconnected.
-        Tach is not monitored. Noctua's PWM whitepaper specifies this header.
+        The open-collector tach output is pulled up to the MCU supply.
         https://noctua.at/pub/media/wysiwyg/Noctua_PWM_specifications_white_paper.pdf */}
     <PcFanHeader name="J_FAN" {...connectorPlacements.J_FAN} schX={11.5} schY={1.2} schRotation={0} schSheetName="FAN"
-      connections={{ pin1: "net.GND", pin2: "net.FAN_12V" }} noConnect={["pin3", "pin4"]} />
+      connections={{ pin1: "net.GND", pin2: "net.FAN_12V", pin3: "net.FAN_TACH_RAW" }} noConnect={["pin4"]} />
+    <Resistor0603 name="R_FAN_TACH_SERIES" resistance="1k" pcbX={26} pcbY={-21.75} pcbRotation={180}
+      schX={14} schY={1.1} schSheetName="FAN"
+      connections={{ pin1: "net.FAN_TACH_RAW", pin2: "net.FAN_TACH" }} />
+    <Resistor0603 name="R_FAN_TACH_PULLUP" resistance="10k" pcbX={22.6} pcbY={-21.0}
+      schX={14.3} schY={3} schRotation={270} schSheetName="FAN"
+      manufacturerPartNumber="0603WAF1002T5E" supplierPartNumbers={{ jlcpcb: ["C25804"] }}
+      connections={{ pin1: "net.CTRL_3V3", pin2: "net.FAN_TACH" }} />
 
     <FanRouting />
   </>

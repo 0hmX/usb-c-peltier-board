@@ -281,10 +281,8 @@ describe("general USB-C PD Peltier driver", () => {
     expect(component("J_FAN").supplier_part_numbers?.jlcpcb).toEqual(["C240840"])
     expect(pinNet("J_FAN", 1)).toBe("GND")
     expect(pinNet("J_FAN", 2)).toBe("FAN_12V")
-    for (const pin of [3, 4]) {
-      expect(pinNet("J_FAN", pin)).toBeUndefined()
-      expect(sourcePin("J_FAN", pin).do_not_connect).toBe(true)
-    }
+    expect(pinNet("J_FAN", 4)).toBeUndefined()
+    expect(sourcePin("J_FAN", 4).do_not_connect).toBe(true)
     // Check actual drilled contacts: the rotated keyed header presents GND,
     // +12 V, tach, PWM in ascending X order at the official 2.54 mm pitch.
     const contacts = [1, 2, 3, 4].map(pin => physicalPin("J_FAN", pin))
@@ -300,6 +298,21 @@ describe("general USB-C PD Peltier driver", () => {
       expect(hole.y).toBeCloseTo(contact.y, 6)
       expect("hole_diameter" in hole && hole.hole_diameter).toBeCloseTo(1.02, 5)
     }
+  })
+
+  test("fan tach reaches RP2040 GPIO10 through a series resistor with a 3.3 V pull-up", () => {
+    expect(pinNet("J_FAN", 3)).toBe("FAN_TACH_RAW")
+    expect(sourcePin("J_FAN", 3).do_not_connect).toBeFalsy()
+    expect(sourcePin("U_MCU", 13).name).toBe("GPIO10")
+    expect(pinNet("U_MCU", 13)).toBe("FAN_TACH")
+    expect(pinNet("R_FAN_TACH_SERIES", 1)).toBe("FAN_TACH_RAW")
+    expect(pinNet("R_FAN_TACH_SERIES", 2)).toBe("FAN_TACH")
+    expect(resistance("R_FAN_TACH_SERIES")).toBe(1_000)
+    expect(component("R_FAN_TACH_SERIES").supplier_part_numbers?.jlcpcb).toEqual(["C21190"])
+    expect(pinNet("R_FAN_TACH_PULLUP", 1)).toBe("CTRL_3V3")
+    expect(pinNet("R_FAN_TACH_PULLUP", 2)).toBe("FAN_TACH")
+    expect(resistance("R_FAN_TACH_PULLUP")).toBe(10_000)
+    expect(component("R_FAN_TACH_PULLUP").supplier_part_numbers?.jlcpcb).toEqual(["C25804"])
   })
 
   test("each keyed probe has its own current-limited supply and two-channel ESD clamp", () => {

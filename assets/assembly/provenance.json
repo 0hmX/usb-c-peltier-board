@@ -178,9 +178,9 @@
       },
       {
         "pin": "pin3",
-        "signal": "TACH_NC",
+        "signal": "FAN_TACH_RAW",
         "color": "green",
-        "boardConnected": false
+        "boardConnected": true
       },
       {
         "pin": "pin4",
@@ -207,6 +207,7 @@
         "coordinateDecimalPlaces": 4,
         "meshCount": 12,
         "triangles": 31113,
+        "renderedTriangles": 31080,
         "vertices": 30216
       },
       "appearance": "Manufacturer CAD colors retained where supplied. Uncolored rotor meshes use brown [0.26, 0.12, 0.06]; uncolored label mesh uses gray [0.12, 0.12, 0.12]. These are visualization defaults.",
@@ -214,6 +215,6 @@
     },
     "cableGeometry": "Illustrative plug/key and black sleeve with short four-color fanout at the plug. Contact/locator XY matches the exact supplier footprint. Mating height 6.8 mm, plug height/shape, 3.2 mm sleeve diameter, 0.7 mm conductor diameter, fan cable exit and bends are approximate. The shown sleeve centerline plus connector-exit fanout is about 200 mm; plug-interior leads are separate. Manufacturer nominal cable length does not specify its measurement endpoints or this laid-out route.",
     "placement": "Fan center [112, -92, 20] mm in an exploded connectivity view, clear of PCB, TEC and probes. This is not a mounting or thermal design; no hot-side heatsink or cooling-performance guarantee is supplied.",
-    "electricalUse": "Pins 1/2 provide fixed 12 V power. Pin 3 tach and pin 4 PWM remain physically present in the plug but are NC on the board; unconnected PWM runs at full speed. Manufacturer maximum input current is not a published startup-current peak."
+    "electricalUse": "Pins 1/2 provide fixed 12 V power. Pin 3 provides open-collector tach to RP2040 GPIO10 through a 1 kΩ series resistor and 10 kΩ pull-up to CTRL_3V3. Pin 4 PWM is NC, so the fan runs at full speed. Manufacturer maximum input current is not a published startup-current peak."
   }
 }
