@@ -84,10 +84,14 @@ build/native/policy-test
 cc -std=c11 -Wall -Wextra -Werror -Iinclude src/policy.c src/profile.c src/session.c test/profile_session_test.c -o build/native/profile-session-test
 build/native/profile-session-test
 cc -std=c11 -Wall -Wextra -Werror -Iinclude src/temperature.c test/temperature_test.c -o build/native/temperature-test
+sh test/run-safety-tests.sh
 build/native/temperature-test
+sh test/run-safety-tests.sh
 python3 -m unittest discover -s host -p 'test_*.py'
 python3 test/check_uf2.py build/general_pd.uf2
 ```
+
+The safety scenarios reproduce known failures on this branch and will exit nonzero until the fixes are applied.
 
 ## USB programming and recovery
 
