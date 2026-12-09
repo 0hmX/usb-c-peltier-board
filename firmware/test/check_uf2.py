@@ -1,4 +1,4 @@
-"""Verify the built UF2 targets RP2040 flash and cannot overwrite its profile sector."""
+"""Verify the built UF2 targets RP2040 flash and cannot overwrite the safety journal and profile."""
 import struct
 import sys
 from pathlib import Path
@@ -14,7 +14,7 @@ for offset in range(0, len(image), 512):
     assert (first, second, struct.unpack_from("<I", block, 508)[0]) == (0x0A324655, 0x9E5D5157, 0x0AB16F30)
     assert flags & 0x2000 and family == 0xE48BFF56, "RP2040 family ID"
     assert total == count and index not in seen and index < count, "Block sequence"
-    assert 0 < size <= 476 and 0x10000000 <= address < address + size <= 0x10FFF000, "Reserved profile overlap"
+    assert 0 < size <= 476 and 0x10000000 <= address < address + size <= 0x10FFD000, "Reserved journal/profile overlap"
     seen.add(index)
 assert seen == set(range(count))
-print(f"UF2 checks passed: {count} RP2040 blocks; profile sector excluded.")
+print(f"UF2 checks passed: {count} RP2040 blocks; journal and profile sectors excluded.")

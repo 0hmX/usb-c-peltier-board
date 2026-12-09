@@ -13,6 +13,7 @@
 #define ADC_CS_ERR_BITS (1u << 9)
 #define count_of(array) (sizeof(array) / sizeof((array)[0]))
 #define GPIO_IRQ_EDGE_FALL 4u
+#define GPIO_IRQ_EDGE_RISE 8u
 enum { GPIO_IN, GPIO_OUT, GPIO_FUNC_I2C, TUSB_ROLE_DEVICE, TUSB_SPEED_FULL };
 typedef struct { int role, speed; } tusb_rhport_init_t;
 static struct { uint32_t cs; } adc_regs;
@@ -23,7 +24,7 @@ static struct { uint32_t scratch[8]; } watchdog_regs;
 
 static uint32_t now_ms;
 static bool gpio_state[30];
-static unsigned irq_pin;
+static uint32_t irq_events[30];
 static void (*gpio_irq_callback)(unsigned, uint32_t);
 static uint16_t adc_values[4];
 static unsigned adc_channel;
@@ -32,20 +33,28 @@ static bool corrupt_live_current_readback;
 static unsigned live_writes[8];
 static uint8_t converter_registers[8], read_register;
 static char cdc_reply[512];
+static uint8_t flash_data[3 * FLASH_SECTOR_SIZE];
+static unsigned flash_programs, flash_erases;
+static size_t flash_program_bytes;
+#define FLASH_VIEW(offset) (flash_data + ((offset) - (PICO_FLASH_SIZE_BYTES - sizeof flash_data)))
 
 static uint32_t get_absolute_time(void) { return now_ms; }
 static uint32_t to_ms_since_boot(uint32_t time) { return time; }
+static uint32_t time_us_32(void) { return now_ms * 1000u; }
 static void sleep_ms(uint32_t delay) { now_ms += delay; }
 static void gpio_put(unsigned pin, bool value) {
   bool was_high = gpio_state[pin];
   gpio_state[pin] = value;
-  if (pin == irq_pin && gpio_irq_callback && was_high && !value)
-    gpio_irq_callback(pin, GPIO_IRQ_EDGE_FALL);
+  uint32_t event = value ? GPIO_IRQ_EDGE_RISE : GPIO_IRQ_EDGE_FALL;
+  if (was_high != value && gpio_irq_callback && (irq_events[pin] & event)) gpio_irq_callback(pin, event);
+}
+static void gpio_set_irq_enabled(unsigned pin, uint32_t events, bool enabled) {
+  irq_events[pin] = enabled ? events : 0;
 }
 static void gpio_set_irq_enabled_with_callback(unsigned pin, uint32_t events, bool enabled,
                                                void (*callback)(unsigned, uint32_t)) {
-  irq_pin = pin;
-  gpio_irq_callback = enabled && (events & GPIO_IRQ_EDGE_FALL) ? callback : NULL;
+  gpio_set_irq_enabled(pin, events, enabled);
+  gpio_irq_callback = callback;
 }
 static bool gpio_get(unsigned pin) { return gpio_state[pin]; }
 static void adc_select_input(unsigned channel) { adc_channel = channel; }
@@ -89,8 +98,15 @@ static void tud_cdc_write_str(const char *text) {
 #define save_and_disable_interrupts() 0u
 #define restore_interrupts(state) ((void)(state))
 #define flash_do_cmd(tx, rx, size) ((void)(tx), memset(rx, 0, size))
-#define flash_range_erase(offset, size) ((void)(offset), (void)(size))
-#define flash_range_program(offset, data, size) ((void)(offset), (void)(data), (void)(size))
+static void flash_range_erase(uint32_t offset, size_t size) {
+  ++flash_erases;
+  memset(FLASH_VIEW(offset), 0xFF, size);
+}
+static void flash_range_program(uint32_t offset, const uint8_t *data, size_t size) {
+  ++flash_programs;
+  uint8_t *page = FLASH_VIEW(offset);
+  for (size_t i = 0; i < size && i < flash_program_bytes; ++i) page[i] &= data[i];
+}
 #define watchdog_update() ((void)0)
 #define watchdog_enable_caused_reboot() false
 #define watchdog_enable(delay, debug) ((void)(delay), (void)(debug))

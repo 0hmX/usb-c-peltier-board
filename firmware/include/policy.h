@@ -9,10 +9,16 @@
 #define PD_MAX_MW 72000u
 #define PD_DEFAULT_MV 12000u
 #define PD_DEFAULT_MA 5500u
-#define PD_HOT_LIMIT_SIXTEENTHS_C (70 * 16)
+#ifndef PD_HOT_LIMIT_SIXTEENTHS_C
+#define PD_HOT_LIMIT_SIXTEENTHS_C (60 * 16)
+#endif
+#if PD_HOT_LIMIT_SIXTEENTHS_C < 45 * 16 || PD_HOT_LIMIT_SIXTEENTHS_C > 60 * 16
+#error "HOT limit must be between 45 and 60 C"
+#endif
 #define PD_COLD_LIMIT_SIXTEENTHS_C (50 * 16)
 #define PD_TARGET_INPUT_MIN_CC (-5500) /* Legacy command and v2 record range. */
-#define PD_TARGET_MIN_CC 500
+#define PD_TARGET_MIN_CC 1000
+#define PD_COLD_FLOOR_SIXTEENTHS_C (PD_TARGET_MIN_CC * 16 / 100)
 #define PD_TARGET_MAX_CC 12500
 #define PD_MAX_KP 2000u
 #define PD_MAX_KI 200u
@@ -30,6 +36,7 @@ typedef struct {
   pd_mode mode;
   int16_t target_centi_c;
   uint16_t kp_ma_per_c, ki_ma_per_c_s;
+  bool allow_subambient;
 } pd_settings;
 void pd_defaults(pd_settings *settings);
 bool pd_valid(const pd_settings *settings);

@@ -27,10 +27,14 @@ static void reset_fixture(void) {
   memset(watchdog_regs.scratch, 0, sizeof watchdog_regs.scratch);
   memset(gpio_state, 0, sizeof gpio_state);
   gpio_state[PD_DRIVER_FAULT_PIN] = true;
-  gpio_state[PD_FAN_TACH_PIN] = gpio_state[PD_STOP_PIN] = true;
-  tach_pulses = fan.good_windows = 0;
-  fan.sampling = stop_down = false;
-  stop_pd_present_at = now_ms;
+  gpio_state[PD_FAN_TACH_PIN] = true;
+  tach_pulses = tach_raw_edges = tach_last_us = fan.good_windows = 0;
+  fan.sampling = interlock_interrupted = interlock_was_open = interlock_cut_output = false;
+  flash_valid = true;
+  memset(flash_data, 0xFF, sizeof flash_data);
+  flash_programs = flash_erases = 0;
+  flash_program_bytes = FLASH_PAGE_SIZE;
+  scan_journal();
   gpio_init_safe();
   memset(converter_registers, 0, sizeof converter_registers);
   memset(live_writes, 0, sizeof live_writes);
@@ -195,9 +199,8 @@ static void retained_fault_reason(void) {
   fault = restore_fault(true);
   CHECK(strstr(send("STATUS"), "\"fault\":\"LOAD\"") != NULL);
   CHECK(restore_fault(false) == FAULT_LOAD);
-  CHECK(strcmp(send("CLEAR"), "OK CLEAR\r\n") == 0);
-  CHECK(restore_fault(false) == FAULT_NONE);
-  CHECK(restore_fault(true) == FAULT_RESET);
+  CHECK(strcmp(send("CLEAR"), "ERR RUN_REQUIRED\r\n") == 0);
+  CHECK(restore_fault(false) == FAULT_LOAD);
   watchdog_regs.scratch[FAULT_SCRATCH_INDEX] = 0x53414645u;
   CHECK(restore_fault(false) == FAULT_RESET);
 }
@@ -224,18 +227,18 @@ static void detached_hot_probe(void) {
 }
 
 static void thermal_response_uses_measured_power(void) {
-  adc_values[0] = 198; /* 0.8 A at the nominal 12 V fixture. */
+  adc_values[0] = 50; /* About 2.4 W at the nominal 12 V fixture. */
   safety_seconds(30, 25, 25, true);
   CHECK(running && !session.safety_latched);
 
   adc_values[0] = 500; /* 2.0 A. */
-  safety_seconds(13, 25, 17, true);
+  safety_seconds(8, 25, 17, true);
   CHECK(running);
-  adc_values[0] = 198;
+  adc_values[0] = 50;
   safety_seconds(3, 25, 17, true);
   CHECK(running);
   adc_values[0] = 500;
-  safety_seconds(13, 25, 17, true);
+  safety_seconds(10, 25, 17, true);
   CHECK(!running && !gpio_state[PD_PERMISSION_PIN] && session.safety_latched);
   CHECK(strstr(send("STATUS"), "\"fault\":\"PROBE_DETACHED\"") != NULL);
 }
@@ -247,7 +250,7 @@ static void cold_overtemperature(void) {
   safety_tick(true);
   CHECK(!running && !gpio_state[PD_PERMISSION_PIN] && session.safety_latched);
   CHECK(strstr(send("STATUS"), "\"fault\":\"COLD_OVERTEMP\"") != NULL);
-  CHECK(strcmp(send("CLEAR"), "OK CLEAR\r\n") == 0);
+  CHECK(strcmp(send("CLEAR"), "ERR RUN_REQUIRED\r\n") == 0);
   CHECK(strcmp(send("RUN"), "ERR RUN_CHECK_STATUS\r\n") == 0);
   CHECK(!active && !gpio_state[PD_PERMISSION_PIN] && session.safety_latched);
   CHECK(strstr(send("STATUS"), "\"fault\":\"COLD_OVERTEMP\"") != NULL);
@@ -285,42 +288,19 @@ static void stalled_fan(void) {
   CHECK(strstr(send("STATUS"), "\"fault\":\"FAN_FAULT\"") != NULL);
 }
 
-static void physical_stop(void) {
+static void brief_interlock_open(void) {
+  run_cool();
+  gpio_put(PD_INTERLOCK_PIN, true);
+  CHECK(!gpio_state[PD_PERMISSION_PIN]); /* IRQ, before the next poll. */
+  CHECK(strcmp(send("RUN"), "ERR RUN_CHECK_STATUS\r\n") == 0);
+  gpio_put(PD_INTERLOCK_PIN, false);
+  safety_tick(true);
+  CHECK(!active && session.safety_latched);
+  CHECK(strstr(send("STATUS"), "\"fault\":\"INTERLOCK_OPEN\"") != NULL);
   safety_seconds(4, 35, 25, true);
-  CHECK(running);
-  gpio_put(PD_STOP_PIN, false);
-  safety_tick(true);
-  gpio_put(PD_STOP_PIN, true);
-  safety_tick(true);
-  CHECK(running);
-  gpio_put(PD_STOP_PIN, false);
-  safety_seconds(1, 38, 22, true);
-  CHECK(!active && !gpio_state[PD_PERMISSION_PIN] && !session.safety_latched);
-  CHECK(strstr(send("STATUS"), "\"fault\":\"NONE\"") != NULL);
-  CHECK(strstr(send("STATUS"), "\"stopped\":1") != NULL);
-  CHECK(strcmp(send("START"), "ERR RUN_CHECK_STATUS\r\n") == 0);
-  gpio_put(PD_STOP_PIN, true);
-  pd_session_init(&session, saved_valid, false); /* Simulate application restart with PD still attached. */
-  fan.sampling = false;
-  safety_seconds(4, 38, 22, true);
-  CHECK(!active && !gpio_state[PD_PERMISSION_PIN]);
-  gpio_put(PD_PD_FAULT_PIN, true);
-  safety_seconds(2, 38, 22, false);
-  gpio_put(PD_PD_FAULT_PIN, false);
-  safety_seconds(4, 38, 22, true);
-  CHECK(!active && strstr(send("STATUS"), "\"stopped\":1") != NULL);
+  CHECK(!active);
   CHECK(strcmp(send("START"), "OK RUN\r\n") == 0);
-
-  gpio_put(PD_STOP_PIN, false);
-  safety_seconds(1, 38, 22, true);
-  gpio_put(PD_STOP_PIN, true);
-  adc_values[2] = 0;
-  safety_seconds(2, 38, 22, false);
-  adc_values[2] = 3174;
-  safety_seconds(4, 38, 22, true);
-  CHECK(running && strstr(send("STATUS"), "\"stopped\":0") != NULL);
 }
-
 static void minimum_target(void) {
   CHECK(strcmp(send("TARGET -5.00"), "OK TARGET CLAMPED 10.00\r\n") == 0);
   CHECK(strstr(send("STATUS"), "\"target_c\":10.00") != NULL);
@@ -412,7 +392,7 @@ static void thermal_cold_fault(void) {
   spin_up();
   hot_sample(35 * 16);
   CHECK(strcmp(send("RUN"), "ERR RUN_CHECK_STATUS\r\n") == 0);
-  CHECK(!gpio_state[PD_PERMISSION_PIN] && session.safety_latched);
+  CHECK(!gpio_state[PD_PERMISSION_PIN] && !session.safety_latched);
   cold_sample(25);
   run_cool();
   CHECK(applied_current() == 0);
@@ -462,7 +442,7 @@ static void legacy_profile_starts_fixed(void) {
   CHECK(running && applied_current() == 5500);
   CHECK(strstr(send("STATUS"), "\"mode\":\"FIXED\"") != NULL);
   pd_profile_make(&record, &saved_settings);
-  CHECK(record.version == 2);
+  CHECK(record.version == 3);
 }
 
 static void saved_temperature_profile(void) {
@@ -496,9 +476,9 @@ static void power_on_reset(void) {
   kill();
   memset(watchdog_regs.scratch, 0, sizeof watchdog_regs.scratch);
   now_ms = 0;
-  fault = restore_fault(false);
-  pd_session_init(&session, saved_valid, fault != FAULT_NONE);
-  fan.sampling = false;
+  restore_session(false);
+  tach_pulses = tach_raw_edges = tach_last_us = 0;
+  fan.sampling = interlock_interrupted = interlock_was_open = interlock_cut_output = false;
 }
 
 static void stop_survives_por(void) {
@@ -529,16 +509,17 @@ static void fault_survives_por(void) {
 }
 
 static void open_interlock(void) {
-  gpio_put(11, false); /* Closed NC loop to ground. */
+  gpio_put(PD_INTERLOCK_PIN, false); /* Closed NC loop to ground. */
   safety_seconds(4, 35, 25, true);
   CHECK(running);
-  gpio_put(11, true);
+  gpio_put(PD_INTERLOCK_PIN, true);
   safety_tick(true);
   CHECK(!gpio_state[PD_PERMISSION_PIN] && !active);
   safety_seconds(1, 35, 25, true);
   CHECK(strstr(send("STATUS"), "\"fault\":\"INTERLOCK_OPEN\"") != NULL);
   CHECK(strncmp(send("START"), "ERR ", 4) == 0);
-  gpio_put(11, false);
+  gpio_put(PD_INTERLOCK_PIN, false);
+  power_on_reset();
   safety_seconds(4, 35, 25, true);
   CHECK(!active);
   CHECK(strcmp(send("RUN"), "OK RUN\r\n") == 0);
@@ -570,7 +551,8 @@ static void warm_load(void) {
   CHECK(strcmp(send("RUN"), "OK RUN\r\n") == 0);
   for (unsigned second = 0; second < 40; ++second) {
     now_ms += 1000;
-    hot_sample((25 + (int)(second < 24 ? second : 24) / 3) * 16);
+    /* A large heatsink may change little during the first powered window. */
+    hot_sample((25 + (int)(second > 24 ? second - 24 : 0) / 3) * 16);
     cold_sample((float)(42 - (int)(second < 28 ? second : 28) / 4));
     measured_ma = (uint16_t)applied_current();
     measured_mv = measured_ma ? 12000 : 0;
@@ -608,6 +590,102 @@ static void cold_floor(void) {
   CHECK(strstr(send("STATUS"), "\"fault\":\"COLD_FLOOR\"") != NULL);
 }
 
+static void interrupted_output_is_inhibited(void) {
+  run_cool();
+  /* The STOP/fault record may tear during a brownout. The record verified
+   * before EN rose must still block automatic start after true POR. */
+  flash_program_bytes = sizeof(uint32_t);
+  hot_sample(PD_HOT_LIMIT_SIXTEENTHS_C + 1);
+  safety_tick(true);
+  CHECK(!active && !gpio_state[PD_PERMISSION_PIN]);
+  flash_program_bytes = FLASH_PAGE_SIZE;
+  power_on_reset();
+  safety_seconds(5, 35, 25, true);
+  CHECK(!active && session.safety_latched);
+  CHECK(strstr(send("STATUS"), "\"fault\":\"RESET_OR_PROTECTION\"") != NULL);
+  CHECK(strcmp(send("RUN"), "OK RUN\r\n") == 0);
+}
+
+static void journal_rollover(void) {
+  unsigned pages = FLASH_SECTOR_SIZE / FLASH_PAGE_SIZE;
+  for (unsigned i = 0; i < pages / 2; ++i) {
+    run_cool();
+    CHECK(strcmp(send("STOP"), "OK STOP\r\n") == 0);
+  }
+  CHECK(strcmp(send("STOP"), "OK STOP\r\n") == 0);
+  CHECK(flash_programs == pages && flash_erases == 0);
+
+  flash_program_bytes = sizeof(uint32_t);
+  CHECK(!retain_fault(FAULT_RESET));
+  CHECK(flash_erases == 1);
+  power_on_reset();
+  CHECK(fault == FAULT_STOP && session.safety_latched);
+
+  flash_program_bytes = FLASH_PAGE_SIZE;
+  run_cool();
+  CHECK(strcmp(send("STOP"), "OK STOP\r\n") == 0);
+  for (unsigned i = 1; i <= pages / 2; ++i) {
+    run_cool();
+    CHECK(strcmp(send("STOP"), "OK STOP\r\n") == 0);
+  }
+  CHECK(flash_erases == 3);
+  power_on_reset();
+  CHECK(fault == FAULT_STOP && session.safety_latched);
+}
+
+static void reattach_after_active_pd_loss(void) {
+  run_cool();
+  adc_values[2] = 0;
+  safety_seconds(2, 35, 25, false);
+  CHECK(!active && session.safety_latched);
+  adc_values[2] = 3174;
+  safety_seconds(5, 35, 25, true);
+  CHECK(!active && session.safety_latched);
+  CHECK(strcmp(send("RUN"), "OK RUN\r\n") == 0);
+}
+
+static void late_hot_stuck_after_increased_drive(void) {
+  adc_values[0] = 250; /* About 12 W. */
+  safety_seconds(4, 25, 25, true);
+  safety_seconds(36, 36, 23, true);
+  CHECK(running);
+  adc_values[0] = 1000; /* About 48 W. */
+  safety_seconds(15, 36, 17, true);
+  CHECK(!running && !gpio_state[PD_PERMISSION_PIN]);
+  CHECK(strstr(send("STATUS"), "\"fault\":\"PROBE_DETACHED\"") != NULL);
+}
+
+static void quiet_fan(void) {
+  for (unsigned tick = 0; tick < 425; ++tick) {
+    now_ms += 10;
+    gpio_put(PD_FAN_TACH_PIN, tick % 5 != 0);
+    if (tick % 100 == 0) {
+      hot_sample(35 * 16);
+      cold_sample(25);
+    }
+    check_saved_profile(poll_power());
+  }
+  CHECK(fan_ready() && running);
+}
+
+static void cold_floor_opt_in_requires_save(void) {
+  CHECK(strcmp(send("ALLOW-SUBAMBIENT ON"), "OK ALLOW-SUBAMBIENT\r\n") == 0);
+  run_cool();
+  cold_sample(9);
+  safety_tick(true);
+  CHECK(!active && fault == FAULT_COLD_FLOOR);
+  CHECK(strcmp(send("SAVE"), "OK SAVE\r\n") == 0);
+  pd_defaults(&saved_settings);
+  CHECK(pd_profile_read(FLASH_VIEW(PROFILE_OFFSET), &saved_settings) && saved_settings.allow_subambient);
+  power_on_reset();
+  settings = saved_settings;
+  safety_seconds(5, 35, 9, true);
+  CHECK(!active && session.safety_latched);
+  CHECK(strcmp(send("RUN"), "OK RUN\r\n") == 0);
+  safety_seconds(3, 35, 8, true);
+  CHECK(running && !session.safety_latched);
+}
+
 static void status_fits(void) {
   pd_set(&settings, 15000, 4800);
   settings.mode = PD_MODE_TEMP;
@@ -642,7 +720,7 @@ int main(void) {
     {"sub-floor demand cycles with a ten-second minimum on and off time", thermal_dwell},
     {"temperature mode latches invalid and stale COLD readings", thermal_cold_fault},
     {"live current readback mismatch latches the BUS fault", thermal_live_readback},
-    {"v1 profile auto-starts fixed and saves as v2", legacy_profile_starts_fixed},
+    {"v1 profile auto-starts fixed and saves as v3", legacy_profile_starts_fixed},
     {"saved temperature profile waits for COLD and caps a later explicit RUN", saved_temperature_profile},
     {"STATUS sends a complete JSON line with long probe ages", status_fits},
     {"reversed TEC or swapped probes latch output off", reversed_thermal_response},
@@ -652,7 +730,7 @@ int main(void) {
     {"FIXED requires a valid COLD probe at startup and in operation", fixed_requires_cold_probe},
     {"automatic and explicit starts require fan tach", fan_required_at_start},
     {"fan stall during operation latches output off", stalled_fan},
-    {"physical STOP holds output off until explicit RUN", physical_stop},
+    {"a brief open interrupts output in the GPIO IRQ", brief_interlock_open},
     {"TARGET reports clamping to the 10 C floor", minimum_target},
     {"USB STOP survives POR with all watchdog scratch cleared", stop_survives_por},
     {"protective fault survives POR, CLEAR and PD reattachment", fault_survives_por},
@@ -663,6 +741,12 @@ int main(void) {
     {"inverted trend trips within three seconds at full power", reversed_trips_early},
     {"tach chatter cannot satisfy fan supervision", tach_noise},
     {"FIXED latches off below the default COLD floor", cold_floor},
+    {"a torn trip record leaves the pre-enable reboot inhibit intact", interrupted_output_is_inhibited},
+    {"journal rollover and repeated STOP preserve the latest committed state", journal_rollover},
+    {"PD returns while the MCU remains powered without rearming output", reattach_after_active_pd_loss},
+    {"HOT stuck under increased drive is detected after startup", late_hot_stuck_after_increased_drive},
+    {"a 600 RPM fan qualifies", quiet_fan},
+    {"subambient opt-in requires SAVE and survives a power cycle", cold_floor_opt_in_requires_save},
   };
   unsigned failed = 0;
   for (unsigned i = 0; i < count_of(tests); ++i) {

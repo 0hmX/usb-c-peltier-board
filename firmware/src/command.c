@@ -30,7 +30,7 @@ static bool target(const char **p, int16_t *value) {
   int32_t centi = (int32_t)whole * 100 + fraction;
   if (negative) centi = -centi;
   if (centi < PD_TARGET_INPUT_MIN_CC || centi > PD_TARGET_MAX_CC) return false;
-  *value = centi < PD_TARGET_MIN_CC ? PD_TARGET_MIN_CC : (int16_t)centi;
+  *value = (int16_t)centi;
   return true;
 }
 bool pd_parse_command(const char *line, pd_command *command) {
@@ -72,6 +72,13 @@ bool pd_parse_command(const char *line, pd_command *command) {
         !integer(&line, &command->ki_ma_per_c_s) || command->kp_ma_per_c > PD_MAX_KP ||
         command->ki_ma_per_c_s == 0 || command->ki_ma_per_c_s > PD_MAX_KI) return false;
     command->kind = CMD_GAINS;
+  } else if (strncmp(line, "ALLOW-SUBAMBIENT", 16) == 0 && delimiter(line[16])) {
+    line += 16;
+    spaces(&line);
+    if (strncmp(line, "ON", 2) == 0) { command->allow_subambient = true; line += 2; }
+    else if (strncmp(line, "OFF", 3) == 0) line += 3;
+    else return false;
+    command->kind = CMD_ALLOW_SUBAMBIENT;
   } else return false;
   spaces(&line);
   return !*line;

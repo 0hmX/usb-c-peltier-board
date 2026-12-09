@@ -18,17 +18,22 @@ static void profile_tests(void) {
   pd_settings settings, restored;
   pd_defaults(&settings);
   settings.mode = PD_MODE_TEMP;
-  settings.target_centi_c = -525;
+  settings.target_centi_c = 1000;
+  settings.allow_subambient = true;
   settings.kp_ma_per_c = 375;
   settings.ki_ma_per_c_s = 7;
   pd_profile record;
   pd_profile_make(&record, &settings);
   /* Golden CRC generated independently by Python zlib over the wire bytes. */
-  assert(sizeof record == 24 && record.version == 2 && record.crc == 0x236DAEFAu);
+  assert(sizeof record == 24 && record.version == 3 && record.crc == 0x917EF3E8u);
   assert(pd_profile_read(&record, &restored));
   assert(restored.voltage_mv == 12000 && restored.current_ma == 5500);
-  assert(restored.mode == PD_MODE_TEMP && restored.target_centi_c == 500);
+  assert(restored.mode == PD_MODE_TEMP && restored.target_centi_c == 1000 && restored.allow_subambient);
   assert(restored.kp_ma_per_c == 375 && restored.ki_ma_per_c_s == 7);
+
+  const pd_profile v2 = {0x50445031u, 2, 12000, 5500, 3, -525, 375, 7, 0, 0x236DAEFAu};
+  assert(pd_profile_read(&v2, &restored));
+  assert(restored.mode == PD_MODE_TEMP && restored.target_centi_c == 1000 && !restored.allow_subambient);
 
   for (unsigned byte = 0; byte < sizeof record; ++byte) {
     for (unsigned bit = 0; bit < 8; ++bit) {
@@ -45,7 +50,7 @@ static void profile_tests(void) {
   }
   /* These records have valid CRCs, but unsupported identifiers or semantics. */
   const pd_profile unsupported[] = {
-    {0x50445031u, 3, 12000, 5500, 3, -525, 375, 7, 0, 0x8D053F6Bu},
+    {0x50445031u, 4, 12000, 5500, 3, -525, 375, 7, 0, 0x70FCC71Eu},
     {0x50445031u, 2, 12000, 5500, 3, -5501, 375, 7, 0, 0x2D449D2Au},
     {0x50445031u, 2, 12000, 5500, 3, -525, 375, 0, 0, 0xBEBA9643u},
   };
