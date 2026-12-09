@@ -68,11 +68,11 @@
       "datasheet": "https://www.jst.com/wp-content/uploads/2021/08/ePH-new.pdf"
     },
     "COLD": {
-      "mpn": "B4B-XH-A-BK(LF)(SN)",
-      "jlcpcb_code": "C566013",
-      "pitch_mm": 2.5,
-      "mate": "JST XHP-4",
-      "datasheet": "https://www.jst.com/wp-content/uploads/2021/01/eXH.pdf",
+      "mpn": "B4B-ZR(LF)(SN)",
+      "jlcpcb_code": "C157997",
+      "pitch_mm": 1.5,
+      "mate": "JST ZHR-4",
+      "datasheet": "https://www.jst-mfg.com/product/index.php?lang=en&series=287",
       "position_4": "Unpopulated"
     }
   },

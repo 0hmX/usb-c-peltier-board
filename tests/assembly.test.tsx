@@ -10,7 +10,7 @@ type RenderedCircuit = InstanceType<typeof Circuit>
 type MeshVertex = ReturnType<typeof loadJscadPlan>["triangles"][number]["vertices"][number]
 let board: RenderedCircuit, device: RenderedCircuit
 const originalNames = ["TEC_DEFAULT", "USB_PD_CABLE", "USB_PROGRAM_CABLE", "TEC_POS_LEAD", "TEC_NEG_LEAD"]
-const externalNames = [...originalNames, "HOT_PROBE", "COLD_PROBE", "HOT_PROBE_CABLE", "COLD_PROBE_CABLE", "FAN_DEFAULT", "FAN_CABLE"]
+const externalNames = ["INSULATING_MOUNT", ...originalNames, "HOT_PROBE", "COLD_PROBE", "HOT_PROBE_CABLE", "COLD_PROBE_CABLE", "FAN_DEFAULT", "FAN_CABLE"]
 const originalConnections = assemblyConnections.filter(connection => originalNames.includes(connection.partName))
 const meshes = new Map<string, ReturnType<typeof loadJscadPlan>>()
 

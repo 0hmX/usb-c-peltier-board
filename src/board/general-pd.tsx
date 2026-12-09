@@ -1,3 +1,4 @@
+import { boardMounts, boardSize } from "./board-outline"
 import { Fragment } from "react"
 import { CYPD3177_24LQXQT } from "../../imports/CYPD3177_24LQXQT"
 import { AO4407A } from "../../imports/AO4407A"
@@ -22,7 +23,7 @@ import { SafetyInputs } from "./safety-inputs"
 
 export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicDisabled?: boolean } = {}) {
   // Exposed-pad thermal arrays require POFV; routing tests allow only the 13 exact pairs.
-  return <board width={73.4} height={75.4} outlineOffsetX={-3.3} outlineOffsetY={-0.6} layers={4} thickness={1.6} defaultViaTenting="both_sides"
+  return <board {...boardSize} layers={4} defaultViaTenting="both_sides"
     title="USB-C PD Peltier driver · adjustable CC/CV"
     minTraceWidth={0.2} minTraceToPadEdgeClearance={0.17} minPadEdgeToPadEdgeClearance={0.17}
     minViaEdgeToPadEdgeClearance={0.17} minViaHoleDiameter={0.3} minViaPadDiameter={0.6}
@@ -35,7 +36,7 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
     }}
     schTraceAutoLabelEnabled schMaxTraceDistance={8}>
     {/* The center-left mount supports the board between the two USB ports. */}
-    {[[ -35.3, -33.4 ], [ -35.3, -8.6 ], [ -35.3, 32.4 ], [ 28.5, -33.7 ], [ 28.5, 32.4 ]].map(([x, y]) =>
+    {boardMounts.map(([x, y]) =>
       <Fragment key={`${x},${y}`}>
         <hole pcbX={x} pcbY={y} diameter={3.2} />
         <keepout pcbX={x} pcbY={y} shape="circle" radius={3.75} layers={["top", "inner1", "inner2", "bottom"]} />

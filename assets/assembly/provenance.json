@@ -2,8 +2,8 @@
   "units": "mm",
   "pcb": {
     "source": "dist/index/circuit.json",
-    "geometry": "Actual unrouted tscircuit PCB and its component placement, inside native assembly.device; supplied component OBJ models where available. Drawing-derived bodies remain approximate. DNP copper test pads appear in the PCB surface texture with no artificial component bodies.",
-    "routing": "No copper routing. Wires in this assembly are external connection illustrations."
+    "geometry": "Actual routed tscircuit PCB and its component placement, inside native assembly.device; supplied component OBJ models where available. Drawing-derived bodies remain approximate. DNP copper test pads appear in the PCB surface texture with no artificial component bodies.",
+    "routing": "Saved board copper is rendered in the PCB texture. External cable wires illustrate connectivity."
   },
   "peltier": {
     "description": "HiLetgo TEC1-12706 2-pack; the board drives one module",
@@ -85,7 +85,7 @@
     "geometrySource": "src/assembly/models.ts",
     "connectorMappingSource": "src/assembly/connector-placement.ts",
     "api": "https://docs.tscircuit.com/elements/assembly-part",
-    "geometry": "Native assembly.device + eleven literal CAD-only assembly.part models; no accessory PCB components, electrical ports or JLCPCB BOM entries. The fan uses official NF-A8 family CAD. Other peripheral bodies and cable routes are documented envelopes. Board-side XY points derive from real connector placements and exact supplier-footprint insertion/pin offsets. Colored cable polygons retain vendor lead colors. Cable/mating heights, plug/jacket dimensions, routes and probe housing dimensions are explicitly illustrative."
+    "geometry": "Native assembly.device + twelve CAD-only assembly.part models; no accessory PCB components, electrical ports or JLCPCB BOM entries. The fan uses official NF-A8 family CAD. Other peripheral bodies, the insulating mount and cable routes are documented envelopes. Board-side XY points derive from real connector placements and exact supplier-footprint insertion/pin offsets. Colored cable polygons retain vendor lead colors. Cable/mating heights, plug/jacket dimensions, routes and probe housing dimensions are explicitly illustrative."
   },
   "temperatureProbes": {
     "description": "Two HiLetgo DS18B20 wired stainless probes, from the selected five-pack",
@@ -215,6 +215,6 @@
     },
     "cableGeometry": "Illustrative plug/key and black sleeve with short four-color fanout at the plug. Contact/locator XY matches the exact supplier footprint. Mating height 6.8 mm, plug height/shape, 3.2 mm sleeve diameter, 0.7 mm conductor diameter, fan cable exit and bends are approximate. The shown sleeve centerline plus connector-exit fanout is about 200 mm; plug-interior leads are separate. Manufacturer nominal cable length does not specify its measurement endpoints or this laid-out route.",
     "placement": "Fan center [112, -92, 20] mm in an exploded connectivity view, clear of PCB, TEC and probes. This is not a mounting or thermal design; no hot-side heatsink or cooling-performance guarantee is supplied.",
-    "electricalUse": "Pins 1/2 provide fixed 12 V power. Pin 3 provides open-collector tach to RP2040 GPIO10 through a 1 kΩ series resistor and 10 kΩ pull-up to CTRL_3V3. Pin 4 PWM is NC, so the fan runs at full speed. Manufacturer maximum input current is not a published startup-current peak."
+    "electricalUse": "Pins 1/2 provide fixed 12 V power through a resettable PTC. Pin 3 connects to an ESD clamp, connector-side pull-up and RC filter before the 3.3 V open-drain GPIO10 input. Pin 4 PWM is NC, so the fan runs at full speed. Manufacturer maximum input current is not a published startup-current peak."
   }
 }

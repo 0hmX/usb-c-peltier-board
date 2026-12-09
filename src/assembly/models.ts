@@ -1,3 +1,4 @@
+import { boardMounts, boardSize } from "../board/board-outline"
 import type { JscadOperation, JscadPolygon3 } from "jscad-planner"
 import fanMesh from "./assets/noctua-nf-a8-pwm.mesh.json"
 import { connectorPlacements, connectorPoint, fanLocatorLocal, fanPinLocal, sensorPinLocal, tecPinLocal, usbFaceLocal, type Point3 } from "./connector-placement"
@@ -10,6 +11,17 @@ const scaled = (a: Point3, scale: number): Point3 => a.map(v => v * scale) as Po
 const union = (shapes: JscadOperation[]): JscadOperation => ({ type: "union", shapes })
 const colored = (color: Point3, shape: JscadOperation): JscadOperation => ({ type: "colorize", color, shape })
 const cuboid = (size: Point3, center: Point3): JscadOperation => ({ type: "translate", vector: center, shape: { type: "cuboid", size } })
+
+// The first article sets the final height from the longest underside lead.
+const standoffHeight = 8
+const sheetTop = -boardSize.thickness - standoffHeight
+export const insulatingMountModel = colored([0.31, 0.34, 0.39], union([
+  cuboid([boardSize.width, boardSize.height, 1], [boardSize.outlineOffsetX, boardSize.outlineOffsetY, sheetTop - 0.5]),
+  ...boardMounts.map(([x, y]): JscadOperation => ({
+    type: "translate", vector: [x, y, sheetTop + standoffHeight / 2],
+    shape: { type: "cylinder", radius: 3, height: standoffHeight, resolution: 24 },
+  })),
+]))
 
 function wire(points: Point3[], radius: number, color: Point3): JscadOperation {
   const shapes: JscadOperation[] = points.map(center => ({ type: "sphere", radius, center, resolution: 12 }))
