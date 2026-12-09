@@ -25,6 +25,8 @@ static bool gpio_state[30];
 static uint16_t adc_values[4];
 static unsigned adc_channel;
 static bool i2c_ok;
+static bool corrupt_live_current_readback;
+static unsigned live_writes[8];
 static uint8_t converter_registers[8], read_register;
 static char cdc_reply[512];
 
@@ -41,7 +43,10 @@ static int i2c_write_timeout_us(int bus, uint8_t address, const uint8_t *data, s
   (void)bus; (void)address; (void)restart; (void)timeout;
   if (!i2c_ok) return -1;
   read_register = data[0];
-  if (size == 2) converter_registers[read_register] = data[1];
+  if (size == 2) {
+    if (converter_registers[6] & 0x80u) ++live_writes[read_register];
+    converter_registers[read_register] = data[1];
+  }
   return (int)size;
 }
 static int i2c_read_timeout_us(int bus, uint8_t address, uint8_t *data, size_t size,
@@ -49,6 +54,8 @@ static int i2c_read_timeout_us(int bus, uint8_t address, uint8_t *data, size_t s
   (void)bus; (void)address; (void)restart; (void)timeout;
   if (!i2c_ok) return -1;
   *data = converter_registers[read_register];
+  if (corrupt_live_current_readback && read_register == 2 && (converter_registers[6] & 0x80u))
+    *data ^= 1;
   return (int)size;
 }
 
