@@ -75,17 +75,17 @@ function usbCable(boardConnector: "J_USB" | "J_PROGRAM", partName: string, branc
 function tecLead(pin: "pin1" | "pin2", partName: string, offset: number, color: Point3) {
   const boardPoint = connectorPoint(connectorPlacements.J_TEC, tecPinLocal[pin])
   const modulePoint: Point3 = [moduleCenter[0] - 20, moduleCenter[1] + offset, moduleCenter[2]]
-  const path: Point3[] = [boardPoint, [connectorPlacements.J_TEC.pcbX + 15, boardPoint[1], 6],
+  const path: Point3[] = [boardPoint, [boardPoint[0], boardPoint[1], 16], [connectorPlacements.J_TEC.pcbX + 15, boardPoint[1], 16],
     [connectorPlacements.J_TEC.pcbX + 34, moduleCenter[1] + offset, 4], modulePoint]
   return { partName, boardConnector: "J_TEC", pin, boardPoint, modulePoint, path, position: boardPoint,
-    displayName: pin === "pin1" ? "TEC positive lead · red · path illustration" : "TEC negative lead · black · path illustration",
+    displayName: pin === "pin2" ? "TEC positive lead · red · path illustration" : "TEC negative lead · black · path illustration",
     model: wire(path.map(point => subtract(point, boardPoint)), 0.75, color) }
 }
 
 export const usbPdCable = usbCable("J_USB", "USB_PD_CABLE", 1, [0.19, 0.21, 0.25])
 export const usbProgramCable = usbCable("J_PROGRAM", "USB_PROGRAM_CABLE", -1, [0.68, 0.73, 0.79])
-export const tecPositiveLead = tecLead("pin1", "TEC_POS_LEAD", -3, [0.78, 0.17, 0.21])
-export const tecNegativeLead = tecLead("pin2", "TEC_NEG_LEAD", 3, [0.125, 0.14, 0.17])
+export const tecPositiveLead = tecLead("pin2", "TEC_POS_LEAD", -3, [0.78, 0.17, 0.21])
+export const tecNegativeLead = tecLead("pin1", "TEC_NEG_LEAD", 3, [0.125, 0.14, 0.17])
 
 // Selected HiLetgo B00M1PM55K housing dimensions are not published/verified.
 // These cylinders are explicitly illustrative, not seller-specified dimensions.
@@ -100,16 +100,16 @@ export const coldProbe = { partName: "COLD_PROBE", position: [112, -8, -6] as Po
 
 function probeCable(boardConnector: "J_HOT_SENSOR" | "J_COLD_SENSOR", partName: string, probePoint: Point3) {
   const placement = connectorPlacements[boardConnector]
-  const boardPoint = connectorPoint(placement, sensorPinLocal.pin2)
+  const boardPoint = connectorPoint(placement, sensorPinLocal[boardConnector].pin2)
   const join: Point3 = [66, placement.pcbY, 8]
   const path: Point3[] = [join, [77, boardConnector === "J_HOT_SENSOR" ? 42 : -24, boardConnector === "J_HOT_SENSOR" ? 12 : 2], probePoint]
   const conductors = [
-    { pin: "pin1", signal: "CTRL_3V3", colorName: "red", color: [0.82, 0.06, 0.04] as Point3 },
+    { pin: "pin1", signal: boardConnector === "J_HOT_SENSOR" ? "HOT_PROBE_3V3" : "COLD_PROBE_3V3", colorName: "red", color: [0.82, 0.06, 0.04] as Point3 },
     { pin: "pin2", signal: boardConnector === "J_HOT_SENSOR" ? "HOT_SENSOR_DATA" : "COLD_SENSOR_DATA", colorName: "yellow", color: [0.95, 0.76, 0.05] as Point3 },
     { pin: "pin3", signal: "GND", colorName: "black", color: [0.03, 0.03, 0.035] as Point3 },
   ].map(conductor => {
-    const point = connectorPoint(placement, sensorPinLocal[conductor.pin as keyof typeof sensorPinLocal])
-    return { ...conductor, boardPoint: point, path: [point, [placement.pcbX + 4, point[1], 3], [placement.pcbX + 7, point[1], 8], join] as Point3[] }
+    const point = connectorPoint(placement, sensorPinLocal[boardConnector][conductor.pin as keyof typeof sensorPinLocal[typeof boardConnector]])
+    return { ...conductor, boardPoint: point, path: [point, [point[0], point[1], point[2] + 4], [placement.pcbX + 7, point[1], 14], join] as Point3[] }
   })
   // Union discards child shape colors. Colored native polygons keep all three
   // vendor wire colors in one cable part, with no invented electrical anchors.

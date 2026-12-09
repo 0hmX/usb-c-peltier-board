@@ -3,7 +3,7 @@ import { CYPD3177_24LQXQT } from "../../imports/CYPD3177_24LQXQT"
 import { AO4407A } from "../../imports/AO4407A"
 import { USB4085_GF_A } from "../../imports/USB4085_GF_A"
 import { connectorPlacements } from "../assembly/connector-placement"
-import { KF301_5_0_2P } from "../parts/C474881"
+import { XT30UPB_M } from "../../imports/XT30UPB_M"
 import { MMBT3904_RANGE_100_300_ } from "../parts/C20526"
 import { GRM31CC72A475KE11L } from "../parts/C237304"
 import { AdjustablePowerStage } from "./power-stage"
@@ -18,15 +18,17 @@ import { CC0603KRX7R8BB105 as Capacitor1uF } from "../../imports/CC0603KRX7R8BB1
 
 export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicDisabled?: boolean } = {}) {
   // Exposed-pad thermal arrays require POFV; routing tests allow only the 13 exact pairs.
-  return <board width={72.5} height={71} outlineOffsetX={-3.75} outlineOffsetY={-0.5} layers={4} thickness={1.6}
+  return <board width={72.5} height={71} outlineOffsetX={-3.75} outlineOffsetY={-0.5} layers={4} thickness={1.6} defaultViaTenting="both_sides"
     title="USB-C PD Peltier driver · adjustable CC/CV"
     minTraceWidth={0.2} minTraceToPadEdgeClearance={0.17} minPadEdgeToPadEdgeClearance={0.17}
     minViaEdgeToPadEdgeClearance={0.17} minViaHoleDiameter={0.3} minViaPadDiameter={0.6}
     minTraceToHoleEdgeClearance={0.25} minViaHoleEdgeToViaHoleEdgeClearance={0.25} minBoardEdgeClearance={0.3}
     pcbStyle={{ viaHoleDiameter: 0.3, viaPadDiameter: 0.6 }}
-    defaultViaTenting="both_sides"
     isViaInPadAllowed routeRemaining={false} schematicDisabled={schematicDisabled}
-    pcbSx={{ "& silkscreentext": { visibility: "hidden" } }}
+    pcbSx={{
+      "& silkscreentext": { visibility: "hidden" },
+      "& group[name=OPERATOR_LABELS] silkscreentext": { visibility: "visible" },
+    }}
     schTraceAutoLabelEnabled schMaxTraceDistance={8}>
     {/* The left pair brackets the USB connectors; the right pair supports the load side. */}
     {[-36, 28.5].flatMap(x => [-32.9, 31.9].map(y =>
@@ -137,9 +139,29 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
     <ControlBlock />
     <FanPowerBlock />
     <TemperaturePorts />
-    <KF301_5_0_2P name="J_TEC" {...connectorPlacements.J_TEC} schX={19.5} schY={3} schSheetName="POWER"
+    <XT30UPB_M name="J_TEC" {...connectorPlacements.J_TEC} schX={19.5} schY={3} schSheetName="POWER"
       schPinArrangement={{ leftSide: [1, 2], rightSide: [] }}
-      connections={{ pin1: "net.TEC_POS", pin2: "net.GND" }} />
+      connections={{ pin1: "net.GND", pin2: "net.TEC_POS" }} />
+
+    <group name="OPERATOR_LABELS">
+      <silkscreentext pcbX={-33} pcbY={17.2} fontSize={1.4} text="PD 20V" />
+      <silkscreentext pcbX={-34} pcbY={-27} fontSize={1.4} text="PROG" />
+      <silkscreentext pcbX={19} pcbY={-25} fontSize={1.2} text="FAN" />
+      <silkscreentext pcbX={20} pcbY={-23.5} fontSize={1} text="1" />
+      <silkscreentext pcbX={0} pcbY={32.5} fontSize={1.4} text="HOT SURFACES" />
+      <silkscreentext pcbX={0} pcbY={30} fontSize={1.4} text="DISCONNECT PD BEFORE WIRING" />
+      <silkscreentext pcbX={31.4} pcbY={20.5} fontSize={1.15} pcbRotation={90} text="TEC+" />
+      <silkscreentext pcbX={31.4} pcbY={25.5} fontSize={1.15} pcbRotation={90} text="TEC−" />
+      <silkscreentext pcbX={28.9} pcbY={16.4} fontSize={1.3} text="HOT" />
+      <silkscreentext pcbX={26.35} pcbY={9.3} fontSize={0.82} anchorAlignment="center_right" text="3V3" />
+      <silkscreentext pcbX={26.35} pcbY={11} fontSize={0.82} anchorAlignment="center_right" text="DATA" />
+      <silkscreentext pcbX={26.35} pcbY={13.15} fontSize={0.82} anchorAlignment="center_right" text="GND" />
+      <silkscreentext pcbX={28.8} pcbY={1.2} fontSize={1.3} text="COLD" />
+      <silkscreentext pcbX={26} pcbY={-10.5} fontSize={0.82} anchorAlignment="center_right" text="3V3" />
+      <silkscreentext pcbX={26} pcbY={-8} fontSize={0.82} anchorAlignment="center_right" text="DATA" />
+      <silkscreentext pcbX={26} pcbY={-5.5} fontSize={0.82} anchorAlignment="center_right" text="GND" />
+      <silkscreencircle pcbX={26.05} pcbY={-11.6} radius={0.25} />
+    </group>
 
     <RoutedCopper {...routingData as RoutedCopperData} />
   </board>

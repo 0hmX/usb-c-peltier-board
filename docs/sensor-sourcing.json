@@ -59,21 +59,26 @@
     "saved_file": null,
     "limitation": "Native CUA screenshot-save attempt failed when the Sky native pipe closed. Live text evidence was observed successfully before that failure."
   },
-  "board_sensor_connector": {
-    "mpn": "XY302V-3.5-3P",
-    "jlcpcb_code": "C784941",
-    "manufacturer": "Ningbo Xinlaiya Elec.",
-    "pitch_mm": 3.5,
-    "wire_range_awg": [
-      16,
-      26
-    ],
-    "pin_order": {
-      "1": "3V3/red",
-      "2": "DATA/yellow",
-      "3": "GND/black"
+  "board_sensor_connectors": {
+    "HOT": {
+      "mpn": "B3B-PH-K-S(LF)(SN)",
+      "jlcpcb_code": "C131339",
+      "pitch_mm": 2,
+      "mate": "JST PHR-3",
+      "datasheet": "https://www.jst.com/wp-content/uploads/2021/08/ePH-new.pdf"
     },
-    "source_url": "https://jlcpcb.com/partdetail/XY302V-3.5-3P/C784941",
-    "provenance": "Exact supplier EasyEDA footprint and STEP/OBJ; actual incoming probe wire gauge and color assignment should be checked against the selected listing before wiring."
+    "COLD": {
+      "mpn": "B4B-XH-A-BK(LF)(SN)",
+      "jlcpcb_code": "C566013",
+      "pitch_mm": 2.5,
+      "mate": "JST XHP-4",
+      "datasheet": "https://www.jst.com/wp-content/uploads/2021/01/eXH.pdf",
+      "position_4": "Unpopulated"
+    }
+  },
+  "board_sensor_pin_order": {
+    "1": "3V3/red",
+    "2": "DATA/yellow",
+    "3": "GND/black"
   }
 }

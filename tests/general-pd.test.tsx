@@ -135,7 +135,11 @@ describe("general USB-C PD Peltier driver", () => {
       const gap = name === "J_FAN" ? bottom - (board.center.y - board.height! / 2)
         : board.center.x + board.width! / 2 - right
       expect(gap).toBeGreaterThanOrEqual(0)
-      if (name !== "J_FAN") expect(gap).toBeLessThan(1)
+      if (name === "J_TEC") {
+        expect(gap).toBeGreaterThanOrEqual(2)
+        expect(top).toBeLessThanOrEqual(board.center.y + board.height! / 2 - 2)
+        expect(component(name).supplier_part_numbers?.jlcpcb).toEqual(["C428721"])
+      }
       // Imported component bounds cover copper, so also check the connector's body envelope.
       expect(placedComponents(circuit).filter(other => other.layer === placed.layer &&
         other.pcb_component_id !== placed.pcb_component_id &&
@@ -192,8 +196,8 @@ describe("general USB-C PD Peltier driver", () => {
     expect(pinNet("R_DC_SENSE", 1)).toBe("VBUS_QUALIFIED")
     expect(pinNet("R_DC_SENSE", 2)).toBe("PD_VDC_OUT")
     expect(pinNet("U_PD", 11)).toBe("PD_VDC_OUT")
-    expect(pinNet("J_TEC", 1)).toBe("TEC_POS")
-    expect(pinNet("J_TEC", 2)).toBe("GND")
+    expect(pinNet("J_TEC", 1)).toBe("GND")
+    expect(pinNet("J_TEC", 2)).toBe("TEC_POS")
   })
 
   test("the hardware CC loop measures a series shunt and the converter has both bootstrap paths", () => {
@@ -298,17 +302,17 @@ describe("general USB-C PD Peltier driver", () => {
     }
   })
 
-  test("each powered probe has its own protected 1-Wire input and correctly numbered screw contacts", () => {
-    expect(component("U_SENSOR_ESD").manufacturer_part_number).toBe("USBLC6-2SC6")
-    expect(pinNet("U_SENSOR_ESD", 2)).toBe("GND")
-    expect(pinNet("U_SENSOR_ESD", 5)).toBe("CTRL_3V3")
-    for (const [side, mcuPin, esdPins] of [["HOT", 11, [1, 6]], ["COLD", 12, [3, 4]]] as const) {
-      const connector = `J_${side}_SENSOR`, data = `${side}_SENSOR_DATA`, mcuData = `${side}_DATA_MCU`
-      expect(component(connector).manufacturer_part_number).toBe("XY302V-3.5-3P")
-      expect(component(connector).supplier_part_numbers?.jlcpcb).toEqual(["C784941"])
-      expect(pinNet(connector, 1)).toBe("CTRL_3V3")
+  test("each keyed probe has its own current-limited supply and two-channel ESD clamp", () => {
+    for (const [side, mcuPin, jlc, count, pitch] of [
+      ["HOT", 11, "C131339", 3, 2], ["COLD", 12, "C566013", 4, 2.5],
+    ] as const) {
+      const connector = `J_${side}_SENSOR`
+      const data = `${side}_SENSOR_DATA`, mcuData = `${side}_DATA_MCU`, supply = `${side}_PROBE_3V3`
+      expect(component(connector).supplier_part_numbers?.jlcpcb).toEqual([jlc])
+      expect(pinNet(connector, 1)).toBe(supply)
       expect(pinNet(connector, 2)).toBe(data)
       expect(pinNet(connector, 3)).toBe("GND")
+      if (count === 4) expect(pinNet(connector, 4)).toBeUndefined()
       expect(pinNet("U_MCU", mcuPin)).toBe(mcuData)
       expect(resistance(`R_${side}_SERIES`)).toBe(100)
       expect(pinNet(`R_${side}_SERIES`, 1)).toBe(mcuData)
@@ -316,20 +320,31 @@ describe("general USB-C PD Peltier driver", () => {
       expect(resistance(`R_${side}_PULLUP`)).toBe(4_700)
       expect(pinNet(`R_${side}_PULLUP`, 1)).toBe("CTRL_3V3")
       expect(pinNet(`R_${side}_PULLUP`, 2)).toBe(data)
+      expect(component(`R_${side}_LIMIT`).supplier_part_numbers?.jlcpcb).toEqual(["C1870099"])
+      expect(resistance(`R_${side}_LIMIT`)).toBe(100)
+      expect(pinNet(`R_${side}_LIMIT`, 1)).toBe("CTRL_3V3")
+      expect(pinNet(`R_${side}_LIMIT`, 2)).toBe(supply)
       expect(capacitance(`C_${side}_SENSOR`)).toBeCloseTo(100e-9, 12)
-      expect(pinNet(`C_${side}_SENSOR`, 1)).toBe("CTRL_3V3")
+      expect(pinNet(`C_${side}_SENSOR`, 1)).toBe(supply)
       expect(pinNet(`C_${side}_SENSOR`, 2)).toBe("GND")
-      for (const pin of esdPins) expect(pinNet("U_SENSOR_ESD", pin)).toBe(data)
-      const contacts = [1, 2, 3].map(pin => physicalPin(connector, pin))
+      const clamp = `U_${side}_ESD`
+      expect(component(clamp).supplier_part_numbers?.jlcpcb).toEqual(["C84276"])
+      expect(pinNet(clamp, 1)).toBe(data)
+      expect(pinNet(clamp, 2)).toBe(supply)
+      expect(pinNet(clamp, 3)).toBe("GND")
+      const contacts = Array.from({ length: count }, (_, i) => physicalPin(connector, i + 1))
       const holes = circuit.db.pcb_plated_hole.list().filter(hole =>
         contacts.some(port => port.pcb_port_id === hole.pcb_port_id))
-      expect(holes).toHaveLength(3)
-      for (let i = 0; i < contacts.length; i++) {
-        const contact = contacts[i]!, hole = holes.find(hole => hole.pcb_port_id === contact.pcb_port_id)!
+      expect(holes).toHaveLength(count)
+      for (const [i, contact] of contacts.entries()) {
+        const hole = holes.find(hole => hole.pcb_port_id === contact.pcb_port_id)!
         expect(hole.x).toBeCloseTo(contact.x, 6)
         expect(hole.y).toBeCloseTo(contact.y, 6)
-        if (i) expect(Math.hypot(contact.x - contacts[i - 1]!.x, contact.y - contacts[i - 1]!.y)).toBeCloseTo(3.5, 4)
-
+        if (i) expect(Math.hypot(contact.x - contacts[i - 1]!.x, contact.y - contacts[i - 1]!.y)).toBeCloseTo(pitch, 3)
+      }
+      for (const [connectorPin, clampPin] of [[1, 2], [2, 1]] as const) {
+        const port = physicalPin(connector, connectorPin), guard = physicalPin(clamp, clampPin)
+        expect(Math.hypot(port.x - guard.x, port.y - guard.y)).toBeLessThan(9)
       }
     }
     // Read-ROM is valid for one device per port: no direct HOT/COLD bus bridge.
@@ -544,9 +559,4 @@ describe("general USB-C PD Peltier driver", () => {
       if (mcuPin) expect(pinNet("U_MCU", mcuPin)).toBe(drive)
     }
   })
-})
-
-test("all board and footprint silkscreen is intentionally absent", () => {
-  expect(circuit.getCircuitJson().filter(element =>
-    element.type.startsWith("pcb_silkscreen_"))).toEqual([])
 })

@@ -53,13 +53,17 @@ test("four M3 standoff holes have 6 mm all-layer clearance areas", () => {
 test("top silkscreen identifies power, probe wiring and safety controls", () => {
   const labels = circuit.db.pcb_silkscreen_text.list().filter(label => label.layer === "top")
     .map(label => label.text.replace("−", "-"))
-  for (const text of ["TEC+", "TEC-", "HOT", "COLD", "PD 20V", "PROG", "FAN", "STOP",
+  for (const text of ["TEC+", "TEC-", "HOT", "COLD", "PD 20V", "PROG", "FAN",
     "HOT SURFACES", "DISCONNECT PD BEFORE WIRING"]) {
     expect(labels).toContain(text)
   }
   for (const pin of ["3V3", "DATA", "GND"]) {
     expect(labels.filter(label => label === pin)).toHaveLength(2)
   }
+})
+
+test("top silkscreen identifies the STOP control", () => {
+  expect(circuit.db.pcb_silkscreen_text.list().some(label => label.layer === "top" && label.text === "STOP")).toBe(true)
 })
 
 test("HOT and COLD use distinct connector part numbers and contact counts", () => {
@@ -74,7 +78,7 @@ test("debug pads are inboard and exposed high-energy pads clear foreign copper",
   const parts = new Map(circuit.db.source_component.list().map(component => [component.source_component_id, component.name]))
   const names = new Map(circuit.db.pcb_component.list().map(component =>
     [component.pcb_component_id, parts.get(component.source_component_id)]))
-  const highEnergy = new Set(["TP_RAW_PD", "TP_QUAL_PD", "TP_OUT", "TP_TEC", "TP_ISP", "TP_ISN"])
+  const highEnergy = new Set(["TP_RAW_PD", "TP_OUT", "TP_TEC", "TP_ISN", "TP_ISP", "TP_QUAL_PD"])
   const problems: string[] = []
   for (const pad of circuit.db.pcb_smtpad.list()) {
     const name = pad.pcb_component_id && names.get(pad.pcb_component_id)
