@@ -46,7 +46,7 @@ export function Rp2040Control() {
         pin5: ["GP3_FAULT", "GPIO3"], pin6: ["GP4_PD", "GPIO4"], pin8: ["GP6_RUN_LED", "GPIO6"],
         pin9: ["GP7_FAULT_LED", "GPIO7"], pin11: ["GP8_HOT", "GPIO8"], pin12: ["GP9_COLD", "GPIO9"],
         pin14: ["GP11_STOP", "GPIO11"] }}
-      schPinArrangement={{ leftSide: [5, 6, 11, 12, 13, 14], rightSide: [2, 3, 4, 8, 9] }}
+      schPinArrangement={{ leftSide: [5, 6, 11, 12, 14], rightSide: [2, 3, 4, 8, 9] }}
       schPinStyle={{ pin5: { marginBottom: 0.2 }, pin6: { marginBottom: 0.3 }, pin11: { marginBottom: 0.2 },
         pin2: { marginBottom: 0.2 }, pin3: { marginBottom: 0.2 }, pin4: { marginBottom: 0.3 }, pin8: { marginBottom: 0.2 } }} />
     <schematicbox name="U_MCU_ADC" chipRef=".U_MCU" width={3.4} height={1.8} schX={-11} schY={0} schSheetName="MCU"
@@ -65,11 +65,11 @@ export function Rp2040Control() {
       schPinStyle={{ pin20: { marginBottom: 0.8 }, pin56: { marginBottom: 0.3 }, pin52: { marginBottom: 0.3 },
         pin53: { marginBottom: 0.3 }, pin55: { marginBottom: 0.3 }, pin54: { marginBottom: 0.3 } }} />
     <schematicbox name="U_MCU_NC" chipRef=".U_MCU" width={3.4} height={3.2} schX={10} schY={-5.5} schSheetName="MCU"
-      pinLabels={{ pin7: "GPIO5", pin15: "GPIO12", pin16: "GPIO13",
+      pinLabels={{ pin7: "GPIO5", pin13: "GPIO10", pin15: "GPIO12", pin16: "GPIO13",
         pin17: "GPIO14", pin18: "GPIO15", pin27: "GPIO16", pin28: "GPIO17", pin29: "GPIO18", pin30: "GPIO19",
         pin31: "GPIO20", pin32: "GPIO21", pin34: "GPIO22", pin35: "GPIO23", pin36: "GPIO24", pin37: "GPIO25" }}
-      schPinArrangement={{ leftSide: [7, 15, 16, 17, 18, 27, 28], rightSide: [29, 30, 31, 32, 34, 35, 36, 37] }}
-      schPinStyle={{ pin7: { marginBottom: 0.1 }, pin15: { marginBottom: 0.1 },
+      schPinArrangement={{ leftSide: [7, 13, 15, 16, 17, 18, 27, 28], rightSide: [29, 30, 31, 32, 34, 35, 36, 37] }}
+      schPinStyle={{ pin7: { marginBottom: 0.1 }, pin13: { marginBottom: 0.1 }, pin15: { marginBottom: 0.1 },
         pin16: { marginBottom: 0.1 }, pin17: { marginBottom: 0.1 }, pin18: { marginBottom: 0.1 }, pin27: { marginBottom: 0.1 },
         pin29: { marginBottom: 0.1 }, pin30: { marginBottom: 0.1 }, pin31: { marginBottom: 0.1 }, pin32: { marginBottom: 0.1 },
         pin34: { marginBottom: 0.1 }, pin35: { marginBottom: 0.1 }, pin36: { marginBottom: 0.1 } }} />
