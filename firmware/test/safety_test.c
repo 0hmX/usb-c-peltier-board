@@ -28,11 +28,15 @@ static void reset_fixture(void) {
   memset(gpio_state, 0, sizeof gpio_state);
   gpio_state[PD_DRIVER_FAULT_PIN] = true;
   memset(converter_registers, 0, sizeof converter_registers);
+  memset(live_writes, 0, sizeof live_writes);
   i2c_ok = true;
+  corrupt_live_current_readback = false;
   adc_values[0] = 1489; /* About 6.0 A. */
   adc_values[1] = 2482; /* About 12 V. */
   adc_values[2] = 3174; /* About 20 V. */
-  saved_settings = settings = (pd_settings){12000, 6000};
+  pd_defaults(&settings);
+  pd_set(&settings, 12000, 6000);
+  saved_settings = settings;
   saved_valid = true;
   pd_session_init(&session, saved_valid, false);
   pd_temp_init(&hot_sensor, PD_HOT_SENSOR_PIN, now_ms);
@@ -160,6 +164,147 @@ static void retained_fault_reason(void) {
   CHECK(restore_fault(false) == FAULT_RESET);
 }
 
+static void cold_sample(float celsius) {
+  cold_sensor.valid = cold_sensor.ever_valid = true;
+  cold_sensor.status = PD_TEMP_OK;
+  cold_sensor.sampled_at = now_ms;
+  cold_sensor.sixteenths_c = (int16_t)(celsius * 16.0f + 0.5f);
+}
+
+static unsigned applied_current(void) {
+  return gpio_state[PD_PERMISSION_PIN] && (converter_registers[6] & 0x80u)
+         ? (converter_registers[2] & 0x7Fu) * 50u : 0u;
+}
+
+static bool select_temperature(const char *target) {
+  saved_valid = false;
+  CHECK(strcmp(send("MODE TEMP"), "OK MODE\r\n") == 0);
+  if (!passed) return false;
+  CHECK(strcmp(send(target), "OK TARGET\r\n") == 0);
+  return passed;
+}
+
+static void thermal_second(float cold) {
+  now_ms += 1000;
+  hot_sample(35 * 16);
+  cold_sample(cold);
+  check_output();
+}
+
+static float plant_second(float cold, float ambient) {
+  thermal_second(cold);
+  return cold + (ambient - cold - 0.008f * applied_current()) / 60.0f;
+}
+
+static void thermal_control(void) {
+  if (!select_temperature("TARGET 15.00")) return;
+  CHECK(strcmp(send("SET 15000 4800"), "OK SET\r\n") == 0);
+  cold_sample(25);
+  run_cool();
+  CHECK(strstr(send("STATUS"), "\"mode\":\"TEMP\"") != NULL);
+  CHECK(strstr(send("STATUS"), "\"target_c\":15.00") != NULL);
+  CHECK(strstr(send("STATUS"), "\"drive_ma\":") != NULL);
+  CHECK(strstr(send("STATUS"), "\"duty_pct\":") != NULL);
+  CHECK(strcmp(send("SAVE"), "ERR STOP_FIRST\r\n") == 0);
+  CHECK(strcmp(send("SET 12000 5500"), "ERR STOP_FIRST\r\n") == 0);
+
+  /* Hold the simulated sensor far above target long enough to saturate. */
+  unsigned previous = 0;
+  const uint16_t voltage = (uint16_t)(converter_registers[0] | converter_registers[1] << 8);
+  CHECK(voltage == pd_reference_code(15000));
+  for (unsigned second = 0; second < 300; ++second) {
+    thermal_second(60);
+    unsigned ma = applied_current();
+    CHECK(ma <= 4800 && 15000u * ma <= 72000000u);
+    if (previous && ma) CHECK(ma <= previous + 100 && previous <= ma + 100);
+    if (!previous && ma) CHECK(ma == 500);
+    previous = ma;
+  }
+  CHECK(previous == 4800 && live_writes[2] > 0 && live_writes[0] == 0 && live_writes[1] == 0);
+
+  /* Release saturation into a plant with a reachable 15 C equilibrium. */
+  float cold = 25, lowest = cold;
+  for (unsigned second = 0; second < 900; ++second) {
+    cold = plant_second(cold, 25);
+    if (cold < lowest) lowest = cold;
+  }
+  CHECK(lowest >= 14.6f && cold >= 14.8f && cold <= 15.2f);
+  CHECK(applied_current() >= 1100 && applied_current() <= 1400);
+}
+
+static void thermal_dwell(void) {
+  if (!select_temperature("TARGET 20")) return;
+  CHECK(strcmp(send("SET 2100 500"), "OK SET\r\n") == 0);
+  cold_sample(20.5f);
+  run_cool();
+  float cold = 20.5f;
+  bool was_on = false;
+  unsigned changed_at = 0, switches = 0;
+  for (unsigned second = 1; second <= 1200; ++second) {
+    cold = plant_second(cold, 20.5f);
+    unsigned ma = applied_current();
+    CHECK(ma == 0 || ma == 500);
+    if ((ma != 0) == was_on) continue;
+    CHECK(second - changed_at >= 10);
+    was_on = ma != 0;
+    changed_at = second;
+    ++switches;
+  }
+  CHECK(switches >= 4 && cold > 19 && cold < 21);
+  CHECK(strcmp(send("STOP"), "OK STOP\r\n") == 0);
+  CHECK(!gpio_state[PD_PERMISSION_PIN] && applied_current() == 0);
+}
+
+static void thermal_cold_fault(void) {
+  if (!select_temperature("TARGET 25")) return;
+  hot_sample(35 * 16);
+  CHECK(strcmp(send("RUN"), "ERR RUN_CHECK_STATUS\r\n") == 0);
+  CHECK(!gpio_state[PD_PERMISSION_PIN] && session.safety_latched);
+  cold_sample(25);
+  run_cool();
+  CHECK(applied_current() == 0);
+  now_ms += 2001;
+  check_output();
+  CHECK(!gpio_state[PD_PERMISSION_PIN] && session.safety_latched);
+  CHECK(strstr(send("STATUS"), "\"fault\":\"COLD_SENSOR\"") != NULL);
+  fault = restore_fault(true);
+  CHECK(strstr(send("STATUS"), "\"fault\":\"COLD_SENSOR\"") != NULL);
+
+  cold_sample(25);
+  run_cool();
+  cold_sensor.valid = false;
+  cold_sensor.status = PD_TEMP_CRC;
+  check_output();
+  CHECK(!gpio_state[PD_PERMISSION_PIN] && session.safety_latched);
+  CHECK(strstr(send("STATUS"), "\"fault\":\"COLD_SENSOR\"") != NULL);
+}
+
+static void thermal_live_readback(void) {
+  if (!select_temperature("TARGET 10")) return;
+  cold_sample(30);
+  run_cool();
+  corrupt_live_current_readback = true;
+  for (unsigned second = 0; second < 20 && !session.safety_latched; ++second) thermal_second(30);
+  CHECK(live_writes[2] > 0);
+  CHECK(!gpio_state[PD_PERMISSION_PIN] && session.safety_latched);
+  CHECK(strstr(send("STATUS"), "\"fault\":\"BUS\"") != NULL);
+}
+
+static void legacy_profile_starts_fixed(void) {
+  const uint8_t v1[] = {0x31,0x50,0x44,0x50,1,0,0xE0,0x2E,0x7C,0x15,1,0,0x0B,0x42,0xE4,0xEF};
+  pd_profile record = {0};
+  memcpy(&record, v1, sizeof v1);
+  CHECK(pd_profile_read(&record, &saved_settings));
+  check_saved_profile(now_ms);
+  now_ms += 1000;
+  hot_sample(35 * 16);
+  check_saved_profile(now_ms);
+  CHECK(running && applied_current() == 5500);
+  CHECK(strstr(send("STATUS"), "\"mode\":\"FIXED\"") != NULL);
+  pd_profile_make(&record, &saved_settings);
+  CHECK(record.version == 2);
+}
+
 int main(void) {
   const struct { const char *name; void (*check)(void); } tests[] = {
     {"STOP reports converter write failure", stop_bus_failure},
@@ -171,6 +316,11 @@ int main(void) {
     {"brief current noise leaves output running", adc_noise},
     {"sustained excess trips both ADC windows", sustained_adc_excess},
     {"watchdog reset retains the fault reason", retained_fault_reason},
+    {"temperature PI converges after saturation and respects slew and power ceilings", thermal_control},
+    {"sub-floor demand cycles with a ten-second minimum on and off time", thermal_dwell},
+    {"temperature mode latches invalid and stale COLD readings", thermal_cold_fault},
+    {"live current readback mismatch latches the BUS fault", thermal_live_readback},
+    {"v1 profile auto-starts fixed and saves as v2", legacy_profile_starts_fixed},
   };
   unsigned failed = 0;
   for (unsigned i = 0; i < count_of(tests); ++i) {
