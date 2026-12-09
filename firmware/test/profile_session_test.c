@@ -6,19 +6,29 @@
 #include "session.h"
 
 static void rejects_atomically(const pd_profile *record) {
-  pd_settings settings = {2700, 500}, before = settings;
+  pd_settings settings;
+  pd_defaults(&settings);
+  pd_set(&settings, 2700, 500);
+  pd_settings before = settings;
   assert(!pd_profile_read(record, &settings));
   assert(memcmp(&settings, &before, sizeof settings) == 0);
 }
 
 static void profile_tests(void) {
-  pd_settings settings = {12000, 5500}, restored = {2100, 500};
+  pd_settings settings, restored;
+  pd_defaults(&settings);
+  settings.mode = PD_MODE_TEMP;
+  settings.target_centi_c = -525;
+  settings.kp_ma_per_c = 375;
+  settings.ki_ma_per_c_s = 7;
   pd_profile record;
   pd_profile_make(&record, &settings);
   /* Golden CRC generated independently by Python zlib over the wire bytes. */
-  assert(sizeof record == 16 && record.crc == 0xEFE4420Bu);
+  assert(sizeof record == 24 && record.version == 2 && record.crc == 0x236DAEFAu);
   assert(pd_profile_read(&record, &restored));
   assert(restored.voltage_mv == 12000 && restored.current_ma == 5500);
+  assert(restored.mode == PD_MODE_TEMP && restored.target_centi_c == -525);
+  assert(restored.kp_ma_per_c == 375 && restored.ki_ma_per_c_s == 7);
 
   for (unsigned byte = 0; byte < sizeof record; ++byte) {
     for (unsigned bit = 0; bit < 8; ++bit) {
@@ -35,25 +45,28 @@ static void profile_tests(void) {
   }
   /* These records have valid CRCs, but unsupported identifiers or semantics. */
   const pd_profile unsupported[] = {
-    {0x50445032u, 1, 12000, 5500, 1, 0x987A90FBu},
-    {0x50445031u, 2, 12000, 5500, 1, 0x616B45E8u},
-    {0x50445031u, 1, 12000, 5500, 2, 0xC4C911C8u},
+    {0x50445031u, 3, 12000, 5500, 3, -525, 375, 7, 0, 0x8D053F6Bu},
+    {0x50445031u, 2, 12000, 5500, 3, -5501, 375, 7, 0, 0x2D449D2Au},
+    {0x50445031u, 2, 12000, 5500, 3, -525, 375, 0, 0, 0xBEBA9643u},
   };
   for (unsigned i = 0; i < sizeof unsupported / sizeof unsupported[0]; ++i)
     rejects_atomically(&unsupported[i]);
-  const pd_settings invalid[] = {
+  const uint16_t invalid[][2] = {
     {2000, 500}, {15000, 6000}, {12000, 6050}, {2110, 500}, {12000, 501},
   };
   for (unsigned i = 0; i < sizeof invalid / sizeof invalid[0]; ++i) {
-    pd_profile_make(&record, &invalid[i]);
+    settings.voltage_mv = invalid[i][0];
+    settings.current_ma = invalid[i][1];
+    pd_profile_make(&record, &settings);
     rejects_atomically(&record);
   }
-  const pd_settings boundaries[] = {{2100, 500}, {15000, 4800}, {12000, 6000}};
+  const uint16_t boundaries[][2] = {{2100, 500}, {15000, 4800}, {12000, 6000}};
   for (unsigned i = 0; i < sizeof boundaries / sizeof boundaries[0]; ++i) {
-    pd_profile_make(&record, &boundaries[i]);
+    assert(pd_set(&settings, boundaries[i][0], boundaries[i][1]));
+    pd_profile_make(&record, &settings);
     assert(pd_profile_read(&record, &restored));
-    assert(restored.voltage_mv == boundaries[i].voltage_mv);
-    assert(restored.current_ma == boundaries[i].current_ma);
+    assert(restored.voltage_mv == boundaries[i][0]);
+    assert(restored.current_ma == boundaries[i][1]);
   }
 }
 

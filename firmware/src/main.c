@@ -13,6 +13,7 @@
 #include "session.h"
 #include "usb_identity.h"
 #include "temperature.h"
+#include "thermal_control.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -29,20 +30,23 @@ _Static_assert(PROFILE_OFFSET + FLASH_SECTOR_SIZE == PICO_FLASH_SIZE_BYTES, "Pro
 typedef enum {
   FAULT_NONE = 0, FAULT_ADC = 1, FAULT_PD = 2, FAULT_SETTINGS = 3, FAULT_BUS = 4,
   FAULT_LOAD = 5, FAULT_LIMIT = 6, FAULT_SAVE = 7, FAULT_OVERTEMP = 8,
-  FAULT_HOT_SENSOR = 9, FAULT_RESET = 10
+  FAULT_HOT_SENSOR = 9, FAULT_RESET = 10, FAULT_COLD_SENSOR = 11
 } fault_code;
 static const char *const fault_names[] = {
   [FAULT_NONE] = "NONE", [FAULT_ADC] = "ADC", [FAULT_PD] = "PD",
   [FAULT_SETTINGS] = "SETTINGS", [FAULT_BUS] = "BUS", [FAULT_LOAD] = "LOAD",
   [FAULT_LIMIT] = "LIMIT", [FAULT_SAVE] = "SAVE", [FAULT_OVERTEMP] = "OVERTEMP",
-  [FAULT_HOT_SENSOR] = "HOT_SENSOR", [FAULT_RESET] = "RESET_OR_PROTECTION"
+  [FAULT_HOT_SENSOR] = "HOT_SENSOR", [FAULT_RESET] = "RESET_OR_PROTECTION",
+  [FAULT_COLD_SENSOR] = "COLD_SENSOR"
 };
 
-static pd_settings settings, saved_settings;
+static pd_settings settings, saved_settings, output_settings;
 static pd_session session;
 static pd_temperature hot_sensor, cold_sensor;
-static bool running, constant_current, measurement_ok, saved_valid, usb_started, usb_attached, flash_valid;
-static uint16_t measured_mv, measured_ma, input_mv, program_mv;
+static pd_thermal_control thermal;
+static bool active, running, constant_current, measurement_ok, saved_valid, usb_started, usb_attached, flash_valid;
+static uint16_t measured_mv, measured_ma, input_mv, program_mv, programmed_ma;
+static uint32_t thermal_sampled_at;
 static uint32_t limit_mv_sum, limit_ma_sum;
 static uint8_t limit_samples, excessive_windows;
 static fault_code fault;
@@ -52,7 +56,7 @@ static uint32_t milliseconds(void) { return (uint32_t)to_ms_since_boot(get_absol
 uint32_t tusb_time_millis_api(void) { return milliseconds(); }
 static void kill(void) {
   gpio_put(PD_PERMISSION_PIN, false); gpio_put(PD_RUN_LED_PIN, false);
-  running = false; constant_current = false;
+  active = running = constant_current = false;
 }
 static void fail(fault_code reason, bool protective) {
   kill();
@@ -123,19 +127,49 @@ static bool driver_write_verified(uint8_t reg, uint8_t value) {
   return i2c_write_timeout_us(i2c0, TPS_ADDRESS, data, sizeof data, false, I2C_TIMEOUT_US) == sizeof data &&
          driver_read(reg, &observed) && observed == value;
 }
+static bool program_current(uint16_t ma) {
+  /* TPS55289 §7.6.2: the live target and its enable bit share one register.
+   * Leave REF unchanged at runtime (§7.6.1 requires LSB before MSB). */
+  if (!driver_write_verified(TPS_IOUT_LIMIT, pd_current_code(ma))) return false;
+  programmed_ma = ma;
+  return true;
+}
+static bool enable_output(bool enable) {
+  if (!driver_write_verified(6, enable ? TPS_MODE_ON : TPS_MODE_OFF)) return false;
+  running = enable;
+  constant_current = false;
+  limit_samples = excessive_windows = 0;
+  limit_mv_sum = limit_ma_sum = 0;
+  gpio_put(PD_RUN_LED_PIN, enable);
+  return true;
+}
+static bool start_temperatures_ok(void) {
+  uint32_t now = milliseconds();
+  if (!pd_temp_fresh(&hot_sensor, now)) { fail(FAULT_HOT_SENSOR, false); return false; }
+  if (hot_sensor.sixteenths_c > PD_HOT_LIMIT_SIXTEENTHS_C) { fail(FAULT_OVERTEMP, true); return false; }
+  if (settings.mode == PD_MODE_TEMP && !pd_temp_fresh(&cold_sensor, now)) {
+    fail(FAULT_COLD_SENSOR, true); return false;
+  }
+  return true;
+}
 static void start_output(void) {
   kill(); pd_session_cancel(&session); sleep_ms(2); /* EN low resets OE to zero. */
   measurement_ok = measure();
   if (!measurement_ok) { fail(FAULT_ADC, true); return; }
   if (!pd_ready()) { fail(FAULT_PD, false); return; }
   if (!pd_valid(&settings)) { fail(FAULT_SETTINGS, true); return; }
-  if (!pd_temp_fresh(&hot_sensor, milliseconds())) { fail(FAULT_HOT_SENSOR, false); return; }
-  if (hot_sensor.sixteenths_c > PD_HOT_LIMIT_SIXTEENTHS_C) { fail(FAULT_OVERTEMP, true); return; }
+  if (!start_temperatures_ok()) return;
+  output_settings = settings;
+  bool temp_mode = settings.mode == PD_MODE_TEMP;
+  if (temp_mode && saved_valid) {
+    if (output_settings.voltage_mv > saved_settings.voltage_mv) output_settings.voltage_mv = saved_settings.voltage_mv;
+    if (output_settings.current_ma > saved_settings.current_ma) output_settings.current_ma = saved_settings.current_ma;
+  }
   gpio_put(PD_PERMISSION_PIN, true); sleep_ms(5);
-  uint16_t ref = pd_reference_code(settings.voltage_mv);
+  uint16_t ref = pd_reference_code(output_settings.voltage_mv);
   if (!driver_write_verified(6, TPS_MODE_OFF) || !driver_write_verified(4, TPS_INTERNAL_FB) ||
       !driver_write_verified(0, (uint8_t)ref) || !driver_write_verified(1, (uint8_t)(ref >> 8)) ||
-      !driver_write_verified(2, pd_current_code(settings.current_ma)) || !driver_write_verified(3, 0x00) ||
+      !program_current(temp_mode ? PD_MIN_MA : output_settings.current_ma) || !driver_write_verified(3, 0x00) ||
       !driver_write_verified(5, TPS_CDC_FAULTS)) { fail(FAULT_BUS, true); return; }
   uint8_t status;
   measurement_ok = measure();
@@ -143,24 +177,47 @@ static void start_output(void) {
   if (!pd_ready()) { fail(FAULT_PD, false); return; }
   if (!driver_read(7, &status)) { fail(FAULT_BUS, true); return; }
   if (status & TPS_FATAL_STATUS) { fail(FAULT_LOAD, true); return; }
-  if (!pd_temp_fresh(&hot_sensor, milliseconds())) { fail(FAULT_HOT_SENSOR, false); return; }
-  if (!driver_write_verified(6, TPS_MODE_ON)) { fail(FAULT_BUS, true); return; }
-  running = true; fault = FAULT_NONE; constant_current = false;
-  limit_samples = excessive_windows = 0;
-  limit_mv_sum = limit_ma_sum = 0;
+  if (!start_temperatures_ok()) return;
+  if (!temp_mode && !enable_output(true)) { fail(FAULT_BUS, true); return; }
+  pd_thermal_reset(&thermal, milliseconds());
+  thermal_sampled_at = cold_sensor.sampled_at;
+  active = true; fault = FAULT_NONE;
   pd_session_clear(&session); watchdog_hw->scratch[FAULT_SCRATCH_INDEX] = 0;
-  gpio_put(PD_RUN_LED_PIN, true); gpio_put(PD_FAULT_LED_PIN, false);
+  gpio_put(PD_FAULT_LED_PIN, false);
 }
 static bool stop_output(void) {
   pd_session_cancel(&session);
-  if (running && !driver_write_verified(6, TPS_MODE_OFF)) {
+  if (active && !enable_output(false)) {
     fail(FAULT_BUS, true);
     return false;
   }
   kill();
   return true;
 }
+static void check_limits(void) {
+  limit_mv_sum += measured_mv;
+  limit_ma_sum += measured_ma;
+  if (++limit_samples < LIMIT_WINDOW_SAMPLES) return;
+  /* Compare each window's mean against the limit without rounding. */
+  bool excessive = limit_mv_sum > LIMIT_WINDOW_SAMPLES * (output_settings.voltage_mv + 600u) ||
+                   limit_ma_sum > LIMIT_WINDOW_SAMPLES * (output_settings.current_ma + 600u);
+  limit_samples = 0;
+  limit_mv_sum = limit_ma_sum = 0;
+  excessive_windows = excessive ? excessive_windows + 1 : 0;
+  if (excessive_windows >= 2) fail(FAULT_LIMIT, true);
+}
+static void update_thermal(uint32_t now) {
+  if (cold_sensor.sampled_at == thermal_sampled_at) return;
+  thermal_sampled_at = cold_sensor.sampled_at;
+  uint16_t ma = pd_thermal_step(&thermal, &output_settings, cold_sensor.sixteenths_c, now);
+  if (ma && ma != programmed_ma && !program_current(ma)) { fail(FAULT_BUS, true); return; }
+  if (running != (ma != 0)) {
+    if (!enable_output(ma != 0)) { fail(FAULT_BUS, true); return; }
+    thermal.switched_at = milliseconds(); /* Measure dwell from verified OE transition. */
+  }
+}
 static void check_output(void) {
+  if (!active) return;
   if (!pd_ready()) { fail(FAULT_PD, false); return; }
   if (!gpio_get(PD_DRIVER_FAULT_PIN)) { fail(FAULT_LOAD, true); return; }
   uint32_t now = milliseconds();
@@ -168,23 +225,19 @@ static void check_output(void) {
     fail(FAULT_OVERTEMP, true); return;
   }
   if (now - hot_sensor.sampled_at >= PD_HOT_TIMEOUT_MS) { fail(FAULT_HOT_SENSOR, true); return; }
+  bool temp_mode = output_settings.mode == PD_MODE_TEMP;
+  if (temp_mode && !pd_temp_fresh(&cold_sensor, now)) { fail(FAULT_COLD_SENSOR, true); return; }
   uint8_t status, mode;
   if (!driver_read(7, &status) || !driver_read(6, &mode)) { fail(FAULT_BUS, true); return; }
-  if ((status & TPS_FATAL_STATUS) || mode != TPS_MODE_ON) { fail(FAULT_LOAD, true); return; }
-  constant_current = (status & 0x40u) != 0;
-  limit_mv_sum += measured_mv;
-  limit_ma_sum += measured_ma;
-  if (++limit_samples < LIMIT_WINDOW_SAMPLES) return;
-  /* Compare each window's mean against the limit without rounding. */
-  bool excessive = limit_mv_sum > LIMIT_WINDOW_SAMPLES * (settings.voltage_mv + 600u) ||
-                   limit_ma_sum > LIMIT_WINDOW_SAMPLES * (settings.current_ma + 600u);
-  limit_samples = 0;
-  limit_mv_sum = limit_ma_sum = 0;
-  excessive_windows = excessive ? excessive_windows + 1 : 0;
-  if (excessive_windows >= 2) fail(FAULT_LIMIT, true);
+  if ((status & TPS_FATAL_STATUS) || mode != (running ? TPS_MODE_ON : TPS_MODE_OFF)) {
+    fail(FAULT_LOAD, true); return;
+  }
+  constant_current = running && (status & 0x40u) != 0;
+  if (running) check_limits();
+  if (active && temp_mode) update_thermal(now);
 }
 static bool save_profile(void) {
-  if (running || !flash_valid) return false;
+  if (active || !flash_valid || !pd_valid(&settings)) return false;
   pd_profile record; pd_profile_make(&record, &settings);
   const pd_profile *stored = (const pd_profile *)PD_PROFILE_ADDRESS;
   if (saved_valid && memcmp(&record, stored, sizeof record) == 0) return true;
@@ -207,11 +260,20 @@ static void status(void) {
   uint32_t now = milliseconds();
   pd_temp_json(&hot_sensor, now, "hot", hot, sizeof hot);
   pd_temp_json(&cold_sensor, now, "cold", cold, sizeof cold);
+  int target = settings.target_centi_c;
+  unsigned magnitude = (unsigned)(target < 0 ? -target : target);
+  unsigned demand = active && settings.mode == PD_MODE_TEMP ? (unsigned)thermal.demand_ma : 0u;
   snprintf(response, sizeof response,
-    "{\"run\":%u,\"cc\":%u,\"pd\":%u,\"fault\":\"%s\",\"set_mv\":%u,\"limit_ma\":%u,\"approx_mv\":%u,\"approx_ma\":%u,\"input_mv\":%u,\"saved\":%u,\"boot_ready\":1,%s,%s}",
+    "{\"run\":%u,\"cc\":%u,\"pd\":%u,\"fault\":\"%s\",\"set_mv\":%u,\"limit_ma\":%u,\"approx_mv\":%u,\"approx_ma\":%u,\"input_mv\":%u,\"saved\":%u,\"boot_ready\":1,"
+    "\"active\":%u,\"mode\":\"%s\",\"target_c\":%s%u.%02u,\"kp\":%u,\"ki\":%u,\"drive_ma\":%u,\"demand_ma\":%u,\"duty_pct\":%u,%s,%s}",
     (unsigned)running, (unsigned)constant_current, (unsigned)pd_ready(), fault_names[fault],
     (unsigned)settings.voltage_mv, (unsigned)settings.current_ma, (unsigned)measured_mv,
-    (unsigned)measured_ma, (unsigned)input_mv, (unsigned)saved_valid, hot, cold);
+    (unsigned)measured_ma, (unsigned)input_mv, (unsigned)saved_valid,
+    (unsigned)active, settings.mode == PD_MODE_TEMP ? "TEMP" : "FIXED",
+    target < 0 ? "-" : "", magnitude / 100u, magnitude % 100u,
+    (unsigned)settings.kp_ma_per_c, (unsigned)settings.ki_ma_per_c_s,
+    running ? (unsigned)programmed_ma : 0u, demand, demand >= PD_MIN_MA ? 100u : demand * 100u / PD_MIN_MA,
+    hot, cold);
   reply(response);
 }
 static void command(const char *line) {
@@ -219,12 +281,22 @@ static void command(const char *line) {
   if (!pd_parse_command(line, &c)) { reply("ERR COMMAND_OR_LIMITS"); return; }
   switch (c.kind) {
   case CMD_SET:
-    if (running) { reply("ERR STOP_FIRST"); return; }
+    if (active) { reply("ERR STOP_FIRST"); return; }
     pd_set(&settings, c.voltage_mv, c.current_ma); pd_session_cancel(&session); reply("OK SET"); break;
-  case CMD_RUN: if (!running) start_output(); reply(running ? "OK RUN" : "ERR RUN_CHECK_STATUS"); break;
+  case CMD_MODE:
+    if (active) { reply("ERR STOP_FIRST"); return; }
+    settings.mode = c.mode; pd_session_cancel(&session); reply("OK MODE"); break;
+  case CMD_TARGET:
+    settings.target_centi_c = output_settings.target_centi_c = c.target_centi_c;
+    pd_session_cancel(&session); reply("OK TARGET"); break;
+  case CMD_GAINS:
+    if (active) { reply("ERR STOP_FIRST"); return; }
+    settings.kp_ma_per_c = c.kp_ma_per_c; settings.ki_ma_per_c_s = c.ki_ma_per_c_s;
+    pd_session_cancel(&session); reply("OK GAINS"); break;
+  case CMD_RUN: if (!active) start_output(); reply(active ? "OK RUN" : "ERR RUN_CHECK_STATUS"); break;
   case CMD_STOP: reply(stop_output() ? "OK STOP" : "ERR STOP_BUS"); break;
   case CMD_SAVE:
-    if (running) reply("ERR STOP_FIRST");
+    if (active) reply("ERR STOP_FIRST");
     else {
       pd_session_cancel(&session);
       bool ok = save_profile(); if (!ok) fail(FAULT_SAVE, true);
@@ -238,7 +310,8 @@ static void command(const char *line) {
   case CMD_BOOT:
     kill(); pd_session_cancel(&session); reply("OK BOOT");
     boot_pending = true; boot_deadline = milliseconds() + 50u; break;
-  case CMD_HELP: reply("SET <mV> <mA> | SAVE | RUN | STOP | STATUS | CLEAR | BOOT"); break;
+  case CMD_HELP:
+    reply("SET <mV> <mA> | MODE FIXED/TEMP | TARGET <C> | GAINS <Kp> <Ki> | SAVE | RUN | STOP | STATUS | CLEAR | BOOT"); break;
   default: reply("ERR COMMAND"); break;
   }
 }
@@ -271,6 +344,8 @@ static void usb_task(void) {
 }
 static void check_saved_profile(uint32_t now) {
   if (pd_session_tick(&session, pd_ready(), saved_valid, now) && pd_temp_fresh(&hot_sensor, now)) {
+    if (saved_settings.mode == PD_MODE_TEMP && hot_sensor.sixteenths_c <= PD_HOT_LIMIT_SIXTEENTHS_C &&
+        !pd_temp_fresh(&cold_sensor, now)) return;
     settings = saved_settings; start_output();
   }
 }
@@ -290,7 +365,7 @@ int main(void) {
   while (1) {
     measurement_ok = measure();
     if (!measurement_ok && !session.safety_latched) fail(FAULT_ADC, true);
-    if (running) check_output();
+    if (active) check_output();
     usb_task();
     if (boot_pending && (int32_t)(milliseconds() - boot_deadline) >= 0) {
       kill(); watchdog_disable(); reset_usb_boot(0, 0); /* No ROM activity GPIO. */

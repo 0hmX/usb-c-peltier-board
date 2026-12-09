@@ -188,6 +188,8 @@ static void thermal_second(float cold) {
   now_ms += 1000;
   hot_sample(35 * 16);
   cold_sample(cold);
+  measured_ma = (uint16_t)applied_current();
+  measured_mv = measured_ma ? output_settings.voltage_mv : 0;
   check_output();
 }
 
@@ -277,6 +279,14 @@ static void thermal_cold_fault(void) {
   check_output();
   CHECK(!gpio_state[PD_PERMISSION_PIN] && session.safety_latched);
   CHECK(strstr(send("STATUS"), "\"fault\":\"COLD_SENSOR\"") != NULL);
+
+  cold_sample(25);
+  run_cool();
+  hot_sample(PD_HOT_LIMIT_SIXTEENTHS_C + 1);
+  cold_sensor.valid = false;
+  check_output();
+  CHECK(!gpio_state[PD_PERMISSION_PIN] && session.safety_latched);
+  CHECK(strstr(send("STATUS"), "\"fault\":\"OVERTEMP\"") != NULL);
 }
 
 static void thermal_live_readback(void) {
@@ -305,6 +315,52 @@ static void legacy_profile_starts_fixed(void) {
   CHECK(record.version == 2);
 }
 
+static void saved_temperature_profile(void) {
+  pd_set(&saved_settings, 10000, 2000);
+  saved_settings.mode = PD_MODE_TEMP;
+  saved_settings.target_centi_c = 1000;
+  check_saved_profile(now_ms);
+  now_ms += 1000;
+  hot_sample(35 * 16);
+  check_saved_profile(now_ms);
+  CHECK(!active && !gpio_state[PD_PERMISSION_PIN] && session.pending);
+  cold_sample(35);
+  check_saved_profile(now_ms);
+  CHECK(active && !running);
+  CHECK(strcmp(send("MODE FIXED"), "ERR STOP_FIRST\r\n") == 0);
+  CHECK(strcmp(send("GAINS 300 10"), "ERR STOP_FIRST\r\n") == 0);
+  CHECK(strcmp(send("STOP"), "OK STOP\r\n") == 0);
+  CHECK(!active && !gpio_state[PD_PERMISSION_PIN]);
+
+  CHECK(strcmp(send("SET 15000 4800"), "OK SET\r\n") == 0);
+  run_cool();
+  CHECK((converter_registers[0] | converter_registers[1] << 8) == pd_reference_code(10000));
+  for (unsigned second = 0; second < 60; ++second) thermal_second(60);
+  CHECK(applied_current() == 2000);
+  CHECK(strcmp(send("TARGET 65"), "OK TARGET\r\n") == 0);
+  for (unsigned second = 0; second < 60; ++second) thermal_second(60);
+  CHECK(active && !running && applied_current() == 0);
+}
+
+static void status_fits(void) {
+  pd_set(&settings, 15000, 4800);
+  settings.mode = PD_MODE_TEMP;
+  settings.target_centi_c = PD_TARGET_MIN_CC;
+  settings.kp_ma_per_c = PD_MAX_KP;
+  settings.ki_ma_per_c_s = PD_MAX_KI;
+  active = running = true;
+  thermal.demand_ma = programmed_ma = 4800;
+  measured_mv = measured_ma = input_mv = UINT16_MAX;
+  now_ms = UINT32_MAX;
+  hot_sensor.ever_valid = cold_sensor.ever_valid = true;
+  hot_sensor.sampled_at = cold_sensor.sampled_at = 0;
+  hot_sensor.status = cold_sensor.status = PD_TEMP_CONVERSION;
+  fault = FAULT_RESET;
+  const char *response = send("STATUS");
+  CHECK(strstr(response, ",\"cold_age_ms\":4294967295,\"cold_status\":\"CONVERSION\"}\r\n") != NULL);
+  CHECK(strlen(response) < 480);
+}
+
 int main(void) {
   const struct { const char *name; void (*check)(void); } tests[] = {
     {"STOP reports converter write failure", stop_bus_failure},
@@ -321,6 +377,8 @@ int main(void) {
     {"temperature mode latches invalid and stale COLD readings", thermal_cold_fault},
     {"live current readback mismatch latches the BUS fault", thermal_live_readback},
     {"v1 profile auto-starts fixed and saves as v2", legacy_profile_starts_fixed},
+    {"saved temperature profile waits for COLD and caps a later explicit RUN", saved_temperature_profile},
+    {"STATUS sends a complete JSON line with long probe ages", status_fits},
   };
   unsigned failed = 0;
   for (unsigned i = 0; i < count_of(tests); ++i) {

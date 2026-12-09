@@ -25,37 +25,59 @@ The host tool selects a single connected driver and checks its STATUS response b
 
 | Command | Behavior |
 |---|---|
-| `SET 12000 5500` | Set millivolts and milliamperes atomically, only while OFF |
-| `SAVE` | Save the current profile only while OFF; acknowledge only after flash readback |
-| `RUN` | Start after PD, HOT probe, limit, and register checks |
+| `SET 12000 5500` | Set millivolt and milliamp ceilings atomically after STOP |
+| `MODE FIXED` / `MODE TEMP` | Select fixed CC/CV or closed-loop cooling after STOP |
+| `TARGET 18.25` | Set the COLD target in °C from −55 to 125 in 0.01 °C steps. Takes effect on the next sample during TEMP operation |
+| `GAINS 300 5` | Set integer Kp (0–2000 mA/°C) and Ki (1–200 mA/(°C·s)) after STOP |
+| `SAVE` | Save the current profile after STOP and acknowledge after flash readback |
+| `RUN` | Start after PD, probe, limit, and register checks. TEMP also requires a fresh COLD sample |
 | `STOP` | Disable output and cancel automatic start for this PD connection. `ERR STOP_BUS` means the converter write or readback failed and the board disabled output through GPIO permission |
-| `STATUS` | JSON run/CC/PD/fault, limits, approximate readings, saved-profile validity, `boot_ready`, and HOT/COLD probe telemetry |
+| `STATUS` | JSON output state, mode, target, gains, controller demand/duty, electrical measurements and limits, saved-profile validity, and HOT/COLD telemetry |
 | `CLEAR` | Stay OFF and clear the protective fault latch |
 | `BOOT` | Disable output, then enter the built-in RP2040 USB BOOTSEL loader |
 
 Limits are **2.1–15 V in 0.1 V steps**, **0.50–6.00 A in 0.05 A steps**, and **72 W maximum nominal**. Invalid inputs, integer overflow, unsupported steps, and excessive power are rejected without changing settings. The default is 12 V / 5.5 A, **OFF until a valid profile has been saved or RUN is requested**.
 
-A source interruption shorter than one second stops output and requires RUN. After PD has been absent for at least one second, a new qualified connection can start the saved profile. SC/OVP, ADC, converter communication, measured-limit, overtemperature, and in-run HOT timeout faults latch OFF and block automatic retries. CLEAR stays OFF, while an explicit RUN retries all checks and clears the latch only after success. The protective latch and its STATUS fault reason survive application watchdog/reboot resets in scratch register 2. A power/RUN hardware reset may clear the retained register and is an intentional new power session.
+A source interruption shorter than one second stops output and requires RUN. After PD has been absent for at least one second, a new qualified connection can start the saved profile. SC/OVP, ADC, converter communication, measured-limit, overtemperature, in-run HOT timeout, and TEMP COLD faults latch OFF and block automatic retries. CLEAR stays OFF, while an explicit RUN retries all checks and clears the latch only after success. The protective latch and its STATUS fault reason survive application watchdog/reboot resets in scratch register 2. A power/RUN hardware reset may clear the retained register and is an intentional new power session.
 
 POWER indicates logic supply, RUN indicates enabled output, and FAULT indicates a latched fault. Normal current limiting is permitted (`cc=1`). Voltage is regulated before the 10 mΩ shunt, so load voltage is approximately 10 mV lower per ampere.
 
 RP2040 has no factory VREFINT calibration equivalent. Conversions explicitly assume **3300 mV ADC_AVDD**; LDO, filter, ADC, shunt, and divider tolerances make readings approximate. Measure ADC_AVDD and change `PD_ADC_REFERENCE_MV` if calibration is needed. Current limiting uses the converter’s analog loop. The firmware latches `LIMIT` if the voltage or current average exceeds its setting by more than 600 mV or 600 mA, respectively, in two consecutive four-sample windows. PD eligibility uses an approximate 18–22 V reading plus the standalone PD fault and hardware UVLO protections. PROGRAM attachment uses its ADC3 reading with **4.2 V attach / 3.8 V detach** hysteresis, so a self-powered board keeps D+ disconnected when PROGRAM VBUS is absent.
 
-## HOT protection and COLD telemetry
+## HOT protection and COLD control
 
-Connect **one three-wire, externally powered DS18B20** to HOT for operation. COLD is optional. Each port uses **3V3 / DATA / GND**, following schematic pins 1 / 2 / 3 (the board intentionally has no silkscreen). HOT uses GP8 and COLD uses GP9. The buses are independent; each has a 4.7 kΩ pull-up to 3V3. Check a probe's actual wire mapping rather than assuming cable colors. Parasite-powered two-wire probes and multiple probes on one port are unsupported. These GPIO ports can also carry other 3.3 V digital signals with application firmware changes; this firmware speaks DS18B20 only.
+Connect **one three-wire, externally powered DS18B20** to HOT for operation. COLD is required in TEMP mode and optional in FIXED mode. Each port uses **3V3 / DATA / GND**, following schematic pins 1 / 2 / 3 (the board intentionally has no silkscreen). HOT uses GP8 and COLD uses GP9. The buses are independent; each has a 4.7 kΩ pull-up to 3V3. Check a probe's actual wire mapping rather than assuming cable colors. Parasite-powered two-wire probes and multiple probes on one port are unsupported. These GPIO ports can also carry other 3.3 V digital signals with application firmware changes; this firmware speaks DS18B20 only.
 
 The driver checks presence, ROM family 0x28 and ROM CRC, external power, conversion busy/completion, and scratchpad CRC/configuration before publishing a reading. Conversion waits are scheduled for 800 ms, including setup margin above the sensor's 750 ms maximum; the application continues USB, PD, and watchdog work during that interval. Reset and data transactions are bounded GPIO operations, with interrupts masked only for individual timing-sensitive slots, at most approximately 70 µs. No sensor EEPROM is written. Nominal updates arrive about once per second.
 
 STATUS reports `hot_c` / `cold_c` in Celsius, `hot_valid` / `cold_valid` as 0 or 1, `hot_age_ms` / `cold_age_ms` since the last successful sample, and `hot_status` / `cold_status`. Invalid temperatures are **null**; age is null until a successful sample exists. A previous good reading stays valid during the next conversion, but errors invalidate it and readings older than two seconds become stale. Status values include WARMUP, CONVERTING, OK, MISSING, BUS, ROM_CRC, FAMILY, PARASITE, CONVERSION, CRC, DATA, and STALE. The host tool validates these fields and prints them with the rest of the JSON.
 
-The sensor's initial +85 °C register is withheld until a conversion is observed busy and then complete; an actual completed +85 °C reading remains valid. A sensor brownout or reconnect during conversion can still produce a CRC-valid reset reading. Mount the HOT probe on the hot side before RUN. Both saved-profile startup and explicit RUN require a valid HOT sample no older than two seconds. A fresh reading above **70 °C** latches `OVERTEMP`. During operation, five seconds since the last good HOT sample latches `HOT_SENSOR`. An explicit RUN with a missing or stale HOT sample is refused and can be retried when the probe is ready. This is a firmware cutoff. Temperature regulation is outside the firmware’s scope.
+The sensor's initial +85 °C register is withheld until a conversion is observed busy and then complete; an actual completed +85 °C reading remains valid. A sensor brownout or reconnect during conversion can still produce a CRC-valid reset reading. Mount the HOT probe on the hot side before RUN. Both saved-profile startup and explicit RUN require a valid HOT sample no older than two seconds. A fresh reading above **70 °C** latches `OVERTEMP`. During operation, five seconds since the last good HOT sample latches `HOT_SENSOR`. An explicit RUN with a missing or stale HOT sample is refused and can be retried when the probe is ready.
+
+### Configure temperature mode
+
+```sh
+.venv/bin/python host/control.py configure 12.0 5.5 --mode temp --target 18.25 --run
+.venv/bin/python host/control.py target 17.50
+```
+
+Use `--mode fixed` to save a fixed CC/CV profile. Without `--mode`, `configure` retains the selected mode. The factory mode is FIXED. TEMP defaults to 20 °C, Kp 300 mA/°C, and Ki 5 mA/(°C·s). The gains are starting values for bench tuning. A live target change takes effect without a flash write. To persist it, STOP and then SAVE.
+
+TEMP waits for both fresh probes before a saved profile starts. An explicit TEMP RUN with valid HOT and invalid or stale COLD latches `COLD_SENSOR`. After startup, TEMP continuously enforces HOT protection and latches `COLD_SENSOR` on an invalid or more than two-second-old COLD reading, including during an off interval. HOT overtemperature takes priority when both are detected together.
+
+The PI controller steps on each successful COLD conversion, roughly once per second. It limits the demand slew to 100 mA/s and limits integration at the slew and current bounds. The converter's voltage reference stays at the selected ceiling. The current limit rounds down in 50 mA steps and respects the voltage, current, and nominal 72 W limits. With a saved profile present, TEMP also uses the lower of the current and saved setting for each electrical ceiling.
+
+The TPS55289 datasheet §7.6.2 puts the current limit and its enable bit in one read/write byte, register `02h`. Firmware updates it with the enable bit set in a single-byte transaction (§7.5.6) and verifies the byte by readback. The voltage reference's ordered `00h` then `01h` writes (§7.6.1) occur during startup at OE=0. TI's evaluation procedure adjusts the current limit after enabling output. Any write or readback failure latches `BUS` and drops EN through the permission GPIO. [TI datasheet](https://www.ti.com/lit/ds/symlink/tps55289.pdf) · [TI evaluation guide §4.4, steps 5–6](https://www.ti.com/lit/pdf/slvucf2#page=8)
+
+TEMP begins with OE off. Demand below 0.50 A is delivered in 0.50 A pulses with at least 10 seconds in each automatic on or off interval. During a normal off interval EN remains high and OE goes low, which stops switching and keeps I²C available for safety checks (§7.3.7). STOP and faults disable the output immediately. The programmed voltage floor is 2.1 V. Bench verification is needed where loaded voltage falls below 2 V in CC operation, including low-current pulses. [TI datasheet](https://www.ti.com/lit/ds/symlink/tps55289.pdf)
+
+In STATUS, `active` indicates an armed session, including TEMP dwell with `run=0`. `mode`, `target_c`, `kp`, and `ki` describe the selected profile. `drive_ma` reports the programmed current limit while OE is on, or zero while off. `demand_ma` and `duty_pct` report the TEMP average demand and its requested floor-pulse duty (100% at 0.50 A and above). The RUN LED follows `run`. STOP ends the session before changing mode, ceilings or gains, or writing flash.
 
 The fixed **12 V fan output** is powered from qualified PD independently of TEC RUN/STOP; there is no firmware fan PWM. Allow **6 W maximum nominal fan load (12 V / 0.5 A)** beside the 72 W TEC ceiling. Their 78 W nominal output total leaves 22 W of a 100 W source for conversion losses and logic; actual efficiency, cable voltage drop and regulator thermals require bench qualification.
 
 ## Saved profile and flash safety
 
-SAVE writes a versioned, CRC32-checked 16-byte record in the final **4 KiB sector**, offset `0x00FFF000` / XIP address `0x10FFF000`. The linker excludes that sector from the application. Runtime JEDEC identification requires **EF 40 18**, matching the selected Winbond 16 MiB device, before loading or saving a profile.
+SAVE writes a CRC32-checked 24-byte v2 record in the final **4 KiB sector**, offset `0x00FFF000` / XIP address `0x10FFF000`. It stores the electrical limits, mode, target, and gains. Existing 16-byte v1 records load and auto-start in FIXED mode with the default target and gains. The next explicit SAVE writes v2. The linker excludes the sector from the application. Runtime JEDEC identification requires **EF 40 18**, matching the selected Winbond 16 MiB device, before loading or saving a profile.
 
 Output permission goes LOW before a write. Core 1 is never launched. Core 0 interrupts are disabled while official SDK RAM-resident erase/program routines suspend XIP; one 4 KiB sector is erased and one full 256-byte page is programmed. XIP is restored before whole-page/CRC readback. SAVE returns OK only when readback matches. An identical saved profile skips erasure, and no automatic flash writes occur. Interrupted or invalid records cannot start output.
 
@@ -84,7 +106,6 @@ build/native/policy-test
 cc -std=c11 -Wall -Wextra -Werror -Iinclude src/policy.c src/profile.c src/session.c test/profile_session_test.c -o build/native/profile-session-test
 build/native/profile-session-test
 cc -std=c11 -Wall -Wextra -Werror -Iinclude src/temperature.c test/temperature_test.c -o build/native/temperature-test
-sh test/run-safety-tests.sh
 build/native/temperature-test
 sh test/run-safety-tests.sh
 python3 -m unittest discover -s host -p 'test_*.py'
@@ -118,6 +139,6 @@ The build's custom board header is `include/general_pd_rp2040.h`.
 | SWCLK / SWDIO / MCU_RUN | Pins 24 / 25 / 26 |
 | BOOTSEL through 1 kΩ | QSPI_SS, pin 56 |
 
-RUN first resets converter EN, verifies PD and HOT readiness, releases EN with reset OE=0, writes and reads back every voltage/current/protection register, checks PD again, and writes OE=1 last. Any ADC conversion error or protective fault drives permission LOW. USB detach does not change PD operation.
+RUN first resets converter EN, verifies PD and probe readiness, releases EN with reset OE=0, writes and reads back every voltage/current/protection register, and rechecks PD and probe readiness. FIXED sets OE=1 at startup. TEMP sets OE=1 when demand and dwell allow. Any ADC conversion error or protective fault drives permission LOW. USB detach does not change PD operation.
 
 Primary references: [official Pico SDK 2.2.0](https://github.com/raspberrypi/pico-sdk/tree/2.2.0), [RP2040 datasheet](https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf), [official hardware design guide](https://datasheets.raspberrypi.com/rp2040/hardware-design-with-rp2040.pdf), [ROM USB and scratch-register source](https://github.com/raspberrypi/pico-bootrom-rp2040/blob/ef22cd8ede5bc007f81d7f2416b48db90f313434/bootrom/bootrom_main.c), [watchdog source](https://github.com/raspberrypi/pico-sdk/blob/2.2.0/src/rp2_common/hardware_watchdog/watchdog.c), [TI converter datasheet](https://www.ti.com/lit/ds/symlink/tps55289.pdf), [Analog Devices DS18B20 datasheet](https://www.analog.com/media/en/technical-documentation/data-sheets/ds18b20.pdf). USB uses a development VID/PID. The firmware implements fixed-polarity voltage and current regulation with a HOT probe cutoff.

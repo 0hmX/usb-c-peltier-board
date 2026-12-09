@@ -12,6 +12,6 @@ for header in pico/stdlib.h pico/bootrom.h hardware/adc.h hardware/i2c.h \
   touch "$sdk_headers/$header"
 done
 "${CC:-cc}" -std=c11 -Wall -Wextra -Werror -Iinclude -I"$sdk_headers" \
-  src/policy.c src/command.c src/profile.c src/session.c src/temperature.c \
+  src/policy.c src/command.c src/profile.c src/session.c src/temperature.c src/thermal_control.c \
   test/safety_test.c -o build/native/safety-test
 build/native/safety-test
