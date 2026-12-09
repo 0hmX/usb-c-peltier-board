@@ -11,14 +11,25 @@
 #define PD_DEFAULT_MA 5500u
 #define PD_HOT_LIMIT_SIXTEENTHS_C (70 * 16)
 #define PD_HOT_TIMEOUT_MS 5000u
+#define PD_TARGET_MIN_CC (-5500)
+#define PD_TARGET_MAX_CC 12500
+#define PD_MAX_KP 2000u
+#define PD_MAX_KI 200u
 #define TPS_ADDRESS 0x75u
+#define TPS_IOUT_LIMIT 0x02u
 #define TPS_MODE_OFF 0x30u
 #define TPS_MODE_ON 0xB0u
 #define TPS_INTERNAL_FB 0x02u
 #define TPS_CDC_FAULTS 0xA0u /* 1 enables SC/OVP indication; OCP is normal CC. */
 #define TPS_FATAL_STATUS 0xA0u
 
-typedef struct { uint16_t voltage_mv, current_ma; } pd_settings;
+typedef enum { PD_MODE_FIXED, PD_MODE_TEMP } pd_mode;
+typedef struct {
+  uint16_t voltage_mv, current_ma;
+  pd_mode mode;
+  int16_t target_centi_c;
+  uint16_t kp_ma_per_c, ki_ma_per_c_s;
+} pd_settings;
 void pd_defaults(pd_settings *settings);
 bool pd_valid(const pd_settings *settings);
 bool pd_set(pd_settings *settings, uint16_t voltage_mv, uint16_t current_ma);

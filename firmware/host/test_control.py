@@ -1,6 +1,6 @@
 import unittest
 import json
-from control import configure_commands, mill_units, parse_status
+from control import configure_commands, gains_command, mill_units, parse_status, target_command
 
 class HostControlTests(unittest.TestCase):
     def test_decimal_exactness_and_command_order(self):
@@ -17,12 +17,23 @@ class HostControlTests(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises(Exception):
                 mill_units(value)
 
+    def test_temperature_commands(self):
+        self.assertEqual(configure_commands(12000, 5500, True, mode="temp", target="-5.25", gains=(300, 5)),
+                         ["STOP", "SET 12000 5500", "MODE TEMP", "TARGET -5.25", "GAINS 300 5",
+                          "SAVE", "RUN", "STATUS"])
+        self.assertEqual(target_command("20"), "TARGET 20.00")
+        for value in ("-55.01", "125.01", "20.001", "Infinity", "NaN", "bad"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                target_command(value)
+        with self.assertRaises(ValueError):
+            gains_command(300, 0)
+
     def test_probe_status_validity_and_age(self):
         status = {"set_mv": 12000, "limit_ma": 5500, "input_mv": 20000, "saved": 1, "boot_ready": 1, "fault": "NONE",
                   "hot_c": 25.0625, "hot_valid": 1, "hot_age_ms": 75, "hot_status": "CONVERTING",
                   "cold_c": None, "cold_valid": 0, "cold_age_ms": None, "cold_status": "MISSING"}
         self.assertEqual(parse_status(json.dumps(status)), status)
-        for fault in ("OVERTEMP", "HOT_SENSOR", "RESET_OR_PROTECTION"):
+        for fault in ("OVERTEMP", "HOT_SENSOR", "COLD_SENSOR", "RESET_OR_PROTECTION"):
             with self.subTest(fault=fault):
                 self.assertEqual(parse_status(json.dumps(status | {"fault": fault}))["fault"], fault)
         status.update(cold_c=-10.125, cold_valid=1, cold_age_ms=0, cold_status="OK")
@@ -34,6 +45,11 @@ class HostControlTests(unittest.TestCase):
                 parse_status(json.dumps(status | changes))
         with self.assertRaises(ValueError):
             parse_status('{"set_mv":12000}')
+        status.update(mode="TEMP", active=1, target_c=-5.25, kp=300, ki=5, drive_ma=0, demand_ma=250, duty_pct=50)
+        self.assertEqual(parse_status(json.dumps(status)), status)
+        for changes in ({"mode": "PID"}, {"target_c": 126}, {"kp": []}, {"ki": 0}, {"duty_pct": 101}):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                parse_status(json.dumps(status | changes))
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,15 +1,22 @@
 #include "policy.h"
-void pd_defaults(pd_settings *s) { *s = (pd_settings){PD_DEFAULT_MV, PD_DEFAULT_MA}; }
+void pd_defaults(pd_settings *s) {
+  *s = (pd_settings){.voltage_mv = PD_DEFAULT_MV, .current_ma = PD_DEFAULT_MA,
+    .mode = PD_MODE_FIXED, .target_centi_c = 2000, .kp_ma_per_c = 300, .ki_ma_per_c_s = 5};
+}
+static bool limits_valid(uint16_t mv, uint16_t ma) {
+  return mv >= PD_MIN_MV && mv <= PD_MAX_MV && ma >= PD_MIN_MA && ma <= PD_MAX_MA &&
+         mv % 100u == 0u && ma % 50u == 0u && (uint32_t)mv * ma <= PD_MAX_MW * 1000u;
+}
 bool pd_valid(const pd_settings *s) {
-  return s->voltage_mv >= PD_MIN_MV && s->voltage_mv <= PD_MAX_MV &&
-         s->current_ma >= PD_MIN_MA && s->current_ma <= PD_MAX_MA &&
-         s->voltage_mv % 100u == 0u && s->current_ma % 50u == 0u &&
-         (uint32_t)s->voltage_mv * s->current_ma <= PD_MAX_MW * 1000u;
+  return limits_valid(s->voltage_mv, s->current_ma) &&
+         (s->mode == PD_MODE_FIXED || s->mode == PD_MODE_TEMP) &&
+         s->target_centi_c >= PD_TARGET_MIN_CC && s->target_centi_c <= PD_TARGET_MAX_CC &&
+         s->kp_ma_per_c <= PD_MAX_KP && s->ki_ma_per_c_s > 0 && s->ki_ma_per_c_s <= PD_MAX_KI;
 }
 bool pd_set(pd_settings *s, uint16_t mv, uint16_t ma) {
-  pd_settings next = {mv, ma};
-  if (!pd_valid(&next)) return false;
-  *s = next;
+  if (!limits_valid(mv, ma)) return false;
+  s->voltage_mv = mv;
+  s->current_ma = ma;
   return true;
 }
 uint16_t pd_reference_code(uint16_t voltage_mv) {
