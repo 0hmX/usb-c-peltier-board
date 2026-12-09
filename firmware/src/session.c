@@ -11,9 +11,9 @@ void pd_session_clear(pd_session *s) { s->safety_latched = false; s->pending = f
 bool pd_session_tick(pd_session *s, bool ready, bool saved_valid, uint32_t now) {
   if (!ready) {
     if (s->ready_previous) { s->absent_since = now; s->ready_previous = false; }
-    if (!s->safety_latched && saved_valid && now - s->absent_since >= 1000u) s->pending = true;
+    if (!s->safety_latched && saved_valid && now - s->absent_since >= PD_SESSION_QUALIFY_MS) s->pending = true;
     return false;
   }
   if (!s->ready_previous) { s->ready_since = now; s->ready_previous = true; }
-  return s->pending && !s->safety_latched && saved_valid && now - s->ready_since >= 1000u;
+  return s->pending && !s->safety_latched && saved_valid && now - s->ready_since >= PD_SESSION_QUALIFY_MS;
 }

@@ -27,12 +27,13 @@ int main(void) {
   assert(pd_parse_command("SET 12000 5500", &c) && c.kind == CMD_SET && c.voltage_mv == 12000 && c.current_ma == 5500);
   assert(pd_parse_command(" \tSET\t15000 4800  ", &c));
   assert(pd_parse_command("RUN", &c) && c.kind == CMD_RUN);
+  assert(pd_parse_command("START", &c) && c.kind == CMD_RUN);
   assert(pd_parse_command("STOP", &c) && c.kind == CMD_STOP);
   assert(pd_parse_command("STATUS", &c) && c.kind == CMD_STATUS);
   assert(pd_parse_command("BOOT", &c) && c.kind == CMD_BOOT);
   assert(pd_parse_command("MODE TEMP", &c) && c.kind == CMD_MODE && c.mode == PD_MODE_TEMP);
   assert(pd_parse_command("MODE \tFIXED ", &c) && c.kind == CMD_MODE && c.mode == PD_MODE_FIXED);
-  assert(pd_parse_command("TARGET -55.0", &c) && c.kind == CMD_TARGET && c.target_centi_c == -5500);
+  assert(pd_parse_command("TARGET -55.0", &c) && c.kind == CMD_TARGET && c.target_centi_c == 500);
   assert(pd_parse_command("TARGET +125", &c) && c.target_centi_c == 12500);
   assert(pd_parse_command(" GAINS\t375 7 ", &c) && c.kind == CMD_GAINS && c.kp_ma_per_c == 375 && c.ki_ma_per_c_s == 7);
   const char *invalid[] = {"SET 15000 6000","SET 2000 500","SET 12001 5500","SET 12000 5510",

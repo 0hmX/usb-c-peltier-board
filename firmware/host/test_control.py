@@ -33,14 +33,16 @@ class HostControlTests(unittest.TestCase):
                   "hot_c": 25.0625, "hot_valid": 1, "hot_age_ms": 75, "hot_status": "CONVERTING",
                   "cold_c": None, "cold_valid": 0, "cold_age_ms": None, "cold_status": "MISSING"}
         self.assertEqual(parse_status(json.dumps(status)), status)
-        for fault in ("OVERTEMP", "HOT_SENSOR", "COLD_SENSOR", "RESET_OR_PROTECTION"):
+        for fault in ("OVERTEMP", "HOT_SENSOR", "COLD_SENSOR", "RESET_OR_PROTECTION",
+                      "COLD_OVERTEMP", "POLARITY_OR_PROBE_SWAP", "PROBE_DETACHED", "FAN_FAULT"):
             with self.subTest(fault=fault):
                 self.assertEqual(parse_status(json.dumps(status | {"fault": fault}))["fault"], fault)
-        status.update(cold_c=-10.125, cold_valid=1, cold_age_ms=0, cold_status="OK")
+        status.update(cold_c=-10.125, cold_valid=1, cold_age_ms=0, cold_status="OK", fan_ready=1, stopped=0)
         self.assertEqual(parse_status(json.dumps(status))["cold_c"], -10.125)
         for changes in ({"cold_c": 126}, {"cold_c": float("nan")}, {"cold_c": "85"},
                         {"cold_valid": 0}, {"hot_age_ms": -1}, {"cold_age_ms": None},
-                        {"cold_status": "unknown"}, {"fault": []}, {"fault": "unknown"}):
+                        {"cold_status": "unknown"}, {"fault": []}, {"fault": "unknown"},
+                        {"fan_ready": 2}, {"stopped": "0"}):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 parse_status(json.dumps(status | changes))
         with self.assertRaises(ValueError):

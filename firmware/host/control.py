@@ -75,7 +75,8 @@ def parse_status(text):
     if not isinstance(result, dict) or not required <= result.keys():
         raise ValueError("The selected serial port is not a compatible PD driver")
     faults = {"NONE", "ADC", "PD", "SETTINGS", "BUS", "LOAD", "LIMIT", "SAVE",
-              "OVERTEMP", "HOT_SENSOR", "COLD_SENSOR", "RESET_OR_PROTECTION"}
+              "OVERTEMP", "HOT_SENSOR", "COLD_SENSOR", "RESET_OR_PROTECTION",
+              "COLD_OVERTEMP", "POLARITY_OR_PROBE_SWAP", "PROBE_DETACHED", "FAN_FAULT"}
     fault = result["fault"]
     if not isinstance(fault, str) or fault not in faults:
         raise ValueError("Invalid driver fault")
@@ -93,6 +94,9 @@ def parse_status(text):
                 raise ValueError(f"Invalid {name} temperature")
         elif temperature is not None:
             raise ValueError(f"Invalid {name} probe must report null temperature")
+    for name in ("fan_ready", "stopped"):
+        if name in result and (type(result[name]) is not int or result[name] not in (0, 1)):
+            raise ValueError(f"Invalid {name} value")
     thermal_bounds = {"active": (0, 1), "kp": (0, 2000), "ki": (1, 200),
                       "drive_ma": (0, 6000), "demand_ma": (0, 6000), "duty_pct": (0, 100)}
     if result.keys() & (thermal_bounds.keys() | {"mode", "target_c"}):

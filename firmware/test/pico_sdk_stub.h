@@ -12,6 +12,7 @@
 #define FLASH_SECTOR_SIZE 4096u
 #define ADC_CS_ERR_BITS (1u << 9)
 #define count_of(array) (sizeof(array) / sizeof((array)[0]))
+#define GPIO_IRQ_EDGE_FALL 4u
 enum { GPIO_IN, GPIO_OUT, GPIO_FUNC_I2C, TUSB_ROLE_DEVICE, TUSB_SPEED_FULL };
 typedef struct { int role, speed; } tusb_rhport_init_t;
 static struct { uint32_t cs; } adc_regs;
@@ -22,6 +23,8 @@ static struct { uint32_t scratch[8]; } watchdog_regs;
 
 static uint32_t now_ms;
 static bool gpio_state[30];
+static unsigned irq_pin;
+static void (*gpio_irq_callback)(unsigned, uint32_t);
 static uint16_t adc_values[4];
 static unsigned adc_channel;
 static bool i2c_ok;
@@ -33,7 +36,17 @@ static char cdc_reply[512];
 static uint32_t get_absolute_time(void) { return now_ms; }
 static uint32_t to_ms_since_boot(uint32_t time) { return time; }
 static void sleep_ms(uint32_t delay) { now_ms += delay; }
-static void gpio_put(unsigned pin, bool value) { gpio_state[pin] = value; }
+static void gpio_put(unsigned pin, bool value) {
+  bool was_high = gpio_state[pin];
+  gpio_state[pin] = value;
+  if (pin == irq_pin && gpio_irq_callback && was_high && !value)
+    gpio_irq_callback(pin, GPIO_IRQ_EDGE_FALL);
+}
+static void gpio_set_irq_enabled_with_callback(unsigned pin, uint32_t events, bool enabled,
+                                               void (*callback)(unsigned, uint32_t)) {
+  irq_pin = pin;
+  gpio_irq_callback = enabled && (events & GPIO_IRQ_EDGE_FALL) ? callback : NULL;
+}
 static bool gpio_get(unsigned pin) { return gpio_state[pin]; }
 static void adc_select_input(unsigned channel) { adc_channel = channel; }
 static uint16_t adc_read(void) { return adc_values[adc_channel]; }

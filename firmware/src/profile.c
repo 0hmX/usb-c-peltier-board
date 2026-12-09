@@ -46,7 +46,8 @@ bool pd_profile_read(const void *record, pd_settings *settings) {
     if ((profile.flags & ~PROFILE_TEMP) != PROFILE_AUTOSTART || profile.reserved ||
         profile.crc != checksum(&profile, offsetof(pd_profile, crc))) return false;
     next.mode = profile.flags & PROFILE_TEMP ? PD_MODE_TEMP : PD_MODE_FIXED;
-    next.target_centi_c = profile.target_centi_c;
+    if (profile.target_centi_c < PD_TARGET_INPUT_MIN_CC) return false;
+    next.target_centi_c = profile.target_centi_c < PD_TARGET_MIN_CC ? PD_TARGET_MIN_CC : profile.target_centi_c;
     next.kp_ma_per_c = profile.kp_ma_per_c;
     next.ki_ma_per_c_s = profile.ki_ma_per_c_s;
   } else return false;

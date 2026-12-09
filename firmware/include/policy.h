@@ -10,8 +10,9 @@
 #define PD_DEFAULT_MV 12000u
 #define PD_DEFAULT_MA 5500u
 #define PD_HOT_LIMIT_SIXTEENTHS_C (70 * 16)
-#define PD_HOT_TIMEOUT_MS 5000u
-#define PD_TARGET_MIN_CC (-5500)
+#define PD_COLD_LIMIT_SIXTEENTHS_C (50 * 16)
+#define PD_TARGET_INPUT_MIN_CC (-5500) /* Legacy command and v2 record range. */
+#define PD_TARGET_MIN_CC 500
 #define PD_TARGET_MAX_CC 12500
 #define PD_MAX_KP 2000u
 #define PD_MAX_KI 200u

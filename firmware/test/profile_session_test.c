@@ -27,7 +27,7 @@ static void profile_tests(void) {
   assert(sizeof record == 24 && record.version == 2 && record.crc == 0x236DAEFAu);
   assert(pd_profile_read(&record, &restored));
   assert(restored.voltage_mv == 12000 && restored.current_ma == 5500);
-  assert(restored.mode == PD_MODE_TEMP && restored.target_centi_c == -525);
+  assert(restored.mode == PD_MODE_TEMP && restored.target_centi_c == 500);
   assert(restored.kp_ma_per_c == 375 && restored.ki_ma_per_c_s == 7);
 
   for (unsigned byte = 0; byte < sizeof record; ++byte) {

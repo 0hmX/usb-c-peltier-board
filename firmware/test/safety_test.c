@@ -27,7 +27,11 @@ static void reset_fixture(void) {
   memset(watchdog_regs.scratch, 0, sizeof watchdog_regs.scratch);
   memset(gpio_state, 0, sizeof gpio_state);
   gpio_state[PD_DRIVER_FAULT_PIN] = true;
-  gpio_state[10] = gpio_state[11] = true; /* Upcoming FAN_TACH and STOP, idle high. */
+  gpio_state[PD_FAN_TACH_PIN] = gpio_state[PD_STOP_PIN] = true;
+  tach_pulses = fan.good_windows = 0;
+  fan.sampling = stop_down = false;
+  stop_pd_present_at = now_ms;
+  gpio_init_safe();
   memset(converter_registers, 0, sizeof converter_registers);
   memset(live_writes, 0, sizeof live_writes);
   i2c_ok = true;
@@ -54,8 +58,39 @@ static void hot_sample(int16_t sixteenths) {
   hot_sensor.sixteenths_c = sixteenths;
 }
 
+static void cold_sample(float celsius) {
+  cold_sensor.valid = cold_sensor.ever_valid = true;
+  cold_sensor.status = PD_TEMP_OK;
+  cold_sensor.sampled_at = now_ms;
+  cold_sensor.sixteenths_c = (int16_t)(celsius * 16.0f + 0.5f);
+}
+
+/* Drive GPIO levels and the same output/session checks as the application loop. */
+static void safety_tick(bool fan_spinning) {
+  now_ms += 10;
+  gpio_put(PD_FAN_TACH_PIN, !fan_spinning || (now_ms / 10) % 2 != 0);
+  check_saved_profile(poll_power());
+}
+
+static void safety_seconds(unsigned seconds, int hot, int cold, bool fan_spinning) {
+  for (unsigned tick = 0; tick < seconds * 100; ++tick) {
+    if (tick % 100 == 0) {
+      hot_sample((int16_t)(hot * 16));
+      cold_sample((float)cold);
+    }
+    safety_tick(fan_spinning);
+  }
+}
+
+static void spin_up(void) {
+  for (unsigned tick = 0; tick <= 300; ++tick) safety_tick(true);
+  CHECK(fan_ready());
+}
+
 static void run_cool(void) {
+  if (!fan_ready()) { pd_session_cancel(&session); spin_up(); }
   hot_sample(35 * 16);
+  if (!pd_temp_fresh(&cold_sensor, now_ms)) cold_sample(25);
   CHECK(strcmp(send("RUN"), "OK RUN\r\n") == 0);
 }
 
@@ -68,16 +103,18 @@ static void stop_bus_failure(void) {
 }
 
 static void auto_requires_hot_sample(void) {
-  check_saved_profile(now_ms);
-  now_ms += 1000;
-  check_saved_profile(now_ms);
+  spin_up();
+  cold_sample(25);
+  safety_tick(true);
   CHECK(!running && !gpio_state[PD_PERMISSION_PIN]);
   hot_sample(35 * 16);
-  check_saved_profile(now_ms);
+  safety_tick(true);
   CHECK(running);
 }
 
 static void run_requires_fresh_hot_sample(void) {
+  spin_up();
+  cold_sample(25);
   CHECK(strcmp(send("RUN"), "ERR RUN_CHECK_STATUS\r\n") == 0);
   CHECK(!gpio_state[PD_PERMISSION_PIN] && !session.safety_latched);
   hot_sample(35 * 16);
@@ -101,22 +138,22 @@ static void overtemperature(void) {
 }
 
 static void hot_start(void) {
-  hot_sample(PD_HOT_LIMIT_SIXTEENTHS_C + 1);
-  check_saved_profile(now_ms);
-  now_ms += 1000;
-  check_saved_profile(now_ms);
+  safety_seconds(4, 71, 25, true);
   CHECK(!running && !gpio_state[PD_PERMISSION_PIN] && session.safety_latched);
   CHECK(strstr(send("STATUS"), "\"fault\":\"OVERTEMP\"") != NULL);
 }
 
-static void hot_sample_timeout(void) {
+static void invalid_or_stale_hot_sample(void) {
   run_cool();
   hot_sensor.valid = false;
   hot_sensor.status = PD_TEMP_CRC;
-  now_ms = hot_sensor.sampled_at + PD_HOT_TIMEOUT_MS - 1;
   check_output();
-  CHECK(running);
-  ++now_ms;
+  CHECK(!running && !gpio_state[PD_PERMISSION_PIN] && session.safety_latched);
+  CHECK(strstr(send("STATUS"), "\"fault\":\"HOT_SENSOR\"") != NULL);
+
+  run_cool();
+  now_ms = hot_sensor.sampled_at + 2001;
+  cold_sample(25);
   check_output();
   CHECK(!running && !gpio_state[PD_PERMISSION_PIN] && session.safety_latched);
   CHECK(strstr(send("STATUS"), "\"fault\":\"HOT_SENSOR\"") != NULL);
@@ -165,34 +202,9 @@ static void retained_fault_reason(void) {
   CHECK(restore_fault(false) == FAULT_RESET);
 }
 
-static void cold_sample(float celsius) {
-  cold_sensor.valid = cold_sensor.ever_valid = true;
-  cold_sensor.status = PD_TEMP_OK;
-  cold_sensor.sampled_at = now_ms;
-  cold_sensor.sixteenths_c = (int16_t)(celsius * 16.0f + 0.5f);
-}
-
 static unsigned applied_current(void) {
   return gpio_state[PD_PERMISSION_PIN] && (converter_registers[6] & 0x80u)
          ? (converter_registers[2] & 0x7Fu) * 50u : 0u;
-}
-
-/* Drive GPIO levels and the same output/session checks as the application loop. */
-static void safety_tick(bool fan_spinning) {
-  now_ms += 10;
-  gpio_put(10, !fan_spinning || now_ms % 20 != 0);
-  check_output();
-  check_saved_profile(now_ms);
-}
-
-static void safety_seconds(unsigned seconds, int hot, int cold, bool fan_spinning) {
-  for (unsigned tick = 0; tick < seconds * 100; ++tick) {
-    if (tick % 100 == 0) {
-      hot_sample((int16_t)(hot * 16));
-      cold_sample((float)cold);
-    }
-    safety_tick(fan_spinning);
-  }
 }
 
 static void thermal_startup_fault(int hot, int cold, const char *reason) {
@@ -211,12 +223,33 @@ static void detached_hot_probe(void) {
   thermal_startup_fault(25, 17, "\"fault\":\"PROBE_DETACHED\"");
 }
 
+static void thermal_response_uses_measured_power(void) {
+  adc_values[0] = 198; /* 0.8 A at the nominal 12 V fixture. */
+  safety_seconds(30, 25, 25, true);
+  CHECK(running && !session.safety_latched);
+
+  adc_values[0] = 500; /* 2.0 A. */
+  safety_seconds(13, 25, 17, true);
+  CHECK(running);
+  adc_values[0] = 198;
+  safety_seconds(3, 25, 17, true);
+  CHECK(running);
+  adc_values[0] = 500;
+  safety_seconds(13, 25, 17, true);
+  CHECK(!running && !gpio_state[PD_PERMISSION_PIN] && session.safety_latched);
+  CHECK(strstr(send("STATUS"), "\"fault\":\"PROBE_DETACHED\"") != NULL);
+}
+
 static void cold_overtemperature(void) {
   safety_seconds(4, 35, 50, true);
   CHECK(running);
   cold_sample(50.0625f);
   safety_tick(true);
   CHECK(!running && !gpio_state[PD_PERMISSION_PIN] && session.safety_latched);
+  CHECK(strstr(send("STATUS"), "\"fault\":\"COLD_OVERTEMP\"") != NULL);
+  CHECK(strcmp(send("CLEAR"), "OK CLEAR\r\n") == 0);
+  CHECK(strcmp(send("RUN"), "ERR RUN_CHECK_STATUS\r\n") == 0);
+  CHECK(!active && !gpio_state[PD_PERMISSION_PIN] && session.safety_latched);
   CHECK(strstr(send("STATUS"), "\"fault\":\"COLD_OVERTEMP\"") != NULL);
 }
 
@@ -238,6 +271,10 @@ static void fan_required_at_start(void) {
   safety_seconds(4, 35, 25, false);
   CHECK(!running && !gpio_state[PD_PERMISSION_PIN]);
   CHECK(strcmp(send("RUN"), "ERR RUN_CHECK_STATUS\r\n") == 0);
+  safety_seconds(1, 35, 25, true);
+  CHECK(strcmp(send("RUN"), "ERR RUN_CHECK_STATUS\r\n") == 0);
+  safety_seconds(2, 35, 25, true);
+  CHECK(strcmp(send("RUN"), "OK RUN\r\n") == 0);
 }
 
 static void stalled_fan(void) {
@@ -251,14 +288,37 @@ static void stalled_fan(void) {
 static void physical_stop(void) {
   safety_seconds(4, 35, 25, true);
   CHECK(running);
-  gpio_put(11, false);
+  gpio_put(PD_STOP_PIN, false);
+  safety_tick(true);
+  gpio_put(PD_STOP_PIN, true);
+  safety_tick(true);
+  CHECK(running);
+  gpio_put(PD_STOP_PIN, false);
   safety_seconds(1, 38, 22, true);
   CHECK(!active && !gpio_state[PD_PERMISSION_PIN] && !session.safety_latched);
   CHECK(strstr(send("STATUS"), "\"fault\":\"NONE\"") != NULL);
-  gpio_put(11, true);
-  safety_seconds(3, 38, 22, true);
+  CHECK(strstr(send("STATUS"), "\"stopped\":1") != NULL);
+  CHECK(strcmp(send("START"), "ERR RUN_CHECK_STATUS\r\n") == 0);
+  gpio_put(PD_STOP_PIN, true);
+  pd_session_init(&session, saved_valid, false); /* Simulate application restart with PD still attached. */
+  fan.sampling = false;
+  safety_seconds(4, 38, 22, true);
   CHECK(!active && !gpio_state[PD_PERMISSION_PIN]);
-  CHECK(strcmp(send("RUN"), "OK RUN\r\n") == 0);
+  gpio_put(PD_PD_FAULT_PIN, true);
+  safety_seconds(2, 38, 22, false);
+  gpio_put(PD_PD_FAULT_PIN, false);
+  safety_seconds(4, 38, 22, true);
+  CHECK(!active && strstr(send("STATUS"), "\"stopped\":1") != NULL);
+  CHECK(strcmp(send("START"), "OK RUN\r\n") == 0);
+
+  gpio_put(PD_STOP_PIN, false);
+  safety_seconds(1, 38, 22, true);
+  gpio_put(PD_STOP_PIN, true);
+  adc_values[2] = 0;
+  safety_seconds(2, 38, 22, false);
+  adc_values[2] = 3174;
+  safety_seconds(4, 38, 22, true);
+  CHECK(running && strstr(send("STATUS"), "\"stopped\":0") != NULL);
 }
 
 static void minimum_target(void) {
@@ -276,7 +336,7 @@ static bool select_temperature(const char *target) {
 
 static void thermal_second(float cold) {
   now_ms += 1000;
-  hot_sample(35 * 16);
+  hot_sample((applied_current() >= 1000 ? 52 : 35) * 16);
   cold_sample(cold);
   measured_ma = (uint16_t)applied_current();
   measured_mv = measured_ma ? output_settings.voltage_mv : 0;
@@ -291,7 +351,7 @@ static float plant_second(float cold, float ambient) {
 static void thermal_control(void) {
   if (!select_temperature("TARGET 15.00")) return;
   CHECK(strcmp(send("SET 15000 4800"), "OK SET\r\n") == 0);
-  cold_sample(25);
+  cold_sample(45);
   run_cool();
   CHECK(strstr(send("STATUS"), "\"mode\":\"TEMP\"") != NULL);
   CHECK(strstr(send("STATUS"), "\"target_c\":15.00") != NULL);
@@ -305,7 +365,7 @@ static void thermal_control(void) {
   const uint16_t voltage = (uint16_t)(converter_registers[0] | converter_registers[1] << 8);
   CHECK(voltage == pd_reference_code(15000));
   for (unsigned second = 0; second < 300; ++second) {
-    thermal_second(60);
+    thermal_second(45);
     unsigned ma = applied_current();
     CHECK(ma <= 4800 && 15000u * ma <= 72000000u);
     if (previous && ma) CHECK(ma <= previous + 100 && previous <= ma + 100);
@@ -349,6 +409,7 @@ static void thermal_dwell(void) {
 
 static void thermal_cold_fault(void) {
   if (!select_temperature("TARGET 25")) return;
+  spin_up();
   hot_sample(35 * 16);
   CHECK(strcmp(send("RUN"), "ERR RUN_CHECK_STATUS\r\n") == 0);
   CHECK(!gpio_state[PD_PERMISSION_PIN] && session.safety_latched);
@@ -356,6 +417,7 @@ static void thermal_cold_fault(void) {
   run_cool();
   CHECK(applied_current() == 0);
   now_ms += 2001;
+  hot_sample(35 * 16);
   check_output();
   CHECK(!gpio_state[PD_PERMISSION_PIN] && session.safety_latched);
   CHECK(strstr(send("STATUS"), "\"fault\":\"COLD_SENSOR\"") != NULL);
@@ -395,10 +457,8 @@ static void legacy_profile_starts_fixed(void) {
   pd_profile record = {0};
   memcpy(&record, v1, sizeof v1);
   CHECK(pd_profile_read(&record, &saved_settings));
-  check_saved_profile(now_ms);
-  now_ms += 1000;
-  hot_sample(35 * 16);
-  check_saved_profile(now_ms);
+  adc_values[0] = 1365; /* 5.5 A profile. */
+  safety_seconds(4, 35, 25, true);
   CHECK(running && applied_current() == 5500);
   CHECK(strstr(send("STATUS"), "\"mode\":\"FIXED\"") != NULL);
   pd_profile_make(&record, &saved_settings);
@@ -409,13 +469,12 @@ static void saved_temperature_profile(void) {
   pd_set(&saved_settings, 10000, 2000);
   saved_settings.mode = PD_MODE_TEMP;
   saved_settings.target_centi_c = 1000;
-  check_saved_profile(now_ms);
-  now_ms += 1000;
+  spin_up();
   hot_sample(35 * 16);
-  check_saved_profile(now_ms);
+  safety_tick(true);
   CHECK(!active && !gpio_state[PD_PERMISSION_PIN] && session.pending);
-  cold_sample(35);
-  check_saved_profile(now_ms);
+  cold_sample(45);
+  safety_tick(true);
   CHECK(active && !running);
   CHECK(strcmp(send("MODE FIXED"), "ERR STOP_FIRST\r\n") == 0);
   CHECK(strcmp(send("GAINS 300 10"), "ERR STOP_FIRST\r\n") == 0);
@@ -425,10 +484,10 @@ static void saved_temperature_profile(void) {
   CHECK(strcmp(send("SET 15000 4800"), "OK SET\r\n") == 0);
   run_cool();
   CHECK((converter_registers[0] | converter_registers[1] << 8) == pd_reference_code(10000));
-  for (unsigned second = 0; second < 60; ++second) thermal_second(60);
+  for (unsigned second = 0; second < 60; ++second) thermal_second(45);
   CHECK(applied_current() == 2000);
   CHECK(strcmp(send("TARGET 65"), "OK TARGET\r\n") == 0);
-  for (unsigned second = 0; second < 60; ++second) thermal_second(60);
+  for (unsigned second = 0; second < 60; ++second) thermal_second(45);
   CHECK(active && !running && applied_current() == 0);
 }
 
@@ -445,10 +504,10 @@ static void status_fits(void) {
   hot_sensor.ever_valid = cold_sensor.ever_valid = true;
   hot_sensor.sampled_at = cold_sensor.sampled_at = 0;
   hot_sensor.status = cold_sensor.status = PD_TEMP_CONVERSION;
-  fault = FAULT_RESET;
+  fault = FAULT_POLARITY_OR_PROBE_SWAP;
   const char *response = send("STATUS");
   CHECK(strstr(response, ",\"cold_age_ms\":4294967295,\"cold_status\":\"CONVERSION\"}\r\n") != NULL);
-  CHECK(strlen(response) < 480);
+  CHECK(strlen(response) < 512);
 }
 
 int main(void) {
@@ -458,7 +517,7 @@ int main(void) {
     {"RUN requires a fresh HOT sample", run_requires_fresh_hot_sample},
     {"overtemperature latches output off", overtemperature},
     {"an overheated HOT probe blocks automatic start", hot_start},
-    {"invalid HOT sample times out", hot_sample_timeout},
+    {"invalid or stale HOT sample latches off", invalid_or_stale_hot_sample},
     {"brief current noise leaves output running", adc_noise},
     {"sustained excess trips both ADC windows", sustained_adc_excess},
     {"watchdog reset retains the fault reason", retained_fault_reason},
@@ -471,6 +530,7 @@ int main(void) {
     {"STATUS sends a complete JSON line with long probe ages", status_fits},
     {"reversed TEC or swapped probes latch output off", reversed_thermal_response},
     {"valid but detached HOT probe latches output off", detached_hot_probe},
+    {"thermal response window counts measured power across short dips", thermal_response_uses_measured_power},
     {"COLD overtemperature latches output off in FIXED", cold_overtemperature},
     {"FIXED requires a valid COLD probe at startup and in operation", fixed_requires_cold_probe},
     {"automatic and explicit starts require fan tach", fan_required_at_start},

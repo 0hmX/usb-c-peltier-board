@@ -29,15 +29,15 @@ static bool target(const char **p, int16_t *value) {
   }
   int32_t centi = (int32_t)whole * 100 + fraction;
   if (negative) centi = -centi;
-  if (centi < PD_TARGET_MIN_CC || centi > PD_TARGET_MAX_CC) return false;
-  *value = (int16_t)centi;
+  if (centi < PD_TARGET_INPUT_MIN_CC || centi > PD_TARGET_MAX_CC) return false;
+  *value = centi < PD_TARGET_MIN_CC ? PD_TARGET_MIN_CC : (int16_t)centi;
   return true;
 }
 bool pd_parse_command(const char *line, pd_command *command) {
   spaces(&line);
   *command = (pd_command){0};
   const struct { const char *name; pd_command_kind kind; } names[] = {
-    {"RUN",CMD_RUN},{"STOP",CMD_STOP},{"STATUS",CMD_STATUS},{"BOOT",CMD_BOOT},
+    {"RUN",CMD_RUN},{"START",CMD_RUN},{"STOP",CMD_STOP},{"STATUS",CMD_STATUS},{"BOOT",CMD_BOOT},
     {"SAVE",CMD_SAVE},{"CLEAR",CMD_CLEAR},{"HELP",CMD_HELP}
   };
   for (unsigned i = 0; i < sizeof names / sizeof names[0]; ++i) {
