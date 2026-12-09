@@ -1,6 +1,6 @@
 # PCB fabrication and routing basis
 
-Design basis recorded 2026-10-17. The 72.5 × 59 mm board uses top-side assembly, four layers, a nominal 1.6 mm finished thickness, 2 oz outer copper and 1 oz inner copper. Specify **JLC041621-7628** when ordering; substituting another 1.6 mm stack changes the USB impedance.
+Design basis recorded 2026-10-17. The 72.5 × 71 mm board uses top-side assembly, four layers, a nominal 1.6 mm finished thickness, 2 oz outer copper and 1 oz inner copper. Specify **JLC041621-7628** when ordering; substituting another 1.6 mm stack changes the USB impedance.
 
 | Layer or dielectric | Vendor thickness | Function / dielectric constant |
 | --- | ---: | --- |
@@ -13,6 +13,8 @@ Design basis recorded 2026-10-17. The 72.5 × 59 mm board uses top-side assembly
 | L4, bottom copper | 0.070 mm | Signals and local copper |
 
 These are the [JLCPCB stackup selector](https://jlcpcb.com/impedance) values for template code `20220617083632`; its compressed total is 1.636 mm. The vendor labels the inner copper 1 oz but specifies 0.030 mm, which is the thickness used below. The [copper-weight guide](https://jlcpcb.com/help/article/jlcpcb-copper-weight) documents the available copper weights.
+
+The four corner holes are 3.2 mm non-plated drills on a 64.5 × 64.8 mm pattern. Each has a 6 mm diameter component and all-layer copper keepout. Use M3 standoffs and hardware that fits wholly inside the 6 mm clearance area. Fit a rigid insulating sheet beneath the board and leave clearance for protruding leads. Mount the board on its standoffs and keep it off the heatsink.
 
 ## Manufacturing rules
 
@@ -34,7 +36,7 @@ The relationship is reproduced in [TI TIDUCS7, equation 7](https://www.ti.com/li
 
 The retained converter layout has clearance-constrained exceptions: the VIN escape uses 0.22 mm copper for approximately 0.875 mm before widening, and the final rendered VOUT path has approximately 1.14 mm of narrow copper; each SW escape has about 0.239 mm. The output HF-capacitor-to-main-copper transition reaches a minimum 1.00 mm copper span; approximately 2.71 mm of that route remains below the 1.78 mm screening width. These local transitions exceed the narrow-escape length target or fall below the uniform-trace screen. Their adjacent copper can spread heat, but they require temperature measurements at the stated load and ambient before the 6 A operating limit is validated.
 
-The 72.5 × 59 mm outline has 46.5% less board area and reduces available ground copper. Retained converter geometry and thermal-via arrays do not establish unchanged thermal performance; qualify the compact board at the intended current, ambient and airflow.
+The 72.5 × 71 mm outline has 35.7% less board area and reduces available ground copper. Retained converter geometry and thermal-via arrays do not establish unchanged thermal performance; qualify the compact board at the intended current, ambient and airflow.
 
 Use ten parallel 0.30/0.60 mm vias for each VIN/VOUT power-layer bank and twelve for the converter PGND bank, with broad copper entering and leaving the bank. Ten vias would share 6 A at 0.6 A each under ideal sharing. [TI SLVA959B, table 3-1](https://www.ti.com/lit/pdf/slva959) gives 0.84 A for a 12 mil via at 10 °C rise under its stated assumptions; it supports the initial bank sizing, not a guarantee of equal sharing. The barrel basis is at least 20 µm average / 18 µm local plating from [JLCPCB's plating guide](https://jlcpcb.com/blog/mastering-pcb-plating). No full-current transition should depend on one serial via or a narrow bank entrance.
 

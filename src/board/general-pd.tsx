@@ -1,3 +1,4 @@
+import { Fragment } from "react"
 import { CYPD3177_24LQXQT } from "../../imports/CYPD3177_24LQXQT"
 import { AO4407A } from "../../imports/AO4407A"
 import { USB4085_GF_A } from "../../imports/USB4085_GF_A"
@@ -17,7 +18,7 @@ import { CC0603KRX7R8BB105 as Capacitor1uF } from "../../imports/CC0603KRX7R8BB1
 
 export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicDisabled?: boolean } = {}) {
   // Exposed-pad thermal arrays require POFV; routing tests allow only the 13 exact pairs.
-  return <board width={72.5} height={59} outlineOffsetX={-3.75} outlineOffsetY={-0.5} layers={4} thickness={1.6}
+  return <board width={72.5} height={71} outlineOffsetX={-3.75} outlineOffsetY={-0.5} layers={4} thickness={1.6}
     title="USB-C PD Peltier driver · adjustable CC/CV"
     minTraceWidth={0.2} minTraceToPadEdgeClearance={0.17} minPadEdgeToPadEdgeClearance={0.17}
     minViaEdgeToPadEdgeClearance={0.17} minViaHoleDiameter={0.3} minViaPadDiameter={0.6}
@@ -26,6 +27,12 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
     isViaInPadAllowed routeRemaining={false} schematicDisabled={schematicDisabled}
     pcbSx={{ "& silkscreentext": { visibility: "hidden" } }}
     schTraceAutoLabelEnabled schMaxTraceDistance={8}>
+    {/* The left pair brackets the USB connectors; the right pair supports the load side. */}
+    {[-36, 28.5].flatMap(x => [-32.9, 31.9].map(y =>
+      <Fragment key={`${x},${y}`}>
+        <hole pcbX={x} pcbY={y} diameter={3.2} />
+        <keepout pcbX={x} pcbY={y} shape="circle" radius={3} layers={["top", "inner1", "inner2", "bottom"]} />
+      </Fragment>))}
     <net name="GND" isGroundNet />
     <net name="TEC_POS" isPowerNet />
     <net name="OUTPUT_CURRENT_ADC" isPowerNet={false} />

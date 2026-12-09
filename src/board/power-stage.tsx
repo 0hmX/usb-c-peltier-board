@@ -65,7 +65,7 @@ export function AdjustablePowerStage() {
       pin18: "net.LOGIC_5V", pin19: "net.DRIVER_BOOT2",
       pin20: "net.DRIVER_BOOT1", pin21: "net.GND",
     }} />
-    <SRP1265A_4R7M name="L_OUT" schX={0} schY={6} schRotation={0} pcbX={0} pcbY={22.5} pcbRotation={0} layer="top" schSheetName="POWER" connections={{
+    <SRP1265A_4R7M name="L_OUT" schX={0} schY={6} schRotation={0} pcbX={0} pcbY={22.4} pcbRotation={0} layer="top" schSheetName="POWER" connections={{
       pin1: "net.DRIVER_SW1", pin2: "net.DRIVER_SW2",
     }} />
     <RLM25FEER010 name="R_SENSE" schX={15.3} schY={2.5} schRotation={0} pcbX={20} pcbY={15} pcbRotation={0} layer="top" schSheetName="POWER" connections={{
