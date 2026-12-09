@@ -220,20 +220,29 @@ static void usb_task(void) {
     if (length < sizeof line - 1) line[length++] = ch; else overflow = true;
   }
 }
+static void check_saved_profile(uint32_t now) {
+  if (pd_session_tick(&session, pd_ready(), saved_valid, now)) {
+    settings = saved_settings; start_output();
+  }
+}
+static const char *restore_fault(bool watchdog_reset) {
+  if (!watchdog_reset && watchdog_hw->scratch[FAULT_SCRATCH_INDEX] != FAULT_MAGIC) return NULL;
+  watchdog_hw->scratch[FAULT_SCRATCH_INDEX] = FAULT_MAGIC;
+  return "RESET_OR_PROTECTION";
+}
 int main(void) {
   gpio_init_safe(); kill();
   pd_onewire_init(PD_HOT_SENSOR_PIN); pd_onewire_init(PD_COLD_SENSOR_PIN);
   pd_temp_init(&hot_sensor, PD_HOT_SENSOR_PIN, milliseconds());
   pd_temp_init(&cold_sensor, PD_COLD_SENSOR_PIN, milliseconds());
-  bool latched = watchdog_enable_caused_reboot() || watchdog_hw->scratch[FAULT_SCRATCH_INDEX] == FAULT_MAGIC;
-  if (latched) watchdog_hw->scratch[FAULT_SCRATCH_INDEX] = FAULT_MAGIC;
+  fault = restore_fault(watchdog_enable_caused_reboot());
   watchdog_enable(500, false);
   flash_valid = flash_identify(); pd_usb_identity_init();
   pd_defaults(&settings);
   saved_valid = flash_valid && pd_profile_read((const pd_profile *)PD_PROFILE_ADDRESS, &saved_settings);
   if (saved_valid) settings = saved_settings;
-  pd_session_init(&session, saved_valid, latched);
-  if (latched) { fault = "RESET_OR_PROTECTION"; gpio_put(PD_FAULT_LED_PIN, true); }
+  pd_session_init(&session, saved_valid, fault != NULL);
+  if (fault) gpio_put(PD_FAULT_LED_PIN, true);
   while (1) {
     measurement_ok = measure();
     if (!measurement_ok) fail("ADC", true);
@@ -242,10 +251,8 @@ int main(void) {
     if (boot_pending && (int32_t)(milliseconds() - boot_deadline) >= 0) {
       kill(); watchdog_disable(); reset_usb_boot(0, 0); /* No ROM activity GPIO. */
     }
-    if (!boot_pending && pd_session_tick(&session, pd_ready(), saved_valid, milliseconds())) {
-      settings = saved_settings; start_output();
-    }
     if (!boot_pending) {
+      check_saved_profile(milliseconds());
       pd_temp_tick(&hot_sensor, &pd_onewire_bus, milliseconds());
       pd_temp_tick(&cold_sensor, &pd_onewire_bus, milliseconds());
     }

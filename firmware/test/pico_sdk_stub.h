@@ -1,0 +1,88 @@
+/* Host doubles for the SDK entry points used by main.c. */
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#define pico_board_cmake_set(name, value)
+#define pico_board_cmake_set_default(name, value)
+#include "general_pd_rp2040.h"
+
+#define XIP_BASE 0x10000000u
+#define FLASH_PAGE_SIZE 256u
+#define FLASH_SECTOR_SIZE 4096u
+#define ADC_CS_ERR_BITS (1u << 9)
+#define count_of(array) (sizeof(array) / sizeof((array)[0]))
+enum { GPIO_IN, GPIO_OUT, GPIO_FUNC_I2C, TUSB_ROLE_DEVICE, TUSB_SPEED_FULL };
+typedef struct { int role, speed; } tusb_rhport_init_t;
+static struct { uint32_t cs; } adc_regs;
+static struct { uint32_t scratch[8]; } watchdog_regs;
+#define adc_hw (&adc_regs)
+#define watchdog_hw (&watchdog_regs)
+#define i2c0 0
+
+static uint32_t now_ms;
+static bool gpio_state[30];
+static uint16_t adc_values[4];
+static unsigned adc_channel;
+static bool i2c_ok;
+static uint8_t converter_registers[8], read_register;
+static char cdc_reply[512];
+
+static uint32_t get_absolute_time(void) { return now_ms; }
+static uint32_t to_ms_since_boot(uint32_t time) { return time; }
+static void sleep_ms(uint32_t delay) { now_ms += delay; }
+static void gpio_put(unsigned pin, bool value) { gpio_state[pin] = value; }
+static bool gpio_get(unsigned pin) { return gpio_state[pin]; }
+static void adc_select_input(unsigned channel) { adc_channel = channel; }
+static uint16_t adc_read(void) { return adc_values[adc_channel]; }
+
+static int i2c_write_timeout_us(int bus, uint8_t address, const uint8_t *data, size_t size,
+                                bool restart, unsigned timeout) {
+  (void)bus; (void)address; (void)restart; (void)timeout;
+  if (!i2c_ok) return -1;
+  read_register = data[0];
+  if (size == 2) converter_registers[read_register] = data[1];
+  return (int)size;
+}
+static int i2c_read_timeout_us(int bus, uint8_t address, uint8_t *data, size_t size,
+                               bool restart, unsigned timeout) {
+  (void)bus; (void)address; (void)restart; (void)timeout;
+  if (!i2c_ok) return -1;
+  *data = converter_registers[read_register];
+  return (int)size;
+}
+
+static void tud_cdc_write_str(const char *text) {
+  size_t used = strlen(cdc_reply);
+  snprintf(cdc_reply + used, sizeof cdc_reply - used, "%s", text);
+}
+
+/* Unused hardware operations during these scenarios. */
+#define gpio_init(pin) ((void)(pin))
+#define gpio_set_dir(pin, direction) ((void)(pin), (void)(direction))
+#define gpio_set_function(pin, function) ((void)(pin), (void)(function))
+#define gpio_pull_up(pin) ((void)(pin))
+#define gpio_disable_pulls(pin) ((void)(pin))
+#define i2c_init(bus, rate) ((void)(bus), (void)(rate))
+#define adc_init() ((void)0)
+#define adc_gpio_init(pin) ((void)(pin))
+#define save_and_disable_interrupts() 0u
+#define restore_interrupts(state) ((void)(state))
+#define flash_do_cmd(tx, rx, size) ((void)(tx), memset(rx, 0, size))
+#define flash_range_erase(offset, size) ((void)(offset), (void)(size))
+#define flash_range_program(offset, data, size) ((void)(offset), (void)(data), (void)(size))
+#define watchdog_update() ((void)0)
+#define watchdog_enable_caused_reboot() false
+#define watchdog_enable(delay, debug) ((void)(delay), (void)(debug))
+#define watchdog_disable() ((void)0)
+#define tight_loop_contents() ((void)0)
+#define reset_usb_boot(mask, disable) ((void)(mask), (void)(disable))
+#define tusb_init(port, init) ((void)(port), (void)(init), true)
+#define tud_disconnect() ((void)0)
+#define tud_connect() ((void)0)
+#define tud_task() ((void)0)
+#define tud_cdc_connected() false
+#define tud_cdc_write_available() 0u
+#define tud_cdc_available() 0u
+#define tud_cdc_read(data, size) memset(data, 0, size)
+#define tud_cdc_write_flush() ((void)0)
