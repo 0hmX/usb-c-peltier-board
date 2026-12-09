@@ -248,7 +248,7 @@ describe("general USB-C PD Peltier driver", () => {
     expect(pinNet("L_FAN", 1)).toBe("FAN_SW")
     expect(pinNet("L_FAN", 2)).toBe("FAN_12V")
     const coil = component("L_FAN")
-    expect(String("inductance" in coil && coil.inductance)).toBe("33uH")
+    expect(Number("inductance" in coil && coil.inductance)).toBeCloseTo(33e-6, 12)
     expect(coil.manufacturer_part_number).toBe("SWPA8040S330MT")
 
     expect(pinNet("U_FAN", 3)).toBe("FAN_FB")
