@@ -511,7 +511,8 @@ static bool save_profile(void) {
 }
 static void reply(const char *text) { tud_cdc_write_str(text); tud_cdc_write_str("\r\n"); tud_cdc_write_flush(); }
 static void status(void) {
-  char line[510], hot[128], cold[128]; /* Plus CRLF fits the reserved 512-byte CDC space. */
+  char line[510]; /* Plus CRLF fits the reserved 512-byte CDC space. */
+  char hot[96], cold[96]; /* Each probe object needs at most 85 bytes including NUL. */
   uint32_t now = milliseconds();
   pd_temp_json(&hot_sensor, now, "hot", hot, sizeof hot);
   pd_temp_json(&cold_sensor, now, "cold", cold, sizeof cold);
