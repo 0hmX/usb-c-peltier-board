@@ -94,8 +94,9 @@ describe("general USB-C PD Peltier driver", () => {
     expect(board.center.x - width / 2).toBe(-40) // Preserve the original USB mating edge.
     // Copper-only DNP test pads need board area and probe access too.
     const placed = placedComponents(circuit)
-    expect([...new Set(placed.map(part => part.layer))]).toEqual(["top"])
     const nameOf = (id: string) => parts.find(part => part.source_component_id === id)?.name ?? id
+    expect(placed.filter(part => part.layer === "bottom").map(part => nameOf(part.source_component_id)).sort())
+      .toEqual(["Q_INTERLOCK_KILL", "Q_MCU_RELEASE", "R_INTERLOCK_BIAS"])
     const outOfBounds = placed.filter(part =>
       Math.abs(part.center.x - board.center.x) + part.width / 2 > width / 2 + 0.01 ||
       Math.abs(part.center.y - board.center.y) + part.height / 2 > height / 2 + 0.01)
@@ -300,19 +301,29 @@ describe("general USB-C PD Peltier driver", () => {
     }
   })
 
-  test("fan tach reaches RP2040 GPIO10 through a series resistor with a 3.3 V pull-up", () => {
+  test("the fan tach is filtered and translated before GPIO10", () => {
     expect(pinNet("J_FAN", 3)).toBe("FAN_TACH_RAW")
-    expect(sourcePin("J_FAN", 3).do_not_connect).toBeFalsy()
     expect(sourcePin("U_MCU", 13).name).toBe("GPIO10")
     expect(pinNet("U_MCU", 13)).toBe("FAN_TACH")
+    expect(pinNet("D_FAN_TACH_ESD", 1)).toBe("FAN_TACH_RAW")
+    expect(pinNet("D_FAN_TACH_ESD", 2)).toBe("GND")
+    expect(pinNet("D_FAN_TACH_ISOLATE", 2)).toBe("CTRL_3V3")
+    expect(pinNet("D_FAN_TACH_ISOLATE", 1)).toBe(pinNet("R_FAN_TACH_PULLUP", 1))
+    expect(pinNet("R_FAN_TACH_PULLUP", 2)).toBe("FAN_TACH_RAW")
     expect(pinNet("R_FAN_TACH_SERIES", 1)).toBe("FAN_TACH_RAW")
-    expect(pinNet("R_FAN_TACH_SERIES", 2)).toBe("FAN_TACH")
-    expect(resistance("R_FAN_TACH_SERIES")).toBe(1_000)
-    expect(component("R_FAN_TACH_SERIES").supplier_part_numbers?.jlcpcb).toEqual(["C21190"])
-    expect(pinNet("R_FAN_TACH_PULLUP", 1)).toBe("CTRL_3V3")
-    expect(pinNet("R_FAN_TACH_PULLUP", 2)).toBe("FAN_TACH")
-    expect(resistance("R_FAN_TACH_PULLUP")).toBe(10_000)
-    expect(component("R_FAN_TACH_PULLUP").supplier_part_numbers?.jlcpcb).toEqual(["C25804"])
+    expect(pinNet("R_FAN_TACH_SERIES", 2)).toBe("FAN_TACH_FILTERED")
+    expect(pinNet("C_FAN_TACH_FILTER", 1)).toBe("FAN_TACH_FILTERED")
+    expect(pinNet("C_FAN_TACH_FILTER", 2)).toBe("GND")
+    expect(pinNet("Q_FAN_TACH", 1)).toBe("FAN_TACH_FILTERED")
+    expect(pinNet("Q_FAN_TACH", 2)).toBe("GND")
+    expect(pinNet("Q_FAN_TACH", 3)).toBe("FAN_TACH")
+    expect(pinNet("R_FAN_TACH_DRAIN", 1)).toBe("CTRL_3V3")
+    expect(pinNet("R_FAN_TACH_DRAIN", 2)).toBe("FAN_TACH")
+    const series = resistance("R_FAN_TACH_SERIES")
+    const pullup = resistance("R_FAN_TACH_PULLUP")
+    const cap = capacitance("C_FAN_TACH_FILTER")
+    expect(1 / (2 * Math.PI * (series + pullup) * cap)).toBeGreaterThan(1_000)
+    expect(1 / (2 * Math.PI * series * cap)).toBeLessThan(2_000)
   })
 
   test("each keyed probe has its own current-limited supply and two-channel ESD clamp", () => {
@@ -367,16 +378,21 @@ describe("general USB-C PD Peltier driver", () => {
       root(sourcePin("U_MCU", 12).source_port_id))
   })
 
-  test("the normally-open STOP switch pulls GPIO11 low and has a 10 kΩ pull-up", () => {
-    expect(pinNet("U_MCU", 14)).toBe("STOP_N")
-    expect(component("SW_STOP").supplier_part_numbers?.jlcpcb).toEqual(["C318884"])
-    expect(pinNet("SW_STOP", 1)).toBe("STOP_N")
-    expect(pinNet("SW_STOP", 2)).toBe("STOP_N")
-    expect(pinNet("SW_STOP", 3)).toBe("GND")
-    expect(pinNet("SW_STOP", 4)).toBe("GND")
-    expect(resistance("R_STOP_PULLUP")).toBe(10_000)
-    expect(pinNet("R_STOP_PULLUP", 1)).toBe("CTRL_3V3")
-    expect(pinNet("R_STOP_PULLUP", 2)).toBe("STOP_N")
+  test("the open interlock independently biases the enable clamp on and reports high at GPIO11", () => {
+    expect(pinNet("U_MCU", 14)).toBe("INTERLOCK_OK")
+    expect(resistance("R_INTERLOCK_PULLUP")).toBe(10_000)
+    expect(pinNet("D_INTERLOCK_ESD", 1)).toBe("INTERLOCK_LOOP")
+    expect(pinNet("D_INTERLOCK_ESD", 2)).toBe("INTERLOCK_RETURN")
+    expect(pinNet("D_INTERLOCK_ESD", 3)).toBe("GND")
+    expect(pinNet("D_INTERLOCK_ISOLATE", 3)).toBe("INTERLOCK_LOOP")
+    expect(pinNet("D_INTERLOCK_ISOLATE", 1)).toBe("INTERLOCK_BASE")
+    expect(pinNet("D_INTERLOCK_ISOLATE", 2)).toBe("INTERLOCK_SENSE")
+    expect(pinNet("R_INTERLOCK_SENSE", 1)).toBe("INTERLOCK_OK")
+    expect(pinNet("R_INTERLOCK_SENSE", 2)).toBe("INTERLOCK_SENSE")
+    expect(pinNet("R_INTERLOCK_BIAS", 1)).toBe("VBUS_QUALIFIED")
+    expect(pinNet("R_INTERLOCK_BIAS", 2)).toBe("INTERLOCK_BASE")
+    expect(pinNet("Q_INTERLOCK_KILL", 1)).toBe("INTERLOCK_BASE")
+    expect(resistance("R_KILL_RESET")).toBe(4_700)
   })
 
   test("reset and PD fault independently disable output while live logic has a 5 V driver bias", () => {
@@ -390,7 +406,7 @@ describe("general USB-C PD Peltier driver", () => {
     expect(uvlo).toBeLessThan(18.5)
     expect(pinNet("R_KILL_RESET", 1)).toBe("LOGIC_5V")
     expect(pinNet("R_KILL_RESET", 2)).toBe("DRIVER_KILL_BASE")
-    expect(resistance("R_KILL_RESET")).toBe(47_000)
+    expect(resistance("R_KILL_RESET")).toBe(4_700)
     expect(pinNet("U_MCU", 4)).toBe("MCU_DRIVER_PERMISSION") // GP2 defaults to an input; external pull-down holds OFF.
     expect(pinNet("R_KILL_DRIVE", 1)).toBe("MCU_DRIVER_PERMISSION")
     expect(pinNet("R_KILL_DRIVE", 2)).toBe("DRIVER_RELEASE_GATE")

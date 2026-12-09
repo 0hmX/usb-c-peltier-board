@@ -23,15 +23,15 @@ export function PermissionAndSensing() {
     </group>
     <MMBT3904_RANGE_100_300_ name="Q_MCU_KILL" schX={-2.1} schY={4.2} schRotation={0} pcbX={12} pcbY={-8} schSheetName="MONITOR"
       connections={{ pin1: "net.DRIVER_KILL_BASE", pin2: "net.GND", pin3: "net.DRIVER_ENABLE" }} />
-    <A_2N7002 name="Q_MCU_RELEASE" schX={-6.3} schY={3.5} schRotation={0} pcbX={21} pcbY={-8} schSheetName="MONITOR" />
+    <A_2N7002 name="Q_MCU_RELEASE" schX={-6.3} schY={3.5} schRotation={0} pcbX={13.3} pcbY={-10.7} layer="bottom" schSheetName="MONITOR" />
     <trace from=".Q_MCU_RELEASE > .pin1" to="net.DRIVER_RELEASE_GATE" />
     <trace from=".Q_MCU_RELEASE > .pin2" to="net.GND" />
     <trace from=".Q_MCU_RELEASE > .pin3" to="net.DRIVER_KILL_BASE" />
     <Resistor0603 name="R_KILL_DRIVE" schX={-8.4} schY={3.5} schRotation={0} resistance="1k" pcbX={8.5} pcbY={-15.5} schSheetName="MONITOR"
       manufacturerPartNumber="0603WAF1001T5E" supplierPartNumbers={{ jlcpcb: ["C21190"] }}
       connections={{ pin1: "net.MCU_DRIVER_PERMISSION", pin2: "net.DRIVER_RELEASE_GATE" }} />
-    <Resistor0603 name="R_KILL_RESET" schX={-4.2} schY={5.6} schRotation={270} resistance="47k" pcbX={12} pcbY={-11} schSheetName="MONITOR"
-      manufacturerPartNumber="0603WAF4702T5E" supplierPartNumbers={{ jlcpcb: ["C25819"] }}
+    <Resistor0603 name="R_KILL_RESET" schX={-4.2} schY={5.6} schRotation={270} resistance="4.7k" pcbX={12} pcbY={-11} schSheetName="MONITOR"
+      manufacturerPartNumber="0603WAF4701T5E" supplierPartNumbers={{ jlcpcb: ["C23162"] }}
       connections={{ pin1: "net.LOGIC_5V", pin2: "net.DRIVER_KILL_BASE" }} />
     <Resistor0603 name="R_RELEASE_OFF" schX={-7.35} schY={2.24} schRotation={270} resistance="100k" pcbX={20} pcbY={-18} schSheetName="MONITOR"
       manufacturerPartNumber="0603WAF1003T5E" supplierPartNumbers={{ jlcpcb: ["C25803"] }}

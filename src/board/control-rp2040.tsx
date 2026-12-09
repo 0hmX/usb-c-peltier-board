@@ -35,7 +35,7 @@ export function Rp2040Control() {
         pin2: "net.I2C_SDA", pin3: "net.I2C_SCL", pin4: "net.MCU_DRIVER_PERMISSION",
         pin5: "net.DRIVER_FAULT", pin6: "net.PD_FAULT_SENSE", pin8: "net.LED_RUN_DRIVE", pin9: "net.LED_FAULT_DRIVE",
         pin11: "net.HOT_DATA_MCU", pin12: "net.COLD_DATA_MCU",
-        pin13: "net.FAN_TACH", pin14: "net.STOP_N",
+        pin13: "net.FAN_TACH", pin14: "net.INTERLOCK_OK",
         pin20: "net.XIN", pin21: "net.XOUT", pin24: "net.SWCLK", pin25: "net.SWDIO", pin26: "net.MCU_RUN",
         pin38: "net.OUTPUT_CURRENT_ADC", pin39: "net.OUTPUT_VOLTAGE_ADC", pin40: "net.INPUT_VOLTAGE_ADC", pin41: "net.PROGRAM_VBUS_SENSE",
         pin46: "net.RP_USB_DM", pin47: "net.RP_USB_DP", pin51: "net.QSPI_SD3", pin52: "net.QSPI_SCLK",
@@ -45,7 +45,7 @@ export function Rp2040Control() {
       pinLabels={{ pin2: ["GP0_SDA", "GPIO0"], pin3: ["GP1_SCL", "GPIO1"], pin4: ["GP2_ALLOW", "GPIO2"],
         pin5: ["GP3_FAULT", "GPIO3"], pin6: ["GP4_PD", "GPIO4"], pin8: ["GP6_RUN_LED", "GPIO6"],
         pin9: ["GP7_FAULT_LED", "GPIO7"], pin11: ["GP8_HOT", "GPIO8"], pin12: ["GP9_COLD", "GPIO9"],
-        pin13: ["GP10_TACH", "GPIO10"], pin14: ["GP11_STOP", "GPIO11"] }}
+        pin13: ["GP10_TACH", "GPIO10"], pin14: ["GP11_INTERLOCK", "GPIO11"] }}
       schPinArrangement={{ leftSide: [5, 6, 11, 12, 13, 14], rightSide: [2, 3, 4, 8, 9] }}
       schPinStyle={{ pin5: { marginBottom: 0.2 }, pin6: { marginBottom: 0.3 }, pin11: { marginBottom: 0.2 },
         pin2: { marginBottom: 0.2 }, pin3: { marginBottom: 0.2 }, pin4: { marginBottom: 0.3 }, pin8: { marginBottom: 0.2 } }} />
