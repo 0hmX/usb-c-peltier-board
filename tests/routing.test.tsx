@@ -25,7 +25,7 @@ beforeAll(async () => {
 describe("complete PCB routing", () => {
   test("routing preserves the named pins, NC pins and electrical net partition with hardware interlock and fan tach", () => {
     // Canonical {net names, component.pin groups} excludes placement and copper.
-    const originalNetlist = "fedd1e804e9d8f849e0dda5281ad68ebaaf6e6688f2317a206508e32517277f1"
+    const originalNetlist = "8903b7819c6592eaf5c1139cdd2513da92dcc7424294b52d4244c2a402306e1f"
     expect(createHash("sha256").update(sourceConnectivity(circuit.getCircuitJson()).signature).digest("hex"))
       .toBe(originalNetlist)
     expect(physical.requiredPortCount).toBe(473)

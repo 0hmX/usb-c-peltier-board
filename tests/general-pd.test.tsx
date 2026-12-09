@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, test } from "bun:test"
 import { Circuit } from "tscircuit"
 import { computeGapBetweenCopper } from "@tscircuit/circuit-json-util"
 import { boardFixture, FIXTURE_RENDER_TIMEOUT, placedComponents } from "./fixtures"
+import routingData from "../src/board/routing-data.json"
 
 let circuit: InstanceType<typeof Circuit>
 const roots = new Map<string, string>()
@@ -328,7 +329,7 @@ describe("general USB-C PD Peltier driver", () => {
 
   test("each keyed probe has its own current-limited supply and two-channel ESD clamp", () => {
     for (const [side, mcuPin, jlc, count, pitch] of [
-      ["HOT", 11, "C131339", 3, 2], ["COLD", 12, "C566013", 4, 2.5],
+      ["HOT", 11, "C131339", 3, 2], ["COLD", 12, "C157997", 4, 1.5],
     ] as const) {
       const connector = `J_${side}_SENSOR`
       const data = `${side}_SENSOR_DATA`, mcuData = `${side}_DATA_MCU`, supply = `${side}_PROBE_3V3`
@@ -353,8 +354,8 @@ describe("general USB-C PD Peltier driver", () => {
       expect(pinNet(`C_${side}_SENSOR`, 2)).toBe("GND")
       const clamp = `U_${side}_ESD`
       expect(component(clamp).supplier_part_numbers?.jlcpcb).toEqual(["C84276"])
-      expect(pinNet(clamp, 1)).toBe(data)
-      expect(pinNet(clamp, 2)).toBe(supply)
+      expect(pinNet(clamp, 1)).toBe(supply)
+      expect(pinNet(clamp, 2)).toBe(data)
       expect(pinNet(clamp, 3)).toBe("GND")
       const contacts = Array.from({ length: count }, (_, i) => physicalPin(connector, i + 1))
       const holes = circuit.db.pcb_plated_hole.list().filter(hole =>
@@ -366,9 +367,20 @@ describe("general USB-C PD Peltier driver", () => {
         expect(hole.y).toBeCloseTo(contact.y, 6)
         if (i) expect(Math.hypot(contact.x - contacts[i - 1]!.x, contact.y - contacts[i - 1]!.y)).toBeCloseTo(pitch, 3)
       }
-      for (const [connectorPin, clampPin] of [[1, 2], [2, 1]] as const) {
+      for (const [connectorPin, clampPin] of [[1, 1], [2, 2]] as const) {
         const port = physicalPin(connector, connectorPin), guard = physicalPin(clamp, clampPin)
-        expect(Math.hypot(port.x - guard.x, port.y - guard.y)).toBeLessThan(9)
+        const net = connectorPin === 1 ? supply : data
+        const entry = routingData.routes.find(({ route, net: routeNet }) => {
+          const first = route[0], last = route[route.length - 1]
+          return routeNet === net && first && last &&
+            Math.hypot(first.x - port.x, first.y - port.y) < 0.001 &&
+            Math.hypot(last.x - guard.x, last.y - guard.y) < 0.001
+        })?.route ?? []
+        expect(entry.length).toBeGreaterThan(1)
+        expect(entry.every(point => point.route_type === "wire" && point.layer === "top")).toBe(true)
+        const length = entry.slice(1).reduce((sum, point, i) =>
+          sum + Math.hypot(point.x - entry[i]!.x, point.y - entry[i]!.y), 0)
+        expect(length).toBeLessThanOrEqual(3)
       }
     }
     // Read-ROM is valid for one device per port: no direct HOT/COLD bus bridge.
