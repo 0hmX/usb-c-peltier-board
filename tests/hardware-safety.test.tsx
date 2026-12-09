@@ -1,6 +1,11 @@
 import { beforeAll, expect, test } from "bun:test"
+import { lineAlphabet } from "@tscircuit/alphabet"
+import { mkdtemp, rm } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import routingData from "../src/board/routing-data.json"
 import { boardFixture, FIXTURE_RENDER_TIMEOUT } from "./fixtures"
-import { analyzePhysicalCopper } from "./helpers/physical-copper"
+import { analyzePhysicalCopper, sourceConnectivity } from "./helpers/physical-copper"
 
 let circuit: Awaited<ReturnType<typeof boardFixture>>
 beforeAll(async () => {
@@ -22,6 +27,11 @@ function edgeGap(x: number, y: number) {
     board.height! / 2 - Math.abs(y - board.center.y))
 }
 
+function pinNets(pin: string) {
+  return sourceConnectivity(circuit.getCircuitJson()).groups
+    .find(group => group.ports.includes(pin))?.nets ?? []
+}
+
 test("the L_OUT courtyard is at least 1 mm inside the board outline", () => {
   const courtyard = circuit.db.pcb_courtyard_rect.list().find(rect =>
     rect.pcb_component_id === pcbPart("L_OUT")?.pcb_component_id)!
@@ -30,18 +40,18 @@ test("the L_OUT courtyard is at least 1 mm inside the board outline", () => {
   expect(circuit.getCircuitJson().filter(element => element.type === "pcb_component_outside_board_error")).toEqual([])
 })
 
-test("four M3 standoff holes have 6 mm all-layer clearance areas", () => {
+test("five M3 standoffs have 7.5 mm all-layer keepouts and 3 mm edge webs", () => {
   const holes = circuit.db.pcb_hole.list().filter(hole =>
     hole.hole_shape === "circle" && hole.hole_diameter === 3.2)
-  expect(holes).toHaveLength(4)
+  expect(holes).toHaveLength(5)
   const board = circuit.db.pcb_board.list()[0]!
   expect(new Set(holes.map(hole =>
     [hole.x > board.center.x, hole.y > board.center.y].join(","))).size).toBe(4)
   for (const hole of holes) {
-    expect(edgeGap(hole.x, hole.y)).toBeGreaterThanOrEqual(3)
+    expect(edgeGap(hole.x, hole.y) - 1.6).toBeGreaterThanOrEqual(3 - 1e-6)
     const keepout = circuit.db.pcb_keepout.list().find(region =>
       region.shape === "circle" && region.center.x === hole.x && region.center.y === hole.y)
-    expect(keepout).toMatchObject({ shape: "circle", radius: 3 })
+    expect(keepout).toMatchObject({ shape: "circle", radius: 3.75 })
     if (keepout) {
       expect([...(keepout.layers ?? [])].sort()).toEqual(["bottom", "inner1", "inner2", "top"])
       expect(keepout.allow_placements).not.toBe(true)
@@ -52,13 +62,107 @@ test("four M3 standoff holes have 6 mm all-layer clearance areas", () => {
 
 test("top silkscreen identifies power, probe wiring and safety controls", () => {
   const labels = circuit.db.pcb_silkscreen_text.list().filter(label => label.layer === "top")
-    .map(label => label.text.replace("−", "-"))
+    .map(label => label.text)
   for (const text of ["TEC+", "TEC-", "HOT", "COLD", "PD 20V", "PROG", "FAN",
     "HOT SURFACES", "DISCONNECT PD BEFORE WIRING"]) {
     expect(labels).toContain(text)
   }
   for (const pin of ["3V3", "DATA", "GND"]) {
     expect(labels.filter(label => label === pin)).toHaveLength(2)
+  }
+})
+
+test("the Gerber prints the complete TEC minus and legible operator legends", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "peltier-gerbers-"))
+  try {
+    const input = join(dir, "fixture.circuit.json")
+    const output = join(dir, "fab.zip")
+    await Bun.write(input, JSON.stringify(circuit.getCircuitJson()))
+    const exported = Bun.spawnSync(["./node_modules/.bin/tsci", "export", input, "-f", "gerbers", "-o", output])
+    if (exported.exitCode !== 0) throw new Error(exported.stderr.toString())
+    const extracted = Bun.spawnSync(["unzip", "-p", output, "F_SilkScreen.gbr"])
+    if (extracted.exitCode !== 0) throw new Error(extracted.stderr.toString())
+    const gerber = extracted.stdout.toString()
+    expect(gerber).toContain("%FSLAX46Y46*%")
+    expect(gerber).toContain("%MOMM*%")
+    const widths = new Map([...gerber.matchAll(/%ADD(\d+)C,([\d.]+)\*%/g)]
+      .map(([, aperture, diameter]) => [aperture, Number(diameter)]))
+    const labels = circuit.db.pcb_silkscreen_text.list().filter(label => label.layer === "top")
+    // The exporter writes the vector text last, selecting an aperture for each label.
+    const blocks = gerber.split(/^D(\d+)\*$/m).slice(-2 * labels.length)
+    const defects: string[] = []
+    for (const [index, label] of labels.entries()) {
+      const aperture = widths.get(blocks[2 * index])
+      const strokes = [...blocks[2 * index + 1]!.matchAll(/X(-?\d+)Y(-?\d+)D0([12])\*/g)]
+      const expected = [...label.text.replace("−", "-")].reduce((count, character) =>
+        count + (lineAlphabet[character as keyof typeof lineAlphabet]?.length ?? 0), 0)
+      if (strokes.filter(stroke => stroke[3] === "1").length !== expected) {
+        defects.push(`${label.text}: missing glyph strokes`)
+      }
+      if (aperture === undefined || aperture < 0.153) defects.push(`${label.text}: stroke <0.153 mm`)
+      const radians = (label.ccw_rotation ?? 0) * Math.PI / 180
+      const heightAxis = strokes.map(([, x, y]) =>
+        (-Number(x) * Math.sin(radians) + Number(y) * Math.cos(radians)) / 1e6)
+      if (!heightAxis.length || Math.max(...heightAxis) - Math.min(...heightAxis) < 1) {
+        defects.push(`${label.text}: cap height <1.0 mm`)
+      }
+    }
+    expect(defects).toEqual([])
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+}, FIXTURE_RENDER_TIMEOUT)
+
+test("the normally closed STOP and thermal contacts form a series hardware interlock", () => {
+  expect(pinNets("J_STOP.1")).toContain("INTERLOCK_LOOP")
+  expect(pinNets("J_STOP.2")).toEqual(pinNets("J_THERMO.1"))
+  expect(pinNets("J_STOP.2")).toContain("INTERLOCK_RETURN")
+  expect(pinNets("J_THERMO.2")).toContain("GND")
+  expect(pinNets("U_MCU.14")).toContain("INTERLOCK_OK")
+  expect(pinNets("R_INTERLOCK_PULLUP.1")).toContain("CTRL_3V3")
+  expect(pinNets("R_INTERLOCK_PULLUP.2")).toEqual(pinNets("U_MCU.14"))
+  expect(pinNets("Q_INTERLOCK_KILL.3")).toContain("DRIVER_ENABLE")
+  expect(pinNets("Q_INTERLOCK_KILL.2")).toContain("GND")
+  expect(part("SW_STOP")).toBeUndefined()
+})
+
+test("the PD input has a series fuse and downstream TVS, and the fan feed has a PTC", () => {
+  expect(pinNets("F_USB.1")).toContain("VBUS_RAW")
+  expect(pinNets("F_USB.2")).toContain("VBUS_FUSED")
+  expect(pinNets("Q_INPUT.5")).toEqual(pinNets("F_USB.2"))
+  expect(pinNets("U_AUX.4")).toEqual(pinNets("F_USB.2"))
+  expect(pinNets("U_PD.18")).toEqual(pinNets("F_USB.2"))
+  expect(pinNets("D_VBUS_TVS.1")).toEqual(pinNets("F_USB.2"))
+  expect(pinNets("D_VBUS_TVS.2")).toContain("GND")
+  expect(pinNets("F_FAN.1")).toContain("FAN_12V")
+  expect(pinNets("F_FAN.2")).toEqual(pinNets("J_FAN.2"))
+  expect(pinNets("J_FAN.2")).not.toContain("FAN_12V")
+})
+
+test("COLD is inboard and its keyed header has 2 mm pitch", () => {
+  const cold = pcbPart("J_COLD_SENSOR")!
+  const board = circuit.db.pcb_board.list()[0]!
+  const right = board.center.x + board.width! / 2
+  const courtyard = circuit.db.pcb_courtyard_rect.list().find(rect => rect.pcb_component_id === cold.pcb_component_id)!
+  const pads = circuit.db.pcb_plated_hole.list().filter(pad => pad.pcb_component_id === cold.pcb_component_id)
+    .sort((a, b) => a.y - b.y)
+  expect(pads).toHaveLength(4)
+  expect(pads[1]!.y - pads[0]!.y).toBeCloseTo(2)
+  expect(right - courtyard.center.x - courtyard.width / 2).toBeGreaterThanOrEqual(1)
+})
+
+test("HOT and COLD data copper has at least 1 mm of right-edge clearance", () => {
+  const board = circuit.db.pcb_board.list()[0]!
+  const right = board.center.x + board.width! / 2
+  for (const net of ["HOT_DATA_MCU", "COLD_DATA_MCU"]) {
+    const routes = routingData.routes.filter(route => route.net === net)
+    expect(routes.length).toBeGreaterThan(0)
+    const traceEdges = routes.flatMap(({ route }) => route
+      .filter(point => point.route_type === "wire")
+      .map(point => point.x + point.width! / 2))
+    const viaEdges = routingData.vias.filter(via => via.net === net)
+      .map(via => via.x + via.outerDiameter / 2)
+    expect(right - Math.max(...traceEdges, ...viaEdges)).toBeGreaterThanOrEqual(1)
   }
 })
 
