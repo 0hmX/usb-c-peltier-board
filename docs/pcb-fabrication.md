@@ -73,7 +73,7 @@ The recorded pre-cleanup longest MCU 3.3 V path is 56.86 mm equivalent trace len
 
 ## USB differential pair
 
-The long bottom-layer pair targets **90 Ω differential**, with **0.240 mm trace width and 0.200 mm edge-to-edge gap**, referenced to L3 through 0.203 mm of Er 4.4 prepreg. Keep other same-layer copper at least 0.60 mm away along the uniform section; short fine-pitch escapes and component transitions are discontinuities that need separate review.
+The long bottom-layer pair targets **90 Ω differential**, with **0.240 mm trace width and 0.200 mm edge-to-edge gap**, referenced to L3 through 0.203 mm of Er 4.4 prepreg. Keep other same-layer copper at least 0.60 mm away along the uniform section. The bottom-layer data-to-LOGIC_5V gap is at least 0.625 mm. The top-side escape narrows to 0.345 mm and the PROGRAM ESD land gap is 0.418 mm. Those local transitions need separate review.
 
 The sum of 2D trace centerline lengths is approximately **57.660 mm per data line**, with four signal vias per line; the alternate connector orientation adds approximately **0.0053 mm** of geometric mismatch. These lengths exclude via barrels and package paths and make no propagation-delay claim. Connector, ESD, resistor, via and tuning transitions are outside the uniform 90 Ω model.
 
