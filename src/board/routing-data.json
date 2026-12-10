@@ -2177,10 +2177,21 @@
         { "route_type": "wire", "x": -25.275, "y": 4.5, "width": 0.2, "layer": "top" },
         { "route_type": "wire", "x": -25.275, "y": 6.3, "width": 0.2, "layer": "top" },
         { "route_type": "via", "x": -25.275, "y": 6.3, "from_layer": "top", "to_layer": "inner2" },
-        { "route_type": "wire", "x": -25.275, "y": 6.3, "width": 0.2, "layer": "inner2" },
-        { "route_type": "wire", "x": -25.275, "y": -10.8, "width": 0.2, "layer": "inner2" },
-        { "route_type": "wire", "x": -20.15, "y": -10.8, "width": 0.2, "layer": "inner2" },
-        { "route_type": "wire", "x": -20.15, "y": -12.6, "width": 0.2, "layer": "inner2" },
+        { "route_type": "wire", "width": 0.6, "layer": "inner2", "x": -25.275, "y": 6.3 },
+        { "route_type": "wire", "width": 0.6, "layer": "inner2", "x": -25.25, "y": 6.3 },
+        { "route_type": "wire", "width": 0.6, "layer": "inner2", "x": -23, "y": 4.05 },
+        { "route_type": "wire", "width": 0.6, "layer": "inner2", "x": -23, "y": -5.25 },
+        { "route_type": "wire", "width": 0.6, "layer": "inner2", "x": -22.8, "y": -5.45 },
+        { "route_type": "wire", "width": 0.6, "layer": "inner2", "x": -22.75, "y": -5.45 },
+        { "route_type": "wire", "width": 0.6, "layer": "inner2", "x": -22.55, "y": -5.65 },
+        { "route_type": "wire", "width": 0.6, "layer": "inner2", "x": -22.5, "y": -5.65 },
+        { "route_type": "wire", "width": 0.6, "layer": "inner2", "x": -22.3, "y": -5.85 },
+        { "route_type": "wire", "width": 0.6, "layer": "inner2", "x": -22.25, "y": -5.85 },
+        { "route_type": "wire", "width": 0.6, "layer": "inner2", "x": -22.05, "y": -6.05 },
+        { "route_type": "wire", "width": 0.6, "layer": "inner2", "x": -22, "y": -6.05 },
+        { "route_type": "wire", "width": 0.6, "layer": "inner2", "x": -21.9, "y": -6.15 },
+        { "route_type": "wire", "width": 0.6, "layer": "inner2", "x": -21.9, "y": -10.85 },
+        { "route_type": "wire", "width": 0.6, "layer": "inner2", "x": -20.15, "y": -12.6 },
         { "route_type": "via", "x": -20.15, "y": -12.6, "from_layer": "inner2", "to_layer": "top" },
         { "route_type": "wire", "x": -20.15, "y": -12.6, "width": 0.2, "layer": "top" },
         { "route_type": "wire", "x": -21, "y": -11.9, "width": 0.2, "layer": "top" }
@@ -3812,18 +3823,6 @@
       "sourceTraceKey": "[[\"U_MCU.pin13\"],[\"FAN_TACH\"],null,null]"
     },
     {
-      "net": "CTRL_3V3",
-      "route": [
-        { "route_type": "wire", "layer": "inner2", "width": 0.2, "x": 0.9553408789924974, "y": -10.50229036755738 },
-        { "route_type": "wire", "layer": "inner2", "width": 0.2, "x": 3.7200000000000015, "y": -13.266949488564885 },
-        { "route_type": "wire", "layer": "inner2", "width": 0.2, "x": 3.7200000000000015, "y": -15.13 },
-        { "route_type": "wire", "layer": "inner2", "width": 0.2, "x": 5.433050511435117, "y": -15.13 },
-        { "route_type": "wire", "layer": "inner2", "width": 0.2, "x": 5.455340878992497, "y": -15.15229036755738 }
-      ],
-      "sourceTraceId": "source_trace_653",
-      "sourceTraceKey": "[[\"C_EN_SENSE.pin1\"],[\"CTRL_3V3\"],null,null]"
-    },
-    {
       "net": "GND",
       "route": [
         { "x": 20.400024, "y": -30.25, "route_type": "wire", "width": 0.2, "layer": "top" },
@@ -3986,22 +3985,6 @@
       ],
       "sourceTraceId": "source_trace_433",
       "sourceTraceKey": "[[\"Q_MCU_RELEASE.pin2\"],[\"GND\"],null,null]"
-    },
-    {
-      "net": "VBUS_QUALIFIED",
-      "route": [
-        { "x": -15.6204693877551, "y": -17, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -15.6204693877551, "y": -30.321761900947337, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -14.513376690902474, "y": -31.50838521004486, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -14.59, "y": -33.21630447583883, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -13.786697004121933, "y": -33.95865039360036, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -10.158425003425837, "y": -33.882801568306945, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -9.845266726451595, "y": -33.5696432913327, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -9.843643291332702, "y": -33.5696432913327, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -9.621463345244566, "y": -33.596396505970496, "route_type": "wire", "width": 0.2, "layer": "inner2" }
-      ],
-      "sourceTraceId": "source_trace_541",
-      "sourceTraceKey": "[[\"U_FAN.pin4\",\"U_FAN.pin5\"],[],null,null]"
     },
     {
       "net": "VBUS_QUALIFIED",
@@ -4223,44 +4206,6 @@
       ],
       "sourceTraceId": "source_trace_481",
       "sourceTraceKey": "[[\"TP_BOOTSEL.pin1\"],[\"BOOTSEL_PAD\"],null,null]"
-    },
-    {
-      "net": "BOOTSEL_PAD",
-      "route": [
-        { "x": 2.985, "y": -30.417, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": 1.8736232989552737, "y": -31.832924372406573, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -0.1207976373379599, "y": -30.267478502649595, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": 0.9905790637067663, "y": -28.851554130243024, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": 0.8880149611426637, "y": -28.851554130243024, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": 0.7854508585785612, "y": -28.851554130243024, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": 0.6828867560144588, "y": -28.851554130243024, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": 0.5803226534503562, "y": -28.851554130243024, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": 0.5803226534503562, "y": -28.95411823280713, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": 0.5803226534503562, "y": -29.056682335371228, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": 0.32391239704009983, "y": -29.210528489217385, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -0.08634401321631031, "y": -29.210528489217385, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -0.4966004234727207, "y": -29.210528489217385, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -0.9068568337291311, "y": -29.210528489217385, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -1.317113243985541, "y": -29.210528489217385, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -1.7273696542419514, "y": -29.210528489217385, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -1.983779910652208, "y": -29.056682335371228, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -2.0863440132163102, "y": -29.056682335371228, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -2.1889081157804133, "y": -29.056682335371228, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -2.2914722183445155, "y": -29.056682335371228, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -2.3940363209086186, "y": -29.056682335371228, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -2.496600423472721, "y": -29.056682335371228, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -2.496600423472721, "y": -28.95411823280713, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -2.496600423472721, "y": -28.851554130243024, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -2.599164526036823, "y": -28.851554130243024, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -2.599164526036823, "y": -28.74899002767892, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -2.701728628600926, "y": -28.772586607593002, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -6.305235594668903, "y": -28.74066592731318, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -8.263758107624845, "y": -26.74570485531598, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -8.263758107624845, "y": -8.986758107624844, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -6.673, "y": -7.396, "route_type": "wire", "width": 0.2, "layer": "inner2" }
-      ],
-      "sourceTraceId": "source_trace_425",
-      "sourceTraceKey": "[[\"R_BOOTSEL.pin1\"],[\"BOOTSEL_PAD\"],null,null]"
     },
     {
       "net": "FAN_12V_OUT",
@@ -6942,6 +6887,80 @@
       ],
       "sourceTraceId": "source_trace_611",
       "sourceTraceKey": "[[\"R_LOOP_BASE_OFF.pin2\"],[\"GND\"],null,null]"
+    },
+    {
+      "net": "VBUS_QUALIFIED",
+      "route": [
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": -15.7, "y": -17 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": -15.2, "y": -17.5 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": -15.2, "y": -17.8 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": -15.25, "y": -17.85 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": -15.25, "y": -27.95 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": -12.95, "y": -30.25 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": -11.15, "y": -30.25 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": -9.6, "y": -31.8 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": -9.6, "y": -33.6 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": -9.621463345244566, "y": -33.596396505970496 }
+      ],
+      "sourceTraceId": "source_trace_541",
+      "sourceTraceKey": "[[\"U_FAN.pin4\",\"U_FAN.pin5\"],[],null,null]"
+    },
+    {
+      "net": "BOOTSEL_PAD",
+      "route": [
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": 2.985, "y": -30.417 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": 3, "y": -30.4 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": 2.8, "y": -30.2 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": 2.8, "y": -22.4 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": 2.6, "y": -22.2 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": 2.55, "y": -22.2 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": 2.35, "y": -22 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": 2.3, "y": -22 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": 2.1, "y": -21.8 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": 2.05, "y": -21.8 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": 1.85, "y": -21.6 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": 1.8, "y": -21.6 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": 1.6, "y": -21.4 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": 1.55, "y": -21.4 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": -1.65, "y": -18.2 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": -3.05, "y": -18.2 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": -4.7, "y": -16.55 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": -4.7, "y": -16.25 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": -4.65, "y": -16.2 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": -4.65, "y": -15.9 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": -4.6, "y": -15.85 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": -4.6, "y": -15.55 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": -4.55, "y": -15.5 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": -4.55, "y": -15.2 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": -4.5, "y": -15.15 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": -4.5, "y": -14.85 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": -4.45, "y": -14.8 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": -4.45, "y": -12.75 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": -4.65, "y": -12.55 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": -4.7, "y": -12.55 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": -4.9, "y": -12.35 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": -4.95, "y": -12.35 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": -5.45, "y": -11.85 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": -5.45, "y": -8.6 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": -6.65, "y": -7.4 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": -6.6725324790196465, "y": -7.396160702000222 }
+      ],
+      "sourceTraceId": "source_trace_425",
+      "sourceTraceKey": "[[\"R_BOOTSEL.pin1\"],[\"BOOTSEL_PAD\"],null,null]"
+    },
+    {
+      "net": "CTRL_3V3",
+      "route": [
+        { "route_type": "wire", "width": 0.23, "layer": "inner1", "x": 1, "y": -10.45 },
+        { "route_type": "wire", "width": 0.23, "layer": "inner1", "x": 0.98, "y": -10.437 },
+        { "route_type": "wire", "width": 0.23, "layer": "inner1", "x": 3.675, "y": -13.132 },
+        { "route_type": "wire", "width": 0.23, "layer": "inner1", "x": 5.341, "y": -13.132 },
+        { "route_type": "wire", "width": 0.23, "layer": "inner1", "x": 5.488, "y": -13.279 },
+        { "route_type": "wire", "width": 0.23, "layer": "inner1", "x": 5.488, "y": -15.092 },
+        { "route_type": "wire", "width": 0.23, "layer": "inner1", "x": 5.5, "y": -15.1 }
+      ],
+      "sourceTraceId": "source_trace_653",
+      "sourceTraceKey": "[[\"C_EN_SENSE.pin1\"],[\"CTRL_3V3\"],null,null]"
     }
   ],
   "vias": [
