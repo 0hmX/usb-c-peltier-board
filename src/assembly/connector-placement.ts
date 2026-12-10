@@ -1,4 +1,3 @@
-// Shared by the real PCB and its native CAD-only accessories. Millimetres / degrees.
 export const connectorPlacements = {
   J_USB: { pcbX: -33, pcbY: 10, pcbRotation: 270 },
   J_PROGRAM: { pcbX: -33, pcbY: -20, pcbRotation: 270 },
@@ -17,9 +16,7 @@ export function connectorPoint(placement: ConnectorPlacement, local: readonly [n
     placement.pcbY + Math.sin(angle) * local[0] + Math.cos(angle) * local[1], local[2]]
 }
 
-// The USB face offset is the insertion centre inferred from the exact C7095263
-// imported footprint, relative to its authored placement anchor (not its pad bounds).
-// The renderer's outline-based insertion inference can vary with silkscreen.
+// USB insertion center from the C7095263 footprint, relative to its placement anchor.
 export const usbFaceLocal: Point3 = [0, -7.237483112, 2.5]
 // Z coordinates approximate the vertical cable exits above the mating housings.
 export const tecPinLocal = { pin1: [-2.499995, 0, 12], pin2: [2.499995, 0, 12] } as const

@@ -1,4 +1,4 @@
-import { EnableReadback } from "./control-permission-sensing"
+import { EnableReadback } from "./enable-readback"
 import { boardMounts, boardSize } from "./board-outline"
 import { Fragment } from "react"
 import { CYPD3177_24LQXQT } from "../../imports/CYPD3177_24LQXQT"
