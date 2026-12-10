@@ -37,7 +37,7 @@ export function PermissionAndSensing() {
     <Resistor0603 name="R_RELEASE_OFF" schX={-7.35} schY={2.24} schRotation={270} resistance="100k" pcbX={20} pcbY={-18} schSheetName="MONITOR"
       manufacturerPartNumber="0603WAF1003T5E" supplierPartNumbers={{ jlcpcb: ["C25803"] }}
       connections={{ pin1: "net.DRIVER_RELEASE_GATE", pin2: "net.GND" }} />
-    <Resistor0603 name="R_PD_FAULT_SENSE" schX={4.2} schY={3.15} schRotation={0} resistance="10k" pcbX={16} pcbY={-8} schSheetName="MONITOR"
+    <Resistor0603 name="R_PD_FAULT_SENSE" schX={4.2} schY={3.15} schRotation={0} resistance="10k" pcbX={-7.85} pcbY={-13.15} schSheetName="MONITOR"
       manufacturerPartNumber="0603WAF1002T5E" supplierPartNumbers={{ jlcpcb: ["C25804"] }}
       connections={{ pin1: "net.PD_FAULT", pin2: "net.PD_FAULT_SENSE" }} />
     <Resistor0603 name="R_DRIVER_FAULT" schX={7} schY={5.6} schRotation={270} resistance="4.7k" pcbX={16} pcbY={-19} schSheetName="MONITOR"
@@ -79,14 +79,22 @@ export function EnableReadback() {
   return <>
     <schematicsheet name="EN_READBACK" displayName="Converter EN readback" sheetIndex={15} />
     <group schSheetName="EN_READBACK">
-      <schematictext text="GP13 reads the TPS55289 EN node through a 1.242 V threshold buffer." schX={0} schY={5} fontSize={0.3} />
+      <schematictext text="GP13 reads the TPS55289 EN node through a 0.88 V threshold buffer." schX={0} schY={5} fontSize={0.3} />
     </group>
     <Resistor0603 name="R_EN_SENSE" resistance="100k" pcbX={8.5} pcbY={0.2} pcbRotation={90} schX={-5} schY={-1} schSheetName="EN_READBACK"
       manufacturerPartNumber="0603WAF1003T5E" supplierPartNumbers={{ jlcpcb: ["C25803"] }}
       connections={{ pin1: "net.DRIVER_ENABLE", pin2: "net.DRIVER_EN_SAMPLE" }} />
     <TLV3012BIDBVR name="U_EN_SENSE" pcbX={11.9} pcbY={0} pcbRotation={270} schX={0} schY={0} schSheetName="EN_READBACK"
       connections={{ pin1: "net.DRIVER_EN_SENSE", pin2: "net.GND", pin3: "net.DRIVER_EN_SAMPLE",
-        pin4: "net.DRIVER_EN_REF", pin5: "net.DRIVER_EN_REF", pin6: "net.CTRL_3V3" }} />
+        pin4: "net.DRIVER_EN_THRESHOLD", pin5: "net.DRIVER_EN_REF", pin6: "net.CTRL_3V3" }} />
+    <Resistor0603 name="R_EN_REF_TOP" resistance="100k" pcbX={12.05} pcbY={-1.40} pcbRotation={90} layer="bottom"
+      schX={4.3} schY={-2} schSheetName="EN_READBACK"
+      manufacturerPartNumber="0603WAF1003T5E" supplierPartNumbers={{ jlcpcb: ["C25803"] }}
+      connections={{ pin1: "net.DRIVER_EN_REF", pin2: "net.DRIVER_EN_THRESHOLD" }} />
+    <Resistor0603 name="R_EN_REF_BOTTOM" resistance="240k" pcbX={12.25} pcbY={-3.63} layer="bottom"
+      schX={4.3} schY={-4.6} schSheetName="EN_READBACK"
+      manufacturerPartNumber="0603WAF2403T5E" supplierPartNumbers={{ jlcpcb: ["C4197"] }}
+      connections={{ pin1: "net.DRIVER_EN_THRESHOLD", pin2: "net.GND" }} />
     <Capacitor100nF name="C_EN_SENSE" maxVoltageRating="50V" pcbX={13.8} pcbY={2.8} schX={4} schY={0} schRotation={270}
       schSheetName="EN_READBACK" connections={{ pin1: "net.CTRL_3V3", pin2: "net.GND" }} />
     <trace from=".U_MCU > .pin16" to="net.DRIVER_EN_SENSE" />
