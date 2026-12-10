@@ -4,6 +4,7 @@ import { A_0603WAF1001T5E as Resistor0603 } from "../../imports/A_0603WAF1001T5E
 import { B2B_XH_A_LF__SN_ as InterlockHeader } from "../../imports/B2B_XH_A_LF__SN_"
 import { BAT54C_215 } from "../../imports/BAT54C_215"
 import { PESD5V0S2BT_215 } from "../../imports/PESD5V0S2BT_215"
+import { CL10B103KB8NNNC as Capacitor10nF } from "../../imports/CL10B103KB8NNNC"
 import { CC0603KRX7R9BB104 as Capacitor100nF } from "../parts/C14663"
 import { MMBT3904_RANGE_100_300_ } from "../parts/C20526"
 
@@ -26,19 +27,25 @@ export function SafetyInputs() {
       manufacturerPartNumber="0603WAF6800T5E" supplierPartNumbers={{ jlcpcb: ["C23228"] }}
       connections={{ pin1: "net.LOGIC_5V", pin2: "net.INTERLOCK_LOOP" }} />
 
-    <PESD5V0S2BT_215 name="D_THERMO_ESD" pcbX={-5.25} pcbY={-36.15} pcbRotation={270} layer="bottom"
+    <PESD5V0S2BT_215 name="D_THERMO_ESD" pcbX={-7.85} pcbY={-22.78} pcbRotation={180}
       schX={-11.2} schY={-7.4} schSheetName="SAFETY"
       connections={{ pin1: "net.INTERLOCK_THERMO_RETURN", pin3: "net.GND" }} noConnect={["pin2"]} />
-    <Resistor0603 name="R_INTERLOCK_RECEIVE" resistance="1k" pcbX={-5.5} pcbY={-33.5} pcbRotation={180} layer="bottom"
+    <Resistor0603 name="R_INTERLOCK_RECEIVE" resistance="1k" pcbX={-4.9} pcbY={-34} pcbRotation={180} layer="bottom"
       schX={-3} schY={-3.2} schSheetName="SAFETY"
       connections={{ pin1: "net.INTERLOCK_THERMO_RETURN", pin2: "net.INTERLOCK_LIMITED" }} />
     <AO3400A name="Q_THERM_SERIES" pcbX={-1.5} pcbY={-34.5} pcbRotation={180} layer="bottom"
       schX={2} schY={-5.3} schSheetName="SAFETY"
-      connections={{ pin1: "net.BOARD_THERM_OK", pin2: "net.INTERLOCK_RECEIVE", pin3: "net.INTERLOCK_LIMITED" }} />
-    <Resistor0603 name="R_THERM_GATE_OFF" resistance="100k" pcbX={-1.15} pcbY={-31.75} pcbRotation={0} layer="bottom"
+      connections={{ pin1: "net.BOARD_THERM_GATE", pin2: "net.INTERLOCK_RECEIVE", pin3: "net.INTERLOCK_LIMITED" }} />
+    <Resistor0603 name="R_THERM_GATE_OFF" resistance="100k" pcbX={5.8} pcbY={-36.95} pcbRotation={0} layer="bottom"
       schX={2} schY={-8} schSheetName="SAFETY"
       manufacturerPartNumber="0603WAF1003T5E" supplierPartNumbers={{ jlcpcb: ["C25803"] }}
-      connections={{ pin1: "net.BOARD_THERM_OK", pin2: "net.GND" }} />
+      connections={{ pin1: "net.BOARD_THERM_GATE", pin2: "net.GND" }} />
+    <Resistor0603 name="R_THERM_GATE_FILTER" resistance="1k" pcbX={8.55} pcbY={-35} pcbRotation={180} layer="bottom"
+      schX={2} schY={-2.95} schSheetName="SAFETY"
+      connections={{ pin1: "net.BOARD_THERM_OK", pin2: "net.BOARD_THERM_GATE" }} />
+    <Capacitor10nF name="C_THERM_GATE" maxVoltageRating="50V" pcbX={5.6} pcbY={-34.05} pcbRotation={180} layer="bottom"
+      schX={5.6} schY={-8} schRotation={270} schSheetName="SAFETY"
+      connections={{ pin1: "net.BOARD_THERM_GATE", pin2: "net.GND" }} />
     <MMBT3904_RANGE_100_300_ name="Q_LOOP_OK" pcbX={2.25} pcbY={-34.75} pcbRotation={0} layer="bottom"
       schX={7.8} schY={-5.6} schSheetName="SAFETY"
       connections={{ pin1: "net.INTERLOCK_RECEIVE", pin2: "net.GND", pin3: "net.INTERLOCK_CLOSED_N" }} />

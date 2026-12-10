@@ -98,11 +98,11 @@ describe("general USB-C PD Peltier driver", () => {
     const nameOf = (id: string) => parts.find(part => part.source_component_id === id)?.name ?? id
     expect(placed.filter(part => part.layer === "bottom").map(part => nameOf(part.source_component_id)).sort())
       .toEqual([
-        "C_PD_EFUSE_SLEW", "C_PD_SURGE_IN", "C_PROGRAM_RAW", "D_PROGRAM_OVP_EN", "D_THERMO_ESD",
+        "C_PD_EFUSE_SLEW", "C_PD_SURGE_IN", "C_PROGRAM_RAW", "C_THERM_GATE", "D_PROGRAM_OVP_EN",
         "D_VBUS_TVS", "F_FAN", "Q_INTERLOCK_KILL", "Q_LOOP_OK", "Q_MCU_RELEASE",
         "Q_THERM_SERIES", "R_INTERLOCK_BIAS", "R_INTERLOCK_KILL_OFF", "R_INTERLOCK_RECEIVE", "R_PD_ILIM",
         "R_PD_OVP_HIGH", "R_PD_OVP_LOW", "R_PROGRAM_ILIM", "R_PROGRAM_OVLO_BOTTOM", "R_PROGRAM_OVLO_TOP",
-        "R_PROGRAM_OVP_EN", "R_THERM_GATE_OFF", "U_PD_EFUSE", "U_PROGRAM_OVP",
+        "R_PROGRAM_OVP_EN", "R_THERM_GATE_FILTER", "R_THERM_GATE_OFF", "U_PD_EFUSE", "U_PROGRAM_OVP",
       ])
     const outOfBounds = placed.filter(part =>
       Math.abs(part.center.x - board.center.x) + part.width / 2 > width / 2 + 0.01 ||

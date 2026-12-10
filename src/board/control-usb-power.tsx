@@ -42,7 +42,7 @@ function ProgrammingInputProtection() {
       schX={-3.8} schY={5} schRotation={270} schSheetName={programProtectionSheet}
       manufacturerPartNumber="0603WAF1002T5E" supplierPartNumbers={{ jlcpcb: ["C25804"] }}
       connections={{ pin1: "net.PROGRAM_OVLO", pin2: "net.GND" }} />
-    <Resistor0603 name="R_PROGRAM_ILIM" resistance="5.1k" pcbX={-29} pcbY={-15.9} pcbRotation={180} layer="bottom"
+    <Resistor0603 name="R_PROGRAM_ILIM" resistance="5.1k" pcbX={-27.5} pcbY={-16.8} pcbRotation={90} layer="bottom"
       schX={5} schY={-1} schRotation={270} schSheetName={programProtectionSheet}
       manufacturerPartNumber="0603WAF5101T5E" supplierPartNumbers={{ jlcpcb: ["C23186"] }}
       connections={{ pin1: "net.PROGRAM_ILIM", pin2: "net.GND" }} />
