@@ -405,6 +405,7 @@ describe("general USB-C PD Peltier driver", () => {
   test("the open interlock independently biases the enable clamp on and reports high at GPIO11", () => {
     expect(pinNet("U_MCU", 14)).toBe("INTERLOCK_OK")
     expect(resistance("R_INTERLOCK_PULLUP")).toBe(10_000)
+    expect(resistance("R_LOOP_BASE_OFF")).toBe(2_200)
     expect(pinNet("D_INTERLOCK_ESD", 1)).toBe("INTERLOCK_LOOP")
     expect(pinNet("D_INTERLOCK_ESD", 2)).toBe("INTERLOCK_RETURN")
     expect(pinNet("D_INTERLOCK_ESD", 3)).toBe("GND")

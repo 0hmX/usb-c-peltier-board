@@ -96,7 +96,7 @@ The normally closed panel STOP and hot-side thermostat are wired in series from 
 | POWER / RUN / FAULT | Yellow KT-0603Y C2287 / green KT-0603YG C2289 / red KT-0603R C2286 |
 | Both USB cables | [Cable Matters 201440](https://www.cablematters.com/pc-1532-123-usb-c-20-charging-cable-with-240w-power-delivery.aspx), 1 m, 5 A, e-marked, USB 2.0 data |
 
-The [PCB inventory](component-sourcing.csv) lists 190 purchased placements across 84 JLC SKUs. The [dated stock audit](jlc-stock-audit.json) records historical availability. Confirm availability and assembly options when quoting both PCB sides and the through-hole placements.
+The [PCB inventory](component-sourcing.csv) lists 191 purchased placements across 85 JLC SKUs. The [dated stock audit](jlc-stock-audit.json) records historical availability. Confirm availability and assembly options when quoting both PCB sides and the through-hole placements.
 
 Use wire rated for the configured current at the installation temperature. Seller lengths and gauges vary. Qualify extensions with the connector and module harness. Both selected USB cables support data, although PD POWER uses only power/CC. The model distinguishes their roles by color and labels; these are illustrative cable shapes.
 

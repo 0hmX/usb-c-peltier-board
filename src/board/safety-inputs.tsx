@@ -49,6 +49,10 @@ export function SafetyInputs() {
     <MMBT3904_RANGE_100_300_ name="Q_LOOP_OK" pcbX={2.25} pcbY={-34.75} pcbRotation={0} layer="bottom"
       schX={7.8} schY={-5.6} schSheetName="SAFETY"
       connections={{ pin1: "net.INTERLOCK_RECEIVE", pin2: "net.GND", pin3: "net.INTERLOCK_CLOSED_N" }} />
+    <Resistor0603 name="R_LOOP_BASE_OFF" resistance="2.2k" pcbX={0.4} pcbY={-34.62}
+      schX={8.2} schY={-8} schRotation={270} schSheetName="SAFETY"
+      manufacturerPartNumber="0603WAF2201T5E" supplierPartNumbers={{ jlcpcb: ["C4190"] }}
+      connections={{ pin1: "net.INTERLOCK_RECEIVE", pin2: "net.GND" }} />
     <Resistor0603 name="R_INTERLOCK_KILL_OFF" resistance="100k" pcbX={-11.25} pcbY={-36} pcbRotation={90} layer="bottom"
       schX={9} schY={2.4} schRotation={270} schSheetName="SAFETY"
       manufacturerPartNumber="0603WAF1003T5E" supplierPartNumbers={{ jlcpcb: ["C25803"] }}
@@ -92,6 +96,6 @@ export function SafetyInputs() {
     <Resistor0603 name="R_INTERLOCK_PULLUP" resistance="10k" pcbX={-7.6} pcbY={-25.45}
       schX={7.8} schY={-0.5} schRotation={270} schSheetName="SAFETY"
       manufacturerPartNumber="0603WAF1002T5E" supplierPartNumbers={{ jlcpcb: ["C25804"] }}
-      connections={{ pin1: "net.CTRL_3V3", pin2: "net.INTERLOCK_OK" }} />
+      connections={{ pin1: "net.CTRL_3V3", pin2: "net.INTERLOCK_SENSE" }} />
   </>
 }
