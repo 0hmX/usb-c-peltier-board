@@ -8,12 +8,12 @@
 #define PD_MAX_MA 6000u
 #define PD_MAX_MW 72000u
 #define PD_DEFAULT_MV 12000u
-#define PD_DEFAULT_MA 5500u
+#define PD_DEFAULT_MA 4000u
 #ifndef PD_HOT_LIMIT_SIXTEENTHS_C
-#define PD_HOT_LIMIT_SIXTEENTHS_C (60 * 16)
+#define PD_HOT_LIMIT_SIXTEENTHS_C (55 * 16)
 #endif
-#if PD_HOT_LIMIT_SIXTEENTHS_C < 45 * 16 || PD_HOT_LIMIT_SIXTEENTHS_C > 60 * 16
-#error "HOT limit must be between 45 and 60 C"
+#if PD_HOT_LIMIT_SIXTEENTHS_C < 45 * 16 || PD_HOT_LIMIT_SIXTEENTHS_C > 55 * 16
+#error "HOT limit must be between 45 and 55 C"
 #endif
 #define PD_COLD_LIMIT_SIXTEENTHS_C (50 * 16)
 #define PD_TARGET_INPUT_MIN_CC (-5500) /* Legacy command and v2 record range. */
@@ -42,5 +42,6 @@ void pd_defaults(pd_settings *settings);
 bool pd_valid(const pd_settings *settings);
 bool pd_set(pd_settings *settings, uint16_t voltage_mv, uint16_t current_ma);
 uint16_t pd_reference_code(uint16_t voltage_mv);
+uint16_t pd_input_current_limit(uint16_t input_mv, uint16_t output_mv);
 uint8_t pd_current_code(uint16_t current_ma);
 #endif

@@ -75,7 +75,8 @@ void pd_temp_tick(pd_temperature *sensor, const pd_temp_bus *bus, uint32_t now) 
   result = pd_temp_decode(data, &sensor->sixteenths_c);
   if (result != PD_TEMP_OK) { failed(sensor, result, now); return; }
   sensor->valid = true; sensor->ever_valid = true; sensor->converting = false; sensor->failures = 0;
-  sensor->sampled_at = now; sensor->status = PD_TEMP_OK; sensor->deadline = now + 250u;
+  sensor->sampled_at = now; sensor->status = PD_TEMP_OK; /* Leave room for two conversions and a 50 ms retry before the 2 s age limit. */
+  sensor->deadline = now + 20u;
 }
 const char *pd_temp_status_name(pd_temp_status status) {
   static const char *const names[] = {"WARMUP", "CONVERTING", "OK", "MISSING", "BUS", "ROM_CRC",

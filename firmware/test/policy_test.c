@@ -6,7 +6,7 @@
 int main(void) {
   pd_settings s;
   pd_defaults(&s);
-  assert(pd_valid(&s) && s.voltage_mv == 12000 && s.current_ma == 5500);
+  assert(pd_valid(&s) && s.voltage_mv == 12000 && s.current_ma == 4000);
   assert(pd_reference_code(12000) == 1518 && pd_reference_code(15000) == 1918);
   assert(pd_current_code(5500) == 0xEE && pd_current_code(500) == 0x8A);
   assert((TPS_MODE_OFF & 0x80) == 0 && (TPS_MODE_ON & 0x80) != 0);

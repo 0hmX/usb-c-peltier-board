@@ -93,9 +93,9 @@ static void conversion_and_telemetry(void) {
   assert(hot.valid && hot.ever_valid && hot.sixteenths_c == 1360 && hot.status == PD_TEMP_OK);
   pd_temp_json(&hot, 875, "hot", text, sizeof text);
   assert(strstr(text, "\"hot_c\":85.0000") && strstr(text, "\"hot_age_ms\":75"));
-  pd_temp_tick(&hot, &bus, 1050); assert(hot.valid && hot.converting);
+  pd_temp_tick(&hot, &bus, 820); assert(hot.valid && hot.converting);
   probes[0].data[8] ^= 1;
-  pd_temp_tick(&hot, &bus, 1850);
+  pd_temp_tick(&hot, &bus, 1620);
   assert(hot.valid && hot.status == PD_TEMP_CRC && hot.sampled_at == 800);
   pd_temp_json(&hot, 1900, "hot", text, sizeof text);
   assert(strstr(text, "\"hot_c\":85.0000") && strstr(text, "\"hot_age_ms\":1100"));
@@ -139,8 +139,29 @@ static void failures_and_rollover(void) {
   probes[0].complete = false; pd_temp_tick(&sensor, &bus, 800);
   assert(!sensor.valid && sensor.status == PD_TEMP_CONVERSION);
 }
+static void retry_slack(void) {
+  fixture(0);
+  pd_temperature sensor;
+  pd_temp_init(&sensor, 0, 0);
+  bool injected = false, recovered = false;
+  uint32_t peak_age = 0;
+  for (uint32_t now = 0; now < 4000; now += 29) {
+    if (sensor.ever_valid) {
+      uint32_t age = now - sensor.sampled_at;
+      if (age > peak_age) peak_age = age;
+    }
+    pd_temp_tick(&sensor, &bus, now);
+    if (sensor.ever_valid && !injected) {
+      probes[0].data[8] ^= 1;
+      injected = true;
+    }
+    if (sensor.failures == 1) probes[0].data[8] = pd_temp_crc(probes[0].data, 8);
+    if (injected && sensor.valid && sensor.sampled_at > 900) { recovered = true; break; }
+  }
+  assert(recovered && peak_age <= 1750);
+}
 int main(void) {
-  decoding(); conversion_and_telemetry(); failures_and_rollover();
+  decoding(); conversion_and_telemetry(); failures_and_rollover(); retry_slack();
   puts("Temperature tests passed: golden CRC, 72 corruptions, signed/resolution decoding, nonblocking conversion, startup, faults, recovery, telemetry and rollover.");
   return 0;
 }
