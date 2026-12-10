@@ -63,10 +63,6 @@ export function StatusAndDebug() {
       pcbStyle={{ silkscreenTextVisibility: "hidden" }} pcbX={-22} pcbY={-18.699976} schSheetName="DEBUG"
       connections={{ pin1: "net.LOGIC_5V" }} />
 
-    <testpoint name="TP_EN" schX={0.75} schY={-6} schRotation={0} footprintVariant="pad" padDiameter={1.5} doNotPlace
-      pcbStyle={{ silkscreenTextVisibility: "hidden" }} pcbX={8.8} pcbY={-8} schSheetName="DEBUG"
-      connections={{ pin1: "net.DRIVER_ENABLE" }} />
-
     <testpoint name="TP_SCL" schX={-8.25} schY={-9} schRotation={0} footprintVariant="pad" padDiameter={1.5} doNotPlace
       pcbStyle={{ silkscreenTextVisibility: "hidden" }} pcbX={-11} pcbY={-7.8} schSheetName="DEBUG"
       connections={{ pin1: "net.I2C_SCL" }} />
