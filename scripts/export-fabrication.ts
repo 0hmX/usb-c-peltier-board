@@ -1,6 +1,11 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { createHash } from "node:crypto"
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
+import { createElement } from "react"
+import { Circuit } from "tscircuit"
+import { getPlatformConfig } from "@tscircuit/eval"
+import Assembly from "../index.circuit"
 
 // Compare round drill hits by physical diameter and coordinates. Preserve the
 // two-line G85 slot operations and all tool definitions.
@@ -37,9 +42,49 @@ if (Bun.argv.length > 3 || Bun.argv[2]?.endsWith(".json")) {
   throw new Error("Usage: bun run fabrication:export [output.zip]. Production always renders index.circuit.tsx with supplier orientation data.")
 }
 const archive = resolve(Bun.argv[2] ?? "fabrication.zip")
-const exported = Bun.spawnSync(["./node_modules/.bin/tsci", "export", "index.circuit.tsx", "-f", "gerbers", "-o", archive],
-  { stdout: "inherit", stderr: "inherit" })
-if (exported.exitCode !== 0) throw new Error("Gerber export failed")
+// Reuse the CLI's project cache for supplier footprints and orientation lookups.
+const cacheDir = resolve(".tscircuit/cache")
+mkdirSync(cacheDir, { recursive: true })
+function cacheFile(key: string) {
+  const prefix = key.replace(/[^a-zA-Z0-9]/g, "_").slice(-10)
+  return join(cacheDir, `${prefix}-${createHash("md5").update(key).digest("hex")}.json`)
+}
+const circuit = new Circuit({
+  platform: getPlatformConfig({
+    enablePartOrientationAnalysis: true,
+    schematicDisabled: true,
+    localCacheEngine: {
+      getItem(key) {
+        try { return readFileSync(cacheFile(key), "utf8") } catch { return null }
+      },
+      setItem(key, value) {
+        writeFileSync(cacheFile(key), value)
+      },
+    },
+  }),
+})
+circuit.add(createElement(Assembly))
+await circuit.renderUntilSettled()
+const programEfuse = circuit.db.source_component.list().find(part => part.name === "U_PROGRAM_OVP")
+const placement = circuit.db.pcb_component.list().find(part => part.source_component_id === programEfuse?.source_component_id)
+if (!placement || programEfuse?.supplier_part_numbers?.jlcpcb?.[0] !== "C3662807") {
+  throw new Error("Review PROGRAM eFuse placement against its supplier footprint")
+}
+// C3662807 uses the same upper-left pin-1 polygon as the authored land pattern.
+// The supplier analysis does not infer pin 1 from that polygon.
+circuit.db.pcb_component.update(placement.pcb_component_id, {
+  supplier_pin1_location_map: { jlcpcb: "leftside_top", ...placement.supplier_pin1_location_map },
+})
+const staging = mkdtempSync(join(tmpdir(), "peltier-fabrication-"))
+try {
+  const source = join(staging, "assembly.circuit.json")
+  writeFileSync(source, JSON.stringify(circuit.getCircuitJson()))
+  const exported = Bun.spawnSync(["./node_modules/.bin/tsci", "export", source, "-f", "gerbers", "-o", archive],
+    { stdout: "inherit", stderr: "inherit" })
+  if (exported.exitCode !== 0) throw new Error("Gerber export failed")
+} finally {
+  rmSync(staging, { recursive: true, force: true })
+}
 const entries = run(["unzip", "-Z1", archive]).trim().split("\n")
 const through = "drill-L1-L4.drl"
 const original = run(["unzip", "-p", archive, through])
