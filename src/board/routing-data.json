@@ -5586,10 +5586,7 @@
         { "x": -4.851948717948719, "y": -30.20690161085192, "route_type": "wire", "width": 0.2, "layer": "inner2" },
         { "x": -4.851948717948719, "y": -30.309465713416017, "route_type": "wire", "width": 0.2, "layer": "inner2" },
         { "x": -4.851948717948719, "y": -30.412029815980123, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -4.851948717948719, "y": -30.51459391854423, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -4.749384615384616, "y": -30.51459391854423, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -4.646820512820514, "y": -30.51459391854423, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -4.646820512820514, "y": -30.617158021108327, "route_type": "wire", "width": 0.2, "layer": "inner2" }
+        { "x": -4.94, "y": -30.617158021108327, "route_type": "wire", "width": 0.2, "layer": "inner2" }
       ],
       "sourceTraceId": "source_trace_544",
       "sourceTraceKey": "[[\"D_INTERLOCK_ESD.pin2\"],[\"INTERLOCK_RETURN\"],null,null]"
@@ -5597,7 +5594,7 @@
     {
       "net": "INTERLOCK_RETURN",
       "route": [
-        { "x": -4.646820512820514, "y": -30.617158021108327, "route_type": "wire", "width": 0.2, "layer": "top" },
+        { "x": -4.94, "y": -30.617158021108327, "route_type": "wire", "width": 0.2, "layer": "top" },
         { "x": -4.646820512820514, "y": -30.719722123672433, "route_type": "wire", "width": 0.2, "layer": "top" },
         { "x": -4.544256410256412, "y": -30.719722123672433, "route_type": "wire", "width": 0.2, "layer": "top" },
         { "x": -4.441692307692309, "y": -30.719722123672433, "route_type": "wire", "width": 0.2, "layer": "top" },
@@ -6018,7 +6015,7 @@
     { "net": "INTERLOCK_RETURN", "x": -13.861, "y": -30.792, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
     { "net": "INTERLOCK_RETURN", "x": -12.463, "y": -30.316, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
     { "net": "INTERLOCK_RETURN", "x": -7.416051282051284, "y": -30.20690161085192, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
-    { "net": "INTERLOCK_RETURN", "x": -4.646820512820514, "y": -30.617158021108327, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true }
+    { "net": "INTERLOCK_RETURN", "x": -4.94, "y": -30.617158021108327, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true }
   ],
   "pours": [
     {
