@@ -50,9 +50,9 @@ export function AdjustablePowerStage() {
       <netlabel net="GND" connectsTo=".C_COMP_ZERO > .pin2" schX={4.8} schY={-7.5} anchorSide="top" />
       <netlabel net="GND" connectsTo=".C_COMP_POLE > .pin2" schX={8} schY={-5.7} anchorSide="top" />
       <netlabel net="DRIVER_COMP_ZERO" connectsTo={[".R_COMP > .pin2", ".C_COMP_ZERO > .pin1"]} inline />
-      <netlabel net="GND" connectsTo=".J_TEC > .pin2" schX={18.3} schY={1.7} anchorSide="top" />
+      <netlabel net="GND" connectsTo=".J_TEC > .pin2" schX={18.3} schY={2.1} anchorSide="top" />
     </group>
-    <TPS55289RYQR name="U_DRIVER" schX={0} schY={0} schRotation={0} pcbX={0} pcbY={12} pcbRotation={0} layer="top" schSheetName="POWER" connections={{
+    <TPS55289RYQR name="U_DRIVER" schX={0} schY={0} schRotation={0} pcbX={0} pcbY={12} pcbRotation={0} layer="top" schSheetName="POWER" schWidth={3.4} connections={{
       pin1: "net.DRIVER_ENABLE", pin2: "net.GND",
       pin3: "net.I2C_SCL", pin4: "net.I2C_SDA", pin5: "net.GND",
       pin6: "net.DRIVER_FSW", pin7: "net.VBUS_QUALIFIED",
@@ -65,7 +65,7 @@ export function AdjustablePowerStage() {
       pin18: "net.LOGIC_5V", pin19: "net.DRIVER_BOOT2",
       pin20: "net.DRIVER_BOOT1", pin21: "net.GND",
     }} />
-    <SRP1265A_4R7M name="L_OUT" schX={0} schY={6} schRotation={0} pcbX={0} pcbY={22.28} pcbRotation={0} layer="top" schSheetName="POWER" connections={{
+    <SRP1265A_4R7M name="L_OUT" schX={0} schY={6} schRotation={0} pcbX={0} pcbY={22.4} pcbRotation={0} layer="top" schSheetName="POWER" connections={{
       pin1: "net.DRIVER_SW1", pin2: "net.DRIVER_SW2",
     }} />
     <RLM25FEER010 name="R_SENSE" schX={15.3} schY={2.5} schRotation={0} pcbX={20} pcbY={15} pcbRotation={0} layer="top" schSheetName="POWER" connections={{
@@ -77,7 +77,7 @@ export function AdjustablePowerStage() {
       connections={{ pin1: "net.VBUS_QUALIFIED", pin2: "net.GND" }} />
     <UMK325BJ106KM_T name="C_DRIVER_IN3" schX={-5.6} schY={1.1} schRotation={270} maxVoltageRating="50V" pcbX={-10} pcbY={13} pcbRotation={90} layer="top" schSheetName="POWER"
       connections={{ pin1: "net.VBUS_QUALIFIED", pin2: "net.GND" }} />
-    <UMK325BJ106KM_T name="C_DRIVER_IN4" schX={-3.8} schY={1.1} schRotation={270} maxVoltageRating="50V" pcbX={-6.5} pcbY={12.98} pcbRotation={90} layer="top" schSheetName="POWER"
+    <UMK325BJ106KM_T name="C_DRIVER_IN4" schX={-3.8} schY={1.1} schRotation={270} maxVoltageRating="50V" pcbX={-6.5} pcbY={13} pcbRotation={90} layer="top" schSheetName="POWER"
       connections={{ pin1: "net.VBUS_QUALIFIED", pin2: "net.GND" }} />
     {/* Bulk for upstream cable transients; the ceramic bank carries HF ripple.
         PD load-switch inrush with this capacitance still needs qualification. */}
@@ -85,9 +85,9 @@ export function AdjustablePowerStage() {
       connections={{ pin1: "net.VBUS_QUALIFIED", pin2: "net.GND" }} />
     <Capacitor100nF name="C_DRIVER_INPUT_HF" schX={-6.4} schY={-1.3} schRotation={270} maxVoltageRating="50V" pcbX={-1.4} pcbY={8.1} pcbRotation={270} layer="top" schSheetName="POWER"
       connections={{ pin1: "net.VBUS_QUALIFIED", pin2: "net.GND" }} />
-    <Capacitor100nF name="C_DRIVER_BOOT1" schX={-2.6} schY={4.7} schRotation={0} maxVoltageRating="50V" pcbX={-2} pcbY={14.78} pcbRotation={0} layer="top" schSheetName="POWER"
+    <Capacitor100nF name="C_DRIVER_BOOT1" schX={-2.6} schY={4.7} schRotation={0} maxVoltageRating="50V" pcbX={-2} pcbY={14.9} pcbRotation={0} layer="top" schSheetName="POWER"
       connections={{ pin1: "net.DRIVER_BOOT1", pin2: "net.DRIVER_SW1" }} />
-    <Capacitor100nF name="C_DRIVER_BOOT2" schX={2.6} schY={4.7} schRotation={180} maxVoltageRating="50V" pcbX={2} pcbY={14.78} pcbRotation={180} layer="top" schSheetName="POWER"
+    <Capacitor100nF name="C_DRIVER_BOOT2" schX={2.6} schY={4.7} schRotation={180} maxVoltageRating="50V" pcbX={2} pcbY={14.9} pcbRotation={180} layer="top" schSheetName="POWER"
       connections={{ pin1: "net.DRIVER_BOOT2", pin2: "net.DRIVER_SW2" }} />
     <Capacitor10uF name="C_DRIVER_VCC" schX={-1.8} schY={-5.5} schRotation={270} maxVoltageRating="25V" pcbX={5.6} pcbY={13.8} pcbRotation={0} layer="top" schSheetName="POWER"
       connections={{ pin1: "net.LOGIC_5V", pin2: "net.GND" }} />

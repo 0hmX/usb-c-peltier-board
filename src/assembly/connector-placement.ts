@@ -1,10 +1,10 @@
 // Shared by the real PCB and its native CAD-only accessories. Millimetres / degrees.
 export const connectorPlacements = {
-  J_USB: { pcbX: -33, pcbY: 10, pcbRotation: 270 },
-  J_PROGRAM: { pcbX: -33, pcbY: -20, pcbRotation: 270 },
-  J_TEC: { pcbX: 28.5, pcbY: 23, pcbRotation: 90 },
-  J_HOT_SENSOR: { pcbX: 28.5, pcbY: 11, pcbRotation: 90 },
-  J_COLD_SENSOR: { pcbX: 28.5, pcbY: -8, pcbRotation: 90 },
+  J_USB: { pcbX: -48, pcbY: 10, pcbRotation: 270 },
+  J_PROGRAM: { pcbX: -48, pcbY: -20, pcbRotation: 270 },
+  J_TEC: { pcbX: 42.5, pcbY: 23, pcbRotation: 90 },
+  J_HOT_SENSOR: { pcbX: 44.05, pcbY: 11, pcbRotation: 270 },
+  J_COLD_SENSOR: { pcbX: 43.45, pcbY: -5.25, pcbRotation: 270 },
   J_FAN: { pcbX: 26.8, pcbY: -25, pcbRotation: 180 },
 } as const
 
@@ -19,13 +19,14 @@ export function connectorPoint(placement: ConnectorPlacement, local: readonly [n
 
 // The USB face offset is the insertion centre inferred from the exact C7095263
 // imported footprint, relative to its authored placement anchor (not its pad bounds).
-// Retain this face contract without silkscreen: the renderer's outline-based
-// insertion inference is not reliable for the intentionally unmarked board.
+// The renderer's outline-based insertion inference can vary with silkscreen.
 export const usbFaceLocal: Point3 = [0, -7.237483112, 2.5]
-// Exact C474881 / KF301 footprint pin centres. Z=6 is an illustrative wire channel.
-export const tecPinLocal = { pin1: [-2.499995, 0, 6], pin2: [2.499995, 0, 6] } as const
-// Exact C784941 plated-hole centres; Z=3 approximates the visible wire channel.
-export const sensorPinLocal = { pin1: [-3.499993, 0, 3], pin2: [0, 0, 3], pin3: [3.499993, 0, 3] } as const
+// Z coordinates approximate the vertical cable exits above the mating housings.
+export const tecPinLocal = { pin1: [-2.499995, 0, 12], pin2: [2.499995, 0, 12] } as const
+export const sensorPinLocal = {
+  J_HOT_SENSOR: { pin1: [1.999996, -0.550037, 9], pin2: [0, -0.550037, 9], pin3: [-1.999996, -0.550037, 9] },
+  J_COLD_SENSOR: { pin1: [3.75, 0, 10], pin2: [1.25, 0, 10], pin3: [-1.25, 0, 10] },
+} as const
 // Exact C240840 contacts/locator. Mating/contact Z is illustrative.
 export const fanPinLocal = { pin1: [3.81, 0.98001455, 6.8], pin2: [1.27, 0.98001455, 6.8],
   pin3: [-1.27, 0.98001455, 6.8], pin4: [-3.81, 0.98001455, 6.8] } as const

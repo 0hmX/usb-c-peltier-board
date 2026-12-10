@@ -1,10 +1,16 @@
+import { EnableReadback } from "./control-permission-sensing"
+import { boardMounts, boardSize } from "./board-outline"
+import { Fragment } from "react"
 import { CYPD3177_24LQXQT } from "../../imports/CYPD3177_24LQXQT"
 import { AO4407A } from "../../imports/AO4407A"
 import { USB4085_GF_A } from "../../imports/USB4085_GF_A"
 import { connectorPlacements } from "../assembly/connector-placement"
-import { KF301_5_0_2P } from "../parts/C474881"
+import { XT30UPB_F30_G_Y } from "../../imports/XT30UPB_F30_G_Y"
+import { A_0451007_MRL } from "../../imports/A_0451007_MRL"
+import { SMBJ22A } from "../../imports/SMBJ22A"
 import { MMBT3904_RANGE_100_300_ } from "../parts/C20526"
 import { GRM31CC72A475KE11L } from "../parts/C237304"
+import { PdInputProtection } from "./pd-input-protection"
 import { AdjustablePowerStage } from "./power-stage"
 import { ControlBlock } from "./control"
 import { FanPowerBlock } from "./fan-power"
@@ -15,17 +21,28 @@ import { A_0603WAF1001T5E as Resistor0603 } from "../../imports/A_0603WAF1001T5E
 import { CC0603KRX7R9BB104 as Capacitor100nF } from "../parts/C14663"
 import { CC0603KRX7R8BB105 as Capacitor1uF } from "../../imports/CC0603KRX7R8BB105"
 
+import { SafetyInputs } from "./safety-inputs"
+
 export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicDisabled?: boolean } = {}) {
   // Exposed-pad thermal arrays require POFV; routing tests allow only the 13 exact pairs.
-  return <board width={72.5} height={59} outlineOffsetX={-3.75} outlineOffsetY={-0.5} layers={4} thickness={1.6}
+  return <board {...boardSize} layers={4} defaultViaTenting="both_sides"
     title="USB-C PD Peltier driver · adjustable CC/CV"
     minTraceWidth={0.2} minTraceToPadEdgeClearance={0.17} minPadEdgeToPadEdgeClearance={0.17}
     minViaEdgeToPadEdgeClearance={0.17} minViaHoleDiameter={0.3} minViaPadDiameter={0.6}
     minTraceToHoleEdgeClearance={0.25} minViaHoleEdgeToViaHoleEdgeClearance={0.25} minBoardEdgeClearance={0.3}
     pcbStyle={{ viaHoleDiameter: 0.3, viaPadDiameter: 0.6 }}
     isViaInPadAllowed routeRemaining={false} schematicDisabled={schematicDisabled}
-    pcbSx={{ "& silkscreentext": { visibility: "hidden" } }}
+    pcbSx={{
+      "& silkscreentext": { visibility: "hidden" },
+      "& group[name=OPERATOR_LABELS] silkscreentext": { visibility: "visible" },
+    }}
     schTraceAutoLabelEnabled schMaxTraceDistance={8}>
+    {/* The center-left mount supports the board between the two USB ports. */}
+    {boardMounts.map(([x, y]) =>
+      <Fragment key={`${x},${y}`}>
+        <hole pcbX={x} pcbY={y} diameter={3.2} />
+        <keepout pcbX={x} pcbY={y} shape="circle" radius={3.75} layers={["top", "inner1", "inner2", "bottom"]} />
+      </Fragment>)}
     <net name="GND" isGroundNet />
     <net name="TEC_POS" isPowerNet />
     <net name="OUTPUT_CURRENT_ADC" isPowerNet={false} />
@@ -39,14 +56,20 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
     <schematicsheet name="MCU_POWER" displayName="RP2040 power and decoupling" sheetIndex={5} />
     <schematicsheet name="MONITOR" displayName="Output permission and voltage/current monitoring" sheetIndex={6} />
     <schematicsheet name="DEBUG" displayName="Status LEDs and debug test pads" sheetIndex={7} />
-    <schematicsheet name="FAN" displayName="Fixed 12 V fan power" sheetIndex={8} />
+    <schematicsheet name="FAN" displayName="Fixed 12 V fan power and tachometer" sheetIndex={8} />
     <schematicsheet name="SENSORS" displayName="Hot- and cold-side temperature probes" sheetIndex={9} />
-    <USB4085_GF_A name="J_USB" {...connectorPlacements.J_USB} schX={-11} schY={4.2} schRotation={0} schSheetName="PD" schWidth={1.55}
+    <USB4085_GF_A name="J_USB" {...connectorPlacements.J_USB} schX={-11} schY={4.2} schRotation={0} schSheetName="PD" schWidth={1.575}
       connections={{ pin1: "net.CC1", pin14: "net.CC2",
         pin2: "net.GND", pin8: "net.GND", pin9: "net.GND", pin16: "net.GND", pin17: "net.GND",
         pin3: "net.VBUS_RAW", pin7: "net.VBUS_RAW", pin10: "net.VBUS_RAW", pin15: "net.VBUS_RAW" }}
       noConnect={["pin4", "pin5", "pin6", "pin11", "pin12", "pin13"]} />
-    <CYPD3177_24LQXQT name="U_PD" pcbX={-24} pcbY={18.5} pcbRotation={180} schX={-2} schY={2.5} schRotation={0} schSheetName="PD" schWidth={2.7} schHeight={3.65}
+    <A_0451007_MRL name="F_USB" pcbX={-41.25} pcbY={14.95} pcbRotation={180} layer="bottom"
+      schX={-8} schY={3.5} schSheetName="PD"
+      connections={{ pin1: "net.VBUS_RAW", pin2: "net.PD_SURGE_IN" }} />
+    <SMBJ22A name="D_VBUS_TVS" pcbX={-34.6} pcbY={20.8} pcbRotation={270} layer="bottom"
+      schX={-8} schY={-2} schRotation={270} schSheetName="PD"
+      connections={{ pin1: "net.PD_SURGE_IN", pin2: "net.GND" }} />
+    <CYPD3177_24LQXQT name="U_PD" pcbX={-24} pcbY={18.5} pcbRotation={180} schX={-2} schY={2.5} schRotation={0} schSheetName="PD" schWidth={2.71} schHeight={3.64}
       schPinArrangement={{
         leftSide: { direction: "top-to-bottom", pins: ["CC1", "CC2", "D_NEG", "D_POS", "HPI_INT", "GPIO_1", "FLIP", "HPI_SDA", "HPI_SCL"] },
         rightSide: { direction: "top-to-bottom", pins: ["VBUS_FET_EN", "VDC_OUT", "FAULT", "SAFE_PWR_EN", "DNU1", "DNU2"] },
@@ -57,7 +80,7 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
         // Datasheet tables 2–4: MIN=MAX=20 V, COARSE=5 A, FINE=0 A.
         pin1: "net.PD_3V3", pin2: "net.PD_3V3", pin3: "net.PD_GATE_DRIVE",
         pin5: "net.PD_3V3", pin6: "net.GND", pin9: "net.PD_FAULT", pin11: "net.PD_VDC_OUT",
-        pin14: "net.CC2", pin15: "net.CC1", pin18: "net.VBUS_RAW", pin19: "net.GND",
+        pin14: "net.CC2", pin15: "net.CC1", pin18: "net.VBUS_FUSED", pin19: "net.GND",
         pin22: "net.GND", pin23: "net.PD_3V3", pin24: "net.PD_CORE", pin25: "net.GND",
       }} noConnect={["SAFE_PWR_EN", "HPI_INT", "GPIO_1", "FLIP", "HPI_SDA", "HPI_SCL", "DNU1", "DNU2", "D_NEG", "D_POS"]} />
     {/* Every parallel MOSFET source and drain pin is wired explicitly. */}
@@ -66,10 +89,10 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
     <trace from=".Q_INPUT > .pin2" to="net.PFET_SOURCE" />
     <trace from=".Q_INPUT > .pin3" to="net.PFET_SOURCE" />
     <trace from=".Q_INPUT > .pin4" to="net.PD_GATE" />
-    <trace from=".Q_INPUT > .pin5" to="net.VBUS_RAW" />
-    <trace from=".Q_INPUT > .pin6" to="net.VBUS_RAW" />
-    <trace from=".Q_INPUT > .pin7" to="net.VBUS_RAW" />
-    <trace from=".Q_INPUT > .pin8" to="net.VBUS_RAW" />
+    <trace from=".Q_INPUT > .pin5" to="net.VBUS_FUSED" />
+    <trace from=".Q_INPUT > .pin6" to="net.VBUS_FUSED" />
+    <trace from=".Q_INPUT > .pin7" to="net.VBUS_FUSED" />
+    <trace from=".Q_INPUT > .pin8" to="net.VBUS_FUSED" />
     <AO4407A name="Q_REVERSE" pcbX={-17.5} pcbY={9} pcbRotation={270} schX={13} schY={5} schRotation={0} schSheetName="PD" />
     <trace from=".Q_REVERSE > .pin1" to="net.PFET_SOURCE" />
     <trace from=".Q_REVERSE > .pin2" to="net.PFET_SOURCE" />
@@ -80,9 +103,9 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
     <trace from=".Q_REVERSE > .pin7" to="net.VBUS_QUALIFIED" />
     <trace from=".Q_REVERSE > .pin8" to="net.VBUS_QUALIFIED" />
     <GRM31CC72A475KE11L name="C_USB" pcbX={-23.7} pcbY={4.5} pcbRotation={0} schX={-8} schY={7} schRotation={270} schSheetName="PD"
-      connections={{ pin1: "net.VBUS_RAW", pin2: "net.GND" }} />
+      connections={{ pin1: "net.VBUS_FUSED", pin2: "net.GND" }} />
     <Capacitor100nF name="C_PD_VBUS" maxVoltageRating="50V" pcbX={-27.96} pcbY={17.250066} pcbRotation={180} schX={-5.5} schY={7} schRotation={270} schSheetName="PD"
-      connections={{ pin1: "net.VBUS_RAW", pin2: "net.GND" }} />
+      connections={{ pin1: "net.VBUS_FUSED", pin2: "net.GND" }} />
     <Capacitor1uF name="C_PD_3V3" maxVoltageRating="25V" pcbX={-23.750938} pcbY={14.54} pcbRotation={270} schX={-7} schY={-1.5} schRotation={270} schSheetName="PD"
       connections={{ pin1: "net.PD_3V3", pin2: "net.GND" }} />
     <Capacitor100nF name="C_PD_3V3_HF1" maxVoltageRating="50V" pcbX={-20.04} pcbY={17.250066} pcbRotation={0} schX={-4} schY={-1.5} schRotation={270} schSheetName="PD"
@@ -125,13 +148,55 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
       <netlabel net="GND" connection=".Q_PD_FAULT > .pin2" schX={-2} schY={-7.1} anchorSide="top" />
       <netlabel net="GND" connection=".R_FAULT_OFF > .pin2" schX={-3.5} schY={-9.1} anchorSide="top" />
     </group>
+    <PdInputProtection />
     <AdjustablePowerStage />
     <ControlBlock />
     <FanPowerBlock />
     <TemperaturePorts />
-    <KF301_5_0_2P name="J_TEC" {...connectorPlacements.J_TEC} schX={19.5} schY={3} schSheetName="POWER"
+    <SafetyInputs />
+    <XT30UPB_F30_G_Y name="J_TEC" {...connectorPlacements.J_TEC} schX={19.5} schY={3} schSheetName="POWER"
       schPinArrangement={{ leftSide: [1, 2], rightSide: [] }}
       connections={{ pin1: "net.TEC_POS", pin2: "net.GND" }} />
+
+    <EnableReadback />
+
+    <group name="OPERATOR_LABELS">
+      <silkscreentext pcbX={-14.5} pcbY={-35.65} fontSize={2.2} anchorAlignment="center" text="STOP" />
+      <silkscreentext pcbX={-4.8} pcbY={-35.35} fontSize={2.2} anchorAlignment="center" text="THERMO" />
+      <silkscreentext pcbX={-48.5} pcbY={17.35} fontSize={2.2} anchorAlignment="center" text="PD 20V" />
+      <silkscreentext pcbX={-49} pcbY={-27.1} fontSize={2.2} anchorAlignment="center" text="PROG" />
+      <silkscreentext pcbX={19.2} pcbY={-28.55} fontSize={2.2} anchorAlignment="center" text="FAN" />
+      <silkscreentext pcbX={22.99} pcbY={-30.6} fontSize={2.2} anchorAlignment="center" text="1" />
+      <silkscreentext pcbX={0} pcbY={35.0} fontSize={2.2} anchorAlignment="center" text="HOT SURFACES" />
+      <silkscreentext pcbX={0} pcbY={32.6} fontSize={2.2} anchorAlignment="center" text="DISCONNECT USB BEFORE WIRING" />
+      <silkscreentext pcbX={47.05} pcbY={19.9} fontSize={2.2} pcbRotation={90} anchorAlignment="center" text="TEC+" />
+      <silkscreentext pcbX={47.05} pcbY={26.1} fontSize={2.2} pcbRotation={90} anchorAlignment="center" text="TEC-" />
+      <silkscreentext pcbX={44} pcbY={16.45} fontSize={2.2} anchorAlignment="center" text="HOT" />
+      <silkscreentext pcbX={42.95} pcbY={2.55} fontSize={2.2} anchorAlignment="center" text="COLD" />
+      <silkscreentext pcbX={37.2} pcbY={0.85} fontSize={2.2} anchorAlignment="center" text="4 NC" />
+      <silkscreentext pcbX={47.4} pcbY={1.7} pcbRotation={90} fontSize={2.2} anchorAlignment="center" text="1 3V3  2 DATA  3 GND" />
+      <silkscreentext pcbX={23.7} pcbY={-17.27} fontSize={2.2} anchorAlignment="center" text="PWR" />
+      <silkscreentext pcbX={28.2} pcbY={-13.95} fontSize={2.2} anchorAlignment="center" text="RUN" />
+      <silkscreentext pcbX={30.3} pcbY={-17.27} fontSize={2.2} anchorAlignment="center" text="FLT" />
+      <silkscreentext pcbX={2.4} pcbY={-26.85} fontSize={2.2} anchorAlignment="center" text="SWCLK" />
+      <silkscreentext pcbX={4.5} pcbY={-32.5} fontSize={2.2} anchorAlignment="center" text="SWDIO" />
+      <silkscreentext pcbX={7.9} pcbY={-30.65} fontSize={2.2} anchorAlignment="center" text="RST" />
+      <silkscreentext pcbX={7.5} pcbY={-36.52} fontSize={2.2} anchorAlignment="center" text="BOOTSEL" />
+      <silkscreentext pcbX={10.5} pcbY={-32.05} fontSize={2.2} anchorAlignment="center" text="GND" />
+      <silkscreentext pcbX={-22.2} pcbY={-21.15} fontSize={2.2} anchorAlignment="center" text="5V" />
+      <silkscreentext pcbX={-7.45} pcbY={-21.7} fontSize={2.2} anchorAlignment="center" text="3V3" />
+      <silkscreentext pcbX={9.0} pcbY={-6.3} fontSize={2.2} anchorAlignment="center" text="EN" />
+      <silkscreentext pcbX={-11} pcbY={-5.8} fontSize={2.2} anchorAlignment="center" text="SCL" />
+      <silkscreentext pcbX={-10} pcbY={-12.7} fontSize={2.2} anchorAlignment="center" text="SDA" />
+    </group>
+
+    <group name="INPUT_TVS_LABEL" layer="bottom" pcbX={-34.6} pcbY={20.8}>
+      <silkscreenpath strokeWidth={0.2} route={[
+        { x: -1.45, y: -3.86 }, { x: -1.45, y: 3.89 }, { x: 1.45, y: 3.89 },
+        { x: 1.45, y: -3.86 }, { x: -1.45, y: -3.86 },
+      ]} />
+      <silkscreenpath strokeWidth={0.32} route={[{ x: -1.45, y: -3.51 }, { x: 1.45, y: -3.51 }]} />
+    </group>
 
     <RoutedCopper {...routingData as RoutedCopperData} />
   </board>

@@ -93,7 +93,7 @@ function padShape(e: Element, components: Map<string, Element>) {
   const w = plated ? e.outer_width : e.width, h = plated ? e.outer_height : e.height
   let shape: Polygon
   if (e.shape === "circle") shape = disk(x, y, plated ? e.outer_diameter / 2 : e.radius)
-  else if (["rect", "rotated_rect", "circle_with_rect_pad"].includes(e.shape)) shape = rectangle(x, y, w, h, rotation)
+  else if (["rect", "rotated_rect", "circle_with_rect_pad", "pill_hole_with_rect_pad", "rotated_pill_hole_with_rect_pad"].includes(e.shape)) shape = rectangle(x, y, w, h, rotation)
   else if (["pill", "rotated_pill", "oval"].includes(e.shape)) shape = capsule(x, y, w, h, rotation)
   else if (e.shape === "polygon") {
     shape = new Polygon(e.points.map(point))
@@ -312,6 +312,19 @@ export function analyzePhysicalCopper(json: AnyCircuitElement[], expected = sour
       }
     }
   })
+  const hasForeignCopperWithin = (id: string, gap: number) => {
+    const nodeId = nodes.findIndex(node => node.id === id)
+    if (nodeId < 0) throw new Error(`Unknown copper element: ${id}`)
+    const a = nodes[nodeId]!, root = union.root(String(nodeId)), box = a.shape.box
+    const layer = layerIndices.find(layer => layer.ids.includes(nodeId))!
+    const net = copperNet(a, root)
+    return layer.index.search(box.xmin - gap, box.ymin - gap, box.xmax + gap, box.ymax + gap)
+      .some(i => {
+        const otherId = layer.ids[i]!, b = nodes[otherId]!, otherRoot = union.root(String(otherId))
+        return root !== otherRoot && (!net || net !== copperNet(b, otherRoot)) &&
+          a.shape.distanceTo(b.shape)[0] < gap - EPS
+      })
+  }
   const metricsForNet = (name: string) => {
     const group = expected.groups.find(group => group.nets.includes(name))
     const roots = new Set(group?.ports.flatMap(port => (portNodes.get(port) ?? []).map(id => union.root(id))))
@@ -322,5 +335,5 @@ export function analyzePhysicalCopper(json: AnyCircuitElement[], expected = sour
   const unanchoredCopper = [...new Set(nodes.filter((_, i) => !physicalGroups.has(union.root(String(i)))).map(node => node.id))]
   return { requiredPortCount, ignoredNcPortCount, groups, disconnected, shorts, invalid, unanchoredCopper, clearanceViolations,
     missingPorts: [...expected.ports.keys()].filter(port => !portNodes.has(port)),
-    sourceSignature: current.signature, metricsForNet }
+    sourceSignature: current.signature, metricsForNet, hasForeignCopperWithin }
 }
