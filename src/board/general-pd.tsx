@@ -181,7 +181,7 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
       <silkscreentext pcbX={2.2} pcbY={-26.65} fontSize={2.2} anchorAlignment="center" text="SWCLK" />
       <silkscreentext pcbX={4.5} pcbY={-32.5} fontSize={2.2} anchorAlignment="center" text="SWDIO" />
       <silkscreentext pcbX={6.25} pcbY={-30} fontSize={2.2} anchorAlignment="center" text="RST" />
-      <silkscreentext pcbX={6.25} pcbY={-36.1} fontSize={2.2} anchorAlignment="center" text="BOOTSEL" />
+      <silkscreentext pcbX={6.25} pcbY={-36} fontSize={2.2} anchorAlignment="center" text="BOOTSEL" />
       <silkscreentext pcbX={10.5} pcbY={-32.15} fontSize={2.2} anchorAlignment="center" text="GND" />
       <silkscreentext pcbX={-22.2} pcbY={-21.15} fontSize={2.2} anchorAlignment="center" text="5V" />
       <silkscreentext pcbX={-5.95} pcbY={-21.45} fontSize={2.2} anchorAlignment="center" text="3V3" />

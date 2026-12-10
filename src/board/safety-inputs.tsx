@@ -52,7 +52,7 @@ export function SafetyInputs() {
     <AO3400A name="Q_LOOP_TEST" pcbX={10} pcbY={-34.5}
       schX={9.5} schY={-1.5} schSheetName="BOARD_THERM"
       connections={{ pin1: "net.LOOP_TEST", pin2: "net.GND", pin3: "net.LOOP_TEST_DRAIN" }} />
-    <BAT54WS name="D_LOOP_TEST" pcbX={7.85} pcbY={-37.55} pcbRotation={180}
+    <BAT54WS name="D_LOOP_TEST" pcbX={7.85} pcbY={-37.42} pcbRotation={180}
       schX={6} schY={-1.5} schRotation={180} schSheetName="BOARD_THERM"
       connections={{ pin1: "net.LOOP_TEST_DRAIN", pin2: "net.BOARD_THERM_GATE" }} />
     <Resistor0603 name="R_LOOP_TEST_OFF" resistance="100k" pcbX={9} pcbY={-31}

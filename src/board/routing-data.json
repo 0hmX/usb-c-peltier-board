@@ -7156,9 +7156,8 @@
     {
       "net": "BOARD_THERM_GATE",
       "route": [
-        { "x": 6.55005, "y": -37.55, "layer": "top", "width": 0.2, "route_type": "wire" },
-        { "x": 5.95, "y": -37.55, "layer": "top", "width": 0.2, "route_type": "wire" },
-        { "x": 5.65, "y": -37.85, "layer": "top", "width": 0.2, "route_type": "wire" }
+        { "x": 6.55005, "y": -37.42, "layer": "top", "width": 0.2, "route_type": "wire" },
+        { "x": 7.45, "y": -37.42, "layer": "top", "width": 0.2, "route_type": "wire" }
       ],
       "sourceTraceId": "source_trace_625",
       "sourceTraceKey": "[[\"D_LOOP_TEST.pin2\"],[\"BOARD_THERM_GATE\"],null,null]"
@@ -7166,13 +7165,11 @@
     {
       "net": "BOARD_THERM_GATE",
       "route": [
-        { "x": 5.65, "y": -37.85, "layer": "bottom", "width": 0.2, "route_type": "wire" },
-        { "x": 6.3, "y": -37.85, "layer": "bottom", "width": 0.2, "route_type": "wire" },
-        { "x": 6.553364, "y": -37.596636, "layer": "bottom", "width": 0.2, "route_type": "wire" },
-        { "x": 6.553364, "y": -36.95, "layer": "bottom", "width": 0.2, "route_type": "wire" }
+        { "x": 7.45, "y": -37.42, "layer": "bottom", "width": 0.2, "route_type": "wire" },
+        { "x": 7.45, "y": -37.12, "layer": "bottom", "width": 0.2, "route_type": "wire" }
       ],
-      "sourceTraceId": "source_trace_615",
-      "sourceTraceKey": "[[\"R_THERM_GATE_OFF.pin1\"],[\"BOARD_THERM_GATE\"],null,null]"
+      "sourceTraceId": "source_trace_619",
+      "sourceTraceKey": "[[\"C_THERM_GATE.pin1\"],[\"BOARD_THERM_GATE\"],null,null]"
     },
     {
       "net": "LOOP_TEST",
@@ -7235,7 +7232,7 @@
     {
       "net": "LOOP_TEST_DRAIN",
       "route": [
-        { "x": 9.14995, "y": -37.55, "layer": "top", "width": 0.2, "route_type": "wire" },
+        { "x": 9.14995, "y": -37.42, "layer": "top", "width": 0.2, "route_type": "wire" },
         { "x": 9.15, "y": -35.2, "layer": "top", "width": 0.2, "route_type": "wire" },
         { "x": 9, "y": -35.05, "layer": "top", "width": 0.2, "route_type": "wire" },
         { "x": 9, "y": -34.5, "layer": "top", "width": 0.2, "route_type": "wire" }
@@ -7748,7 +7745,7 @@
     { "net": "EFUSE_FLT", "x": -30.32, "y": 18.95, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
     { "net": "EFUSE_FLT", "x": -2.45, "y": -20.65, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
     { "net": "EFUSE_FLT", "x": -9.6, "y": -25.14, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
-    { "net": "BOARD_THERM_GATE", "x": 5.65, "y": -37.85, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
+    { "net": "BOARD_THERM_GATE", "x": 7.45, "y": -37.42, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
     { "net": "LOOP_TEST", "x": -1.8, "y": -17, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
     { "net": "GND", "x": 11.5, "y": -31.9, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
     { "net": "LOOP_TEST", "x": 8.15, "y": -31.91, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true }
