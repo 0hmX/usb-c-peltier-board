@@ -29,7 +29,7 @@ export const TVS2200DRVR = (props: ChipProps<typeof pinLabels>) => {
       pinAttributes={pinAttributes}
       supplierPartNumbers={{ jlcpcb: ["C523793"] }}
       manufacturerPartNumber="TVS2200DRVR"
-      footprint="dfn6_thermalpad1mmx1.6mm_p0.65mm_w2.4mm_pw0.4mm_pl0.45mm_pin1location(bottomside,left)"
+      footprint="dfn6_thermalpad1mmx1.6mm_p0.65mm_w2.4mm_pw0.4mm_pl0.45mm_pin1location(bottomside,left)_nosilkscreen"
       cadModel={{
         objUrl: "https://modelcdn.tscircuit.com/easyeda_models/assets/C523793.obj?uuid=c909123e4a7a4da5a0270979fee6c02c",
         stepUrl: "https://modelcdn.tscircuit.com/easyeda_models/assets/C523793.step?uuid=c909123e4a7a4da5a0270979fee6c02c",

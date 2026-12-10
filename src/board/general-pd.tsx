@@ -180,8 +180,8 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
       <silkscreentext pcbX={30.3} pcbY={-17.27} fontSize={2.2} anchorAlignment="center" text="FLT" />
       <silkscreentext pcbX={2.2} pcbY={-26.65} fontSize={2.2} anchorAlignment="center" text="SWCLK" />
       <silkscreentext pcbX={4.5} pcbY={-32.5} fontSize={2.2} anchorAlignment="center" text="SWDIO" />
-      <silkscreentext pcbX={7.9} pcbY={-30.65} fontSize={2.2} anchorAlignment="center" text="RST" />
-      <silkscreentext pcbX={7.5} pcbY={-36.52} fontSize={2.2} anchorAlignment="center" text="BOOTSEL" />
+      <silkscreentext pcbX={6.25} pcbY={-30} fontSize={2.2} anchorAlignment="center" text="RST" />
+      <silkscreentext pcbX={6.25} pcbY={-36.1} fontSize={2.2} anchorAlignment="center" text="BOOTSEL" />
       <silkscreentext pcbX={10.5} pcbY={-32.15} fontSize={2.2} anchorAlignment="center" text="GND" />
       <silkscreentext pcbX={-22.2} pcbY={-21.15} fontSize={2.2} anchorAlignment="center" text="5V" />
       <silkscreentext pcbX={-5.95} pcbY={-21.45} fontSize={2.2} anchorAlignment="center" text="3V3" />
@@ -199,6 +199,8 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
 
     <group name="BOTTOM_POLARITY_MARKS" layer="bottom">
       {/* Bottom footprints mirror X in the finished board view. */}
+      <silkscreenpath route={[{ x: 38.194, y: 17.313 }, { x: 38.356, y: 17.15 },
+        { x: 38.356, y: 17.475 }, { x: 38.194, y: 17.313 }]} strokeWidth={0.1} />
       <silkscreenline x1={30.15} y1={-4.65} x2={29.25} y2={-4.65} strokeWidth={0.2} />
       <silkscreenpath route={[{ x: -11.48, y: -11.95 }, { x: -11.48, y: -12.33 }, { x: -11.88, y: -12.33 }]} strokeWidth={0.18} />
       <silkscreenpath route={[{ x: -0.46, y: -35.95 }, { x: -0.46, y: -36.37 }, { x: -0.86, y: -36.37 }]} strokeWidth={0.18} />

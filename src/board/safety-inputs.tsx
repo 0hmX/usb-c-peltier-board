@@ -50,13 +50,13 @@ export function SafetyInputs() {
     {/* GP14 can only sink the gate of the series interrupt. The diode blocks
         sourcing gate current even if the test MOSFET's gate shorts to its drain. */}
     <AO3400A name="Q_LOOP_TEST" pcbX={10} pcbY={-34.5}
-      schX={-7.5} schY={-6.2} schSheetName="SAFETY"
+      schX={9.5} schY={-1.5} schSheetName="BOARD_THERM"
       connections={{ pin1: "net.LOOP_TEST", pin2: "net.GND", pin3: "net.LOOP_TEST_DRAIN" }} />
     <BAT54WS name="D_LOOP_TEST" pcbX={7.85} pcbY={-37.55} pcbRotation={180}
-      schX={2} schY={-6.65} schRotation={270} schSheetName="SAFETY"
+      schX={6} schY={-1.5} schRotation={180} schSheetName="BOARD_THERM"
       connections={{ pin1: "net.LOOP_TEST_DRAIN", pin2: "net.BOARD_THERM_GATE" }} />
     <Resistor0603 name="R_LOOP_TEST_OFF" resistance="100k" pcbX={9} pcbY={-31}
-      schX={-9.4} schY={-8} schRotation={270} schSheetName="SAFETY"
+      schX={10.5} schY={-4.6} schRotation={270} schSheetName="BOARD_THERM"
       manufacturerPartNumber="0603WAF1003T5E" supplierPartNumbers={{ jlcpcb: ["C25803"] }}
       connections={{ pin1: "net.LOOP_TEST", pin2: "net.GND" }} />
     <MMBT3904_RANGE_100_300_ name="Q_LOOP_OK" pcbX={2.25} pcbY={-34.75} pcbRotation={0} layer="bottom"

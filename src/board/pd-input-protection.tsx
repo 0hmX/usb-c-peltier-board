@@ -23,7 +23,7 @@ export function PdInputProtection() {
       manufacturerPartNumber="0603WAF1002T5E" supplierPartNumbers={{ jlcpcb: ["C25804"] }}
       connections={{ pin1: "net.CTRL_3V3", pin2: "net.EFUSE_FLT" }} />
     <TVS2200DRVR name="D_FUSED_TVS" pcbX={-36.75} pcbY={18} pcbRotation={270} layer="bottom"
-      schX={8} schY={-0.5} schWidth={2.15} schSheetName={sheet}
+      schX={8} schY={-0.5} schWidth={1.865} schSheetName={sheet}
       schPinArrangement={{ leftSide: [4, 5, 6], rightSide: [1, 2, 3, 7] }}
       connections={{ pin1: "net.GND", pin2: "net.GND", pin3: "net.GND", pin7: "net.GND",
         pin4: "net.VBUS_FUSED", pin5: "net.VBUS_FUSED", pin6: "net.VBUS_FUSED" }} />
