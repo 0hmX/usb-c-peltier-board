@@ -36,7 +36,7 @@ typedef enum {
   PD_CHECK_BUDGET, PD_CHECK_PD_WINDOW, PD_CHECK_PD_FAULT, PD_CHECK_INTERLOCK_TEST,
   PD_CHECK_DELIVERY, PD_CHECK_DRIVER_FAULT, PD_CHECK_OUTPUT_PRESENT, PD_CHECK_OUTPUT_LIMIT,
   PD_CHECK_HOT_CUTOFF, PD_CHECK_COLD_CUTOFF, PD_CHECK_COLD_FLOOR, PD_CHECK_PROBES,
-  PD_CHECK_RESPONSE, PD_CHECK_PILOT, PD_CHECK_INPUT_EFUSE, PD_CHECK_AUTOSTART, PD_CHECK_COUNT
+  PD_CHECK_RESPONSE, PD_CHECK_PILOT, PD_CHECK_INPUT_EFUSE, PD_CHECK_AUTOSTART, PD_CHECK_CORE0_STALL, PD_CHECK_COUNT
 } pd_check;
 #define PD_CHECK_BIT(check) (1u << (check))
 extern const char *const pd_check_names[PD_CHECK_COUNT];
@@ -61,6 +61,7 @@ typedef struct {
   int16_t target_centi_c;
   uint16_t kp_ma_per_c, ki_ma_per_c_s;
   bool limits_unlocked;
+  bool core0_stall_disabled; /* Stored separately from the 16 legacy check bits. */
   pd_setup_limits limits;
   pd_runtime_limits runtime;
 } pd_settings;
@@ -71,6 +72,7 @@ bool pd_defaults_band(const pd_settings *settings);
 bool pd_electrical_in_band(uint16_t mv, uint16_t ma);
 bool pd_gains_in_band(uint16_t kp, uint16_t ki);
 static inline bool pd_check_enabled(const pd_settings *settings, pd_check check) {
+  if (check == PD_CHECK_CORE0_STALL) return !settings->core0_stall_disabled;
   return (settings->runtime.checks & PD_CHECK_BIT(check)) != 0;
 }
 uint16_t pd_temp_drive_floor(const pd_settings *settings);

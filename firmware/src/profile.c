@@ -7,6 +7,7 @@
 #define PROFILE_TEMP 2u
 #define PROFILE_ALLOW_SUBAMBIENT 4u
 #define PROFILE_LIMITS_UNLOCKED 8u
+#define PROFILE_CORE0_STALL_DISABLED 16u
 typedef struct {
   uint32_t magic;
   uint16_t version, voltage_mv, current_ma, flags;
@@ -37,7 +38,8 @@ void pd_profile_make(pd_profile *profile, const pd_settings *settings) {
   *profile = (pd_profile){.magic = PROFILE_MAGIC, .version = 5,
     .voltage_mv = settings->voltage_mv, .current_ma = settings->current_ma,
     .flags = PROFILE_PRESENT | (settings->mode == PD_MODE_TEMP ? PROFILE_TEMP : 0u) |
-             (settings->limits_unlocked ? PROFILE_LIMITS_UNLOCKED : 0u),
+             (settings->limits_unlocked ? PROFILE_LIMITS_UNLOCKED : 0u) |
+             (settings->core0_stall_disabled ? PROFILE_CORE0_STALL_DISABLED : 0u),
     .target_centi_c = settings->target_centi_c, .kp_ma_per_c = settings->kp_ma_per_c,
     .ki_ma_per_c_s = settings->ki_ma_per_c_s, .limits = settings->limits, .runtime = settings->runtime};
   profile->crc = checksum(profile, offsetof(pd_profile, crc));
@@ -75,8 +77,11 @@ bool pd_profile_read(const void *record, pd_settings *settings) {
     memcpy(&crc, (const uint8_t *)record + crc_offset, sizeof crc);
     if (crc != checksum(record, crc_offset)) return false;
     memcpy(&profile, record, crc_offset);
-    if ((profile.flags & ~(PROFILE_TEMP | PROFILE_LIMITS_UNLOCKED)) != PROFILE_PRESENT || profile.reserved) return false;
+    unsigned options = PROFILE_TEMP | PROFILE_LIMITS_UNLOCKED;
+    if (prefix.version == 5) options |= PROFILE_CORE0_STALL_DISABLED;
+    if ((profile.flags & ~options) != PROFILE_PRESENT || profile.reserved) return false;
     if (prefix.version == 5) next.runtime = profile.runtime;
+    next.core0_stall_disabled = (profile.flags & PROFILE_CORE0_STALL_DISABLED) != 0;
     next.voltage_mv = profile.voltage_mv;
     next.current_ma = profile.current_ma;
     next.mode = profile.flags & PROFILE_TEMP ? PD_MODE_TEMP : PD_MODE_FIXED;

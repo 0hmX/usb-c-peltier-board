@@ -1,5 +1,7 @@
 #include "pico/stdlib.h"
 #include "pico/bootrom.h"
+#include "pico/flash.h"
+#include "pico/multicore.h"
 #include "hardware/adc.h"
 #include "hardware/i2c.h"
 #include "hardware/flash.h"
@@ -9,12 +11,14 @@
 #include "hardware/sync.h"
 #include "tusb.h"
 #include "command.h"
+#include "pd_user.h"
 #include "profile.h"
 #include "session.h"
 #include "usb_identity.h"
 #include "temperature.h"
 #include "thermal_control.h"
 #include "tusb_config.h"
+#include <stdatomic.h>
 #include <stddef.h>
 #include <stdio.h>
 #include <string.h>
@@ -41,6 +45,8 @@
 #define LIMIT_WINDOW_SAMPLES 4u
 #define I2C_TIMEOUT_US 10000u
 #define MODE_OFF_TIMEOUT_US 1000u
+#define CORE0_STALL_MS 2000u
+#define FLASH_LOCKOUT_MS 25u
 #define PROFILE_OFFSET (PD_PROFILE_ADDRESS - XIP_BASE)
 #define SAFETY_OFFSET (PROFILE_OFFSET - 2 * FLASH_SECTOR_SIZE)
 #ifndef FLASH_VIEW
@@ -60,7 +66,8 @@ typedef enum {
   FAULT_INTERLOCK = 17, FAULT_COLD_FLOOR = 18,
   FAULT_RETIRED_TEC_PATH = 19, FAULT_DRIVER_EN = 20, FAULT_OUTPUT_LOST = 21, FAULT_OUTPUT_PRESENT = 22,
   FAULT_INTERLOCK_SELFTEST = 23, FAULT_INPUT_EFUSE = 24,
-  JOURNAL_AUTOSTART = 25 /* A saved profile was explicitly armed for cold boot. */
+  JOURNAL_AUTOSTART = 25, /* A saved profile was explicitly armed for cold boot. */
+  FAULT_CORE0_STALL = 26
 } fault_code;
 static const char *const fault_names[] = {
   [FAULT_NONE] = "NONE", [FAULT_ADC] = "ADC", [FAULT_PD] = "PD",
@@ -73,7 +80,8 @@ static const char *const fault_names[] = {
   [FAULT_STOP] = "STOP", [FAULT_INTERLOCK] = "INTERLOCK_OPEN", [FAULT_COLD_FLOOR] = "COLD_FLOOR",
   [FAULT_RETIRED_TEC_PATH] = "RESET_OR_PROTECTION", [FAULT_DRIVER_EN] = "DRIVER_EN_SENSE",
   [FAULT_OUTPUT_LOST] = "OUTPUT_LOST", [FAULT_OUTPUT_PRESENT] = "OUTPUT_PRESENT",
-  [FAULT_INTERLOCK_SELFTEST] = "INTERLOCK_SELFTEST", [FAULT_INPUT_EFUSE] = "INPUT_EFUSE"
+  [FAULT_INTERLOCK_SELFTEST] = "INTERLOCK_SELFTEST", [FAULT_INPUT_EFUSE] = "INPUT_EFUSE",
+  [FAULT_CORE0_STALL] = "CORE0_STALL"
 };
 
 typedef struct {
@@ -107,7 +115,7 @@ static pd_settings settings, saved_settings, output_settings;
 static pd_session session;
 static pd_temperature hot_sensor, cold_sensor;
 static pd_thermal_control thermal;
-static bool active, running, constant_current, measurement_ok, saved_valid, usb_started, usb_attached, flash_valid;
+static bool active, running, constant_current, measurement_ok, saved_valid, flash_valid;
 static uint16_t measured_mv, measured_ma, input_mv, program_mv, programmed_ma, programmed_ref;
 static uint16_t settling_ref;
 static uint32_t ref_changed_at;
@@ -118,7 +126,19 @@ static uint32_t limit_mv_sum, limit_ma_sum;
 static uint8_t limit_samples, excessive_windows;
 static fault_code fault;
 static uint32_t boot_deadline;
-static bool boot_pending, boot_autostart, program_present;
+static bool boot_pending, boot_autostart;
+static _Atomic uint32_t program_present, core0_heartbeat;
+enum { MAILBOX_IDLE, MAILBOX_REQUEST, MAILBOX_RESPONSE };
+/* One caller (core0) and one handler (core1). Release/acquire on state
+ * transfers ownership of the payload without a lock either core can strand. */
+static struct {
+  _Atomic uint32_t state;
+  pd_command request;
+  bool read_telemetry;
+  const char *reply;
+  pd_user_status telemetry;
+} mailbox;
+static char reply_text[CFG_TUD_CDC_TX_BUFSIZE - 2]; /* Leave room for CRLF. */
 static uint32_t milliseconds(void) { return (uint32_t)to_ms_since_boot(get_absolute_time()); }
 uint32_t tusb_time_millis_api(void) { return milliseconds(); }
 static void output_transition(void) {
@@ -181,21 +201,29 @@ static void restart_tach_window(void) {
   fan.sampled_raw_edges = tach_raw_edges;
   fan.sampled_gaps = tach_gaps;
 }
+typedef struct {
+  uint32_t offset;
+  const uint8_t *page;
+  bool erase;
+} flash_write;
+static void program_flash(void *context) {
+  const flash_write *write = context;
+  if (write->erase) flash_range_erase(write->offset, FLASH_SECTOR_SIZE);
+  flash_range_program(write->offset, write->page, FLASH_PAGE_SIZE);
+}
 static bool write_flash_page(uint32_t offset, const void *record, size_t size, bool erase) {
   uint8_t page[FLASH_PAGE_SIZE];
   memset(page, 0xFF, sizeof page);
   memcpy(page, record, size);
-  /* Only core 0 is active. Prevent IRQ flash access while XIP is suspended. */
+  flash_write write = {.offset = offset, .page = page, .erase = erase};
   watchdog_update();
+  int result = flash_safe_execute(program_flash, &write, FLASH_LOCKOUT_MS);
+  /* Keep prior fan qualification only until the first complete window. */
   uint32_t interrupts = save_and_disable_interrupts();
-  if (erase) flash_range_erase(offset, FLASH_SECTOR_SIZE);
-  flash_range_program(offset, page, sizeof page);
-  /* IRQs could miss fan edges during flash. Keep the prior qualification
-   * only until the first complete window after this pause. */
   restart_tach_window();
   restore_interrupts(interrupts);
   watchdog_update();
-  return memcmp(page, FLASH_VIEW(offset), sizeof page) == 0;
+  return result == 0 && memcmp(page, FLASH_VIEW(offset), sizeof page) == 0;
 }
 static bool retain_fault(fault_code reason) {
   if (!flash_valid) return false;
@@ -222,7 +250,7 @@ static void fail(fault_code reason, bool protective) {
     /* EN is already clamped. The converter may no longer answer. */
     (void)i2c_write_timeout_us(i2c0, TPS_ADDRESS, off, sizeof off, false, MODE_OFF_TIMEOUT_US);
   }
-  if (protective && !retain_fault(reason)) reason = FAULT_SAVE;
+  if (protective && !retain_fault(reason) && reason != FAULT_CORE0_STALL) reason = FAULT_SAVE;
   if (protective || !session.safety_latched) fault = reason;
   session.safety_latched |= protective;
   gpio_put(PD_FAULT_LED_PIN, true);
@@ -231,7 +259,8 @@ static fault_code scratch_fault(bool watchdog_reset) {
   uint32_t retained = watchdog_hw->scratch[FAULT_SCRATCH_INDEX];
   if ((retained & FAULT_TAG_MASK) == FAULT_TAG) {
     uint32_t code = retained & ~FAULT_TAG_MASK;
-    return code > FAULT_NONE && code < count_of(fault_names) ? (fault_code)code : FAULT_RESET;
+    return code > FAULT_NONE && code < count_of(fault_names) && code != JOURNAL_AUTOSTART ?
+           (fault_code)code : FAULT_RESET;
   }
   if (watchdog_hw->scratch[LEGACY_STOP_SCRATCH_INDEX] == LEGACY_STOP_TAG) return FAULT_STOP;
   return watchdog_reset ? FAULT_RESET : FAULT_NONE;
@@ -259,8 +288,10 @@ static void restore_session(bool watchdog_reset) {
   gpio_put(PD_FAULT_LED_PIN, fault != FAULT_NONE);
 }
 void isr_hardfault(void) {
-  kill();
-  watchdog_hw->scratch[FAULT_SCRATCH_INDEX] = FAULT_TAG | scratch_fault(true);
+  if (get_core_num() == 1) {
+    kill();
+    watchdog_hw->scratch[FAULT_SCRATCH_INDEX] = FAULT_TAG | scratch_fault(true);
+  }
   while (1) tight_loop_contents();
 }
 static void safety_edge(unsigned pin, uint32_t events) {
@@ -321,12 +352,14 @@ static void gpio_init_safe(void) {
   adc_gpio_init(PD_CURRENT_ADC_PIN); adc_gpio_init(PD_VOLTAGE_ADC_PIN);
   adc_gpio_init(PD_INPUT_ADC_PIN); adc_gpio_init(PD_PROGRAM_ADC_PIN);
 }
+static void read_flash_id(void *context) {
+  const uint8_t tx[] = {0x9F,0,0,0};
+  flash_do_cmd(tx, context, sizeof tx);
+}
 static bool flash_identify(void) {
-  uint8_t tx[] = {0x9F,0,0,0}, rx[4];
-  uint32_t interrupts = save_and_disable_interrupts();
-  flash_do_cmd(tx, rx, sizeof tx);
-  restore_interrupts(interrupts);
-  return rx[1] == 0xEF && rx[2] == 0x40 && rx[3] == 0x18;
+  uint8_t rx[4];
+  return flash_safe_execute(read_flash_id, rx, FLASH_LOCKOUT_MS) == 0 &&
+         rx[1] == 0xEF && rx[2] == 0x40 && rx[3] == 0x18;
 }
 static bool sample(unsigned channel, uint16_t *value) {
   adc_select_input(channel); *value = adc_read();
@@ -339,8 +372,8 @@ static bool measure(void) {
   measured_ma = (uint16_t)((uint32_t)current * PD_ADC_REFERENCE_MV * 5u / 4095u);
   input_mv = (uint16_t)((uint32_t)input * PD_ADC_REFERENCE_MV * 172u / (4095u * 22u));
   program_mv = (uint16_t)((uint32_t)program * PD_ADC_REFERENCE_MV * 7u / (4095u * 4u));
-  if (program_mv >= PD_USB_ATTACH_MV) program_present = true;
-  else if (program_mv <= PD_USB_DETACH_MV) program_present = false;
+  if (program_mv >= PD_USB_ATTACH_MV) atomic_store_explicit(&program_present, true, memory_order_relaxed);
+  else if (program_mv <= PD_USB_DETACH_MV) atomic_store_explicit(&program_present, false, memory_order_relaxed);
   return true;
 }
 static bool pd_ready(void) {
@@ -675,8 +708,12 @@ static bool stop_drive(void) {
 static bool cooling_needed(void) {
   return cold_sensor.sixteenths_c * 100 > output_settings.target_centi_c * 16;
 }
+static bool core0_stalled(void) {
+  uint32_t last = atomic_load_explicit(&core0_heartbeat, memory_order_relaxed);
+  return pd_check_enabled(&settings, PD_CHECK_CORE0_STALL) && milliseconds() - last >= CORE0_STALL_MS;
+}
 static void start_output(void) {
-  if (check_interlock()) return;
+  if (core0_stalled() || check_interlock()) return;
   measurement_ok = measure();
   if (!measurement_ok) { fail(FAULT_ADC, true); return; }
   fault_code reason = readback_fault(false);
@@ -709,6 +746,7 @@ static void start_output(void) {
   if (!measurement_ok) { fail(FAULT_ADC, true); return; }
   if (!pd_ready()) { fail(FAULT_PD, false); return; }
   if (autostart && !already_armed && !retain_fault(JOURNAL_AUTOSTART)) { fail(FAULT_SAVE, true); return; }
+  if (core0_stalled()) { fail(FAULT_CORE0_STALL, true); return; }
   memset(&response, 0, sizeof response);
   if (pd_check_enabled(&settings, PD_CHECK_PILOT)) {
     if ((!temp_mode || cooling_needed()) && !start_pilot()) return;
@@ -1008,7 +1046,7 @@ static bool save_profile(void) {
   }
   return saved_valid;
 }
-static void reply(const char *text) { tud_cdc_write_str(text); tud_cdc_write_str("\r\n"); tud_cdc_write_flush(); }
+static void reply(const char *text) { mailbox.reply = text; }
 static void target_text(char *text, size_t size, int centi_c) {
   unsigned magnitude = centi_c < 0 ? (unsigned)-centi_c : (unsigned)centi_c;
   snprintf(text, size, "%s%u.%02u", centi_c < 0 ? "-" : "", magnitude / 100u, magnitude % 100u);
@@ -1053,7 +1091,6 @@ static void status_overrides(char *text, size_t size) {
   }
 }
 static void status(void) {
-  static char line[CFG_TUD_CDC_TX_BUFSIZE - 2]; /* Leave room for CRLF. */
   char hot[85], cold[85]; /* Each probe object needs at most 85 bytes including NUL. */
   static char checks[320], overrides[160];
   char target[12];
@@ -1068,7 +1105,7 @@ static void status(void) {
   const pd_runtime_limits *r = &settings.runtime;
   uint16_t floor_ma = pd_temp_drive_floor(&settings);
   const char *fan_mode = l->fan_mode == PD_FAN_REQUIRED ? "REQUIRED" : l->fan_mode == PD_FAN_ANY ? "ANY" : "OFF";
-  snprintf(line, sizeof line,
+  snprintf(reply_text, sizeof reply_text,
     "{\"run\":%u,\"cc\":%u,\"pd\":%u,\"fault\":\"%s\",\"set_mv\":%u,\"limit_ma\":%u,\"approx_mv\":%u,\"approx_ma\":%u,\"input_mv\":%u,\"saved\":%u,\"boot_ready\":1,"
     "\"active\":%u,\"commissioning\":%u,\"fan_ready\":%u,\"stopped\":%u,\"mode\":\"%s\",\"target_c\":%s,\"kp\":%u,\"ki\":%u,\"drive_ma\":%u,\"demand_ma\":%u,\"duty_pct\":%u,"
     "\"limits\":{\"unlocked\":%u,\"hot_cutoff_cc\":%d,\"cold_floor_cc\":%d,\"cold_cutoff_cc\":%d,\"temp_min_cc\":%d,\"temp_max_cc\":%d,"
@@ -1090,7 +1127,7 @@ static void status(void) {
     l->detach_hot, l->detach_gap, l->flat_gap, l->flat_motion, l->step_hot, l->step_initial_hot, l->step_cold,
     r->input_ma, r->reserve_mw, r->efficiency_pct, r->pd_min_mv, r->pd_max_mv, r->pd_qualify_ms,
     r->pilot_start_ma, r->slew_ma_per_s, r->temp_drive_floor_ma, r->probe_age_ms, r->probe_failures, checks, overrides, hot, cold);
-  reply(line);
+  reply(reply_text);
 }
 static void change_setup_limits(const pd_command *c) {
   if (active) { reply("ERR STOP_FIRST"); return; }
@@ -1132,7 +1169,8 @@ static void change_setup_limits(const pd_command *c) {
   case LIMIT_PROBES:
     r->probe_age_ms = v[0]; r->probe_failures = v[1]; break;
   case LIMIT_CHECK:
-    if (c->enabled) r->checks |= PD_CHECK_BIT(c->check);
+    if (c->check == PD_CHECK_CORE0_STALL) next.core0_stall_disabled = !c->enabled;
+    else if (c->enabled) r->checks |= PD_CHECK_BIT(c->check);
     else r->checks &= ~PD_CHECK_BIT(c->check);
     break;
   }
@@ -1151,9 +1189,8 @@ static void change_setup_limits(const pd_command *c) {
   configure_probes();
   reply(c->kind == CMD_ALLOW_SUBAMBIENT ? "OK ALLOW-SUBAMBIENT" : "OK LIMITS");
 }
-static void command(const char *line) {
-  pd_command c;
-  if (!pd_parse_command(line, &c)) { reply("ERR COMMAND_OR_LIMITS"); return; }
+static void execute_command(pd_command c) {
+  if (boot_pending) { reply("ERR BOOT_PENDING"); return; }
   if (c.kind != CMD_STATUS && c.kind != CMD_HELP) boot_autostart = false;
   switch (c.kind) {
   case CMD_SET:
@@ -1163,13 +1200,17 @@ static void command(const char *line) {
     if (active) { reply("ERR STOP_FIRST"); return; }
     settings.mode = c.mode; reply("OK MODE"); break;
   case CMD_TARGET:
+    if (c.target_centi_c < PD_PROBE_MIN_CC || c.target_centi_c > PD_PROBE_MAX_CC) {
+      reply("ERR COMMAND_OR_LIMITS"); return;
+    }
     settings.target_centi_c = output_settings.target_centi_c =
       pd_clamp_target(&settings.limits, c.target_centi_c);
     if (c.target_centi_c != settings.target_centi_c) {
-      char message[32] = "OK TARGET CLAMPED ";
-      size_t prefix = sizeof "OK TARGET CLAMPED " - 1u;
-      target_text(message + prefix, sizeof message - prefix, settings.target_centi_c);
-      reply(message);
+      const char prefix[] = "OK TARGET CLAMPED ";
+      memcpy(reply_text, prefix, sizeof prefix);
+      target_text(reply_text + sizeof prefix - 1u, sizeof reply_text - sizeof prefix + 1u,
+                  settings.target_centi_c);
+      reply(reply_text);
     } else reply("OK TARGET");
     break;
   case CMD_ALLOW_SUBAMBIENT:
@@ -1208,7 +1249,20 @@ static void command(const char *line) {
     if (session.safety_latched || check_interlock()) { reply("ERR RUN_REQUIRED"); break; }
     fault = FAULT_NONE;
     gpio_put(PD_FAULT_LED_PIN, false); reply("OK CLEAR"); break;
-  case CMD_STATUS: status(); break;
+  case CMD_STATUS:
+    if (mailbox.read_telemetry) {
+      uint32_t now = milliseconds();
+      mailbox.telemetry = (pd_user_status){
+        .set_mv = settings.voltage_mv, .limit_ma = settings.current_ma, .measured_mv = measured_mv,
+        .measured_ma = measured_ma, .input_mv = input_mv, .target_centi_c = settings.target_centi_c,
+        .hot_sixteenths_c = hot_sensor.sixteenths_c, .cold_sixteenths_c = cold_sensor.sixteenths_c,
+        .active = active, .running = running, .temp_mode = settings.mode == PD_MODE_TEMP,
+        .pd_ready = pd_ready(), .fan_ready = fan_ready(), .hot_valid = pd_temp_fresh(&hot_sensor, now),
+        .cold_valid = pd_temp_fresh(&cold_sensor, now), .fault = fault_names[fault],
+      };
+      reply("OK STATUS");
+    } else status();
+    break;
   case CMD_BOOT:
     stop_drive(); kill(); reply("OK BOOT");
     boot_pending = true; boot_deadline = milliseconds() + 50u; break;
@@ -1218,26 +1272,70 @@ static void command(const char *line) {
   default: reply("ERR COMMAND"); break;
   }
 }
+static void service_mailbox(void) {
+  if (atomic_load_explicit(&mailbox.state, memory_order_acquire) != MAILBOX_REQUEST) return;
+  execute_command(mailbox.request);
+  atomic_store_explicit(&mailbox.state, MAILBOX_RESPONSE, memory_order_release);
+}
+
+static bool usb_started, usb_attached, usb_boot_pending;
+static const char *request(pd_command command, pd_user_status *telemetry) {
+  if (get_core_num() != 0) return "ERR CORE";
+  mailbox.request = command;
+  mailbox.read_telemetry = telemetry != NULL;
+  atomic_store_explicit(&mailbox.state, MAILBOX_REQUEST, memory_order_release);
+  while (atomic_load_explicit(&mailbox.state, memory_order_acquire) != MAILBOX_RESPONSE) {
+    if (usb_started) tud_task();
+    tight_loop_contents();
+  }
+  const char *text = mailbox.reply;
+  if (telemetry && text[0] == 'O') *telemetry = mailbox.telemetry;
+  atomic_store_explicit(&mailbox.state, MAILBOX_IDLE, memory_order_relaxed);
+  return text;
+}
+bool pd_user_set(uint16_t mv, uint16_t ma) {
+  return request((pd_command){.kind = CMD_SET, .voltage_mv = mv, .current_ma = ma}, NULL)[0] == 'O';
+}
+bool pd_user_temp_mode(bool enabled) {
+  return request((pd_command){.kind = CMD_MODE, .mode = enabled ? PD_MODE_TEMP : PD_MODE_FIXED}, NULL)[0] == 'O';
+}
+bool pd_user_target(int16_t centi_c) {
+  return request((pd_command){.kind = CMD_TARGET, .target_centi_c = centi_c}, NULL)[0] == 'O';
+}
+bool pd_user_start(void) { return request((pd_command){.kind = CMD_RUN}, NULL)[0] == 'O'; }
+bool pd_user_stop(void) { return request((pd_command){.kind = CMD_STOP}, NULL)[0] == 'O'; }
+bool pd_user_read_status(pd_user_status *status) {
+  return status && request((pd_command){.kind = CMD_STATUS}, status)[0] == 'O';
+}
+static void cdc_send_line(const char *text) { tud_cdc_write_str(text); tud_cdc_write_str("\r\n"); tud_cdc_write_flush(); }
+static void command(const char *line) {
+  pd_command parsed;
+  if (!pd_parse_command(line, &parsed)) { cdc_send_line("ERR COMMAND_OR_LIMITS"); return; }
+  const char *text = request(parsed, NULL);
+  cdc_send_line(text);
+  if (parsed.kind == CMD_BOOT && text[0] == 'O') usb_boot_pending = true;
+}
 static void usb_task(void) {
   static char line[64]; static unsigned length; static bool overflow;
-  if (program_present && !usb_started) {
+  bool present = atomic_load_explicit(&program_present, memory_order_relaxed);
+  if (present && !usb_started) {
     tusb_rhport_init_t init = {.role = TUSB_ROLE_DEVICE, .speed = TUSB_SPEED_FULL};
     usb_started = tusb_init(0, &init); usb_attached = usb_started;
-  } else if (usb_started && program_present != usb_attached) {
-    if (program_present) tud_connect(); else tud_disconnect();
-    usb_attached = program_present;
+  } else if (usb_started && present != usb_attached) {
+    if (present) tud_connect(); else tud_disconnect();
+    usb_attached = present;
   }
-  if (!program_present) { length = 0; overflow = false; }
+  if (!present) { length = 0; overflow = false; }
   if (!usb_started) return;
   tud_task(); /* USB detach does not change an operating PD output. */
-  if (!program_present || !tud_cdc_connected()) { length = 0; overflow = false; return; }
-  if (tud_cdc_write_available() < CFG_TUD_CDC_TX_BUFSIZE || boot_pending) return;
+  if (!present || !tud_cdc_connected()) { length = 0; overflow = false; return; }
+  if (tud_cdc_write_available() < CFG_TUD_CDC_TX_BUFSIZE || usb_boot_pending) return;
   unsigned budget = 64;
   while (budget-- && tud_cdc_available()) {
     char ch; tud_cdc_read(&ch, 1);
     if (ch == '\r' || ch == '\n') {
       if (!length && !overflow) continue;
-      if (overflow) reply("ERR LINE_TOO_LONG"); else { line[length] = 0; command(line); }
+      if (overflow) cdc_send_line("ERR LINE_TOO_LONG"); else { line[length] = 0; command(line); }
       length = 0; overflow = false; break;
     }
     if (ch >= 'a' && ch <= 'z') ch = (char)(ch - 'a' + 'A');
@@ -1253,6 +1351,7 @@ static void poll_power(void) {
   bool input_fault = check_input_fault(was_qualified || pd_qualified || active);
   if (!measurement_ok && !session.safety_latched) fail(FAULT_ADC, true);
   update_fan(now, pd_qualified && !input_fault);
+  if (active && core0_stalled()) fail(FAULT_CORE0_STALL, true);
   check_output();
   if (boot_autostart && !session.safety_latched && pd_qualified && fan_ready() &&
       !waiting_for_probe(temperature_fault(now, &settings))) {
@@ -1260,14 +1359,26 @@ static void poll_power(void) {
     if (active || session.safety_latched) boot_autostart = false;
   }
 }
-int main(void) {
+static void supervise_once(void) {
+  poll_power();
+  service_mailbox();
+  if (boot_pending && (int32_t)(milliseconds() - boot_deadline) >= 0) {
+    kill(); watchdog_disable(); reset_usb_boot(0, 0); /* No ROM activity GPIO. */
+  }
+  if (!boot_pending) {
+    pd_temp_tick(&hot_sensor, &pd_onewire_bus, milliseconds());
+    pd_temp_tick(&cold_sensor, &pd_onewire_bus, milliseconds());
+  }
+  watchdog_update();
+}
+static void supervisor(void) {
   gpio_init_safe(); kill();
   pd_onewire_init(PD_HOT_SENSOR_PIN); pd_onewire_init(PD_COLD_SENSOR_PIN);
   pd_temp_init(&hot_sensor, PD_HOT_SENSOR_PIN, milliseconds());
   pd_temp_init(&cold_sensor, PD_COLD_SENSOR_PIN, milliseconds());
   bool watchdog_reset = watchdog_enable_caused_reboot();
   watchdog_enable(500, false);
-  flash_valid = flash_identify(); pd_usb_identity_init();
+  flash_valid = flash_identify();
   pd_defaults(&settings);
   saved_valid = flash_valid && pd_profile_read(FLASH_VIEW(PROFILE_OFFSET), &saved_settings);
   if (saved_valid) settings = saved_settings;
@@ -1275,15 +1386,25 @@ int main(void) {
   configure_probes();
   restore_session(watchdog_reset);
   while (1) {
-    poll_power();
+    supervise_once();
+    sleep_ms(10);
+  }
+}
+
+static void core0_alive(void) {
+  atomic_store_explicit(&core0_heartbeat, milliseconds(), memory_order_relaxed);
+}
+int main(void) {
+  pd_usb_identity_init();
+  flash_safe_execute_core_init();
+  core0_alive();
+  multicore_launch_core1(supervisor);
+  core0_alive();
+  user_setup();
+  while (1) {
+    core0_alive();
     usb_task();
-    if (boot_pending && (int32_t)(milliseconds() - boot_deadline) >= 0) {
-      kill(); watchdog_disable(); reset_usb_boot(0, 0); /* No ROM activity GPIO. */
-    }
-    if (!boot_pending) {
-      pd_temp_tick(&hot_sensor, &pd_onewire_bus, milliseconds());
-      pd_temp_tick(&cold_sensor, &pd_onewire_bus, milliseconds());
-    }
-    watchdog_update(); sleep_ms(10);
+    user_loop();
+    sleep_ms(1);
   }
 }

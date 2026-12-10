@@ -16,7 +16,7 @@ static const pd_setup_limits default_limits = {
 const char *const pd_check_names[PD_CHECK_COUNT] = {
   "budget", "pd-window", "pd-fault", "interlock-test", "delivery", "driver-fault",
   "output-present", "output-limit", "hot-cutoff", "cold-cutoff", "cold-floor", "probes",
-  "response", "pilot", "input-efuse", "autostart",
+  "response", "pilot", "input-efuse", "autostart", "core0-stall",
 };
 static const pd_runtime_limits default_runtime = {
   .checks = PD_CHECK_BIT(PD_CHECK_AUTOSTART) - 1u,
@@ -65,7 +65,7 @@ bool pd_defaults_band(const pd_settings *s) {
   const pd_runtime_limits *r = &s->runtime, *dr = &default_runtime;
   if (!pd_electrical_in_band(s->voltage_mv, s->current_ma) ||
       !pd_gains_in_band(s->kp_ma_per_c, s->ki_ma_per_c_s) ||
-      r->checks != dr->checks || r->input_ma > dr->input_ma || r->reserve_mw < dr->reserve_mw ||
+      s->core0_stall_disabled || r->checks != dr->checks || r->input_ma > dr->input_ma || r->reserve_mw < dr->reserve_mw ||
       r->efficiency_pct > dr->efficiency_pct || r->pd_min_mv < dr->pd_min_mv ||
       r->pd_max_mv > dr->pd_max_mv || r->pd_qualify_ms < dr->pd_qualify_ms ||
       r->pilot_start_ma > dr->pilot_start_ma || !r->slew_ma_per_s || r->slew_ma_per_s > dr->slew_ma_per_s ||
