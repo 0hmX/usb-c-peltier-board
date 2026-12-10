@@ -24,16 +24,28 @@ int main(void) {
   pd_settings before = s;
   assert(!pd_set(&s, 15000, 6050) && memcmp(&s, &before, sizeof s) == 0);
   const pd_drive full = {15000, 6000};
-  assert(pd_budget_drive(20000, full, 0).ma == 4300);
-  assert(pd_budget_drive(20000, full, 1600).ma == 6000);
-  assert(pd_budget_drive(20000, full, 30000).ma == 4300);
+  assert(pd_budget_drive(&s, 20000, full, 0).ma == 4300);
+  assert(pd_budget_drive(&s, 20000, full, 1600).ma == 6000);
+  assert(pd_budget_drive(&s, 20000, full, 30000).ma == 4300);
   for (unsigned input = 18000; input <= 22000; input += 100) {
     for (unsigned mohms = 0; mohms <= 30000; mohms += 100) {
-      pd_drive drive = pd_budget_drive((uint16_t)input, full, mohms);
+      pd_drive drive = pd_budget_drive(&s, (uint16_t)input, full, mohms);
       assert(drive.mv <= full.mv && drive.ma <= full.ma && drive.ma % 50u == 0);
       assert(drive.mv * (uint32_t)drive.ma <= (4100u * input - 6000000u) / 100u * 85u);
     }
   }
+  s.limits_unlocked = true;
+  assert(pd_set(&s, UINT16_MAX, UINT16_MAX) && s.voltage_mv == 15965 && s.current_ma == 6350);
+  assert(pd_reference_code(s.voltage_mv) == 2047 && pd_current_code(s.current_ma) == 0xFF);
+  assert(pd_set(&s, 0, 0) && s.voltage_mv == 802 && s.current_ma == 0);
+  assert(pd_reference_code(0) == 27 && pd_current_code(0) == 0x80);
+  assert(pd_set(&s, 900, 149) && s.voltage_mv == 900 && s.current_ma == 100);
+  s.runtime.input_ma = 5000;
+  s.runtime.reserve_mw = 10000;
+  s.runtime.efficiency_pct = 50;
+  assert(pd_input_current_limit(&s, 20000, 15000) == 3000);
+  s.runtime.checks &= ~PD_CHECK_BIT(PD_CHECK_BUDGET);
+  assert(pd_budget_drive(&s, 0, full, 0).ma == full.ma);
   pd_command c;
   assert(pd_parse_command("SET 12000 5500", &c) && c.kind == CMD_SET && c.voltage_mv == 12000 && c.current_ma == 5500);
   assert(pd_parse_command(" \tSET\t15000 4800  ", &c));
@@ -47,8 +59,8 @@ int main(void) {
   assert(pd_parse_command("TARGET -55.0", &c) && c.kind == CMD_TARGET && c.target_centi_c == -5500);
   assert(pd_parse_command("TARGET +50", &c) && c.target_centi_c == 5000);
   assert(pd_parse_command(" GAINS\t375 7 ", &c) && c.kind == CMD_GAINS && c.kp_ma_per_c == 375 && c.ki_ma_per_c_s == 7);
-  assert(pd_parse_command("ALLOW-SUBAMBIENT ON", &c) && c.kind == CMD_ALLOW_SUBAMBIENT && c.allow_subambient);
-  assert(pd_parse_command("ALLOW-SUBAMBIENT OFF", &c) && c.kind == CMD_ALLOW_SUBAMBIENT && !c.allow_subambient);
+  assert(pd_parse_command("ALLOW-SUBAMBIENT ON", &c) && c.kind == CMD_ALLOW_SUBAMBIENT && c.enabled);
+  assert(pd_parse_command("ALLOW-SUBAMBIENT OFF", &c) && c.kind == CMD_ALLOW_SUBAMBIENT && !c.enabled);
   assert(pd_parse_command("UNLOCK \tLIMITS ", &c) && c.kind == CMD_UNLOCK_LIMITS);
   assert(pd_parse_command("LOCK LIMITS", &c) && c.kind == CMD_LOCK_LIMITS);
   assert(pd_parse_command("LIMITS COLD -5.25 52.75", &c) && c.limit == LIMIT_COLD &&
@@ -59,12 +71,17 @@ int main(void) {
   assert(pd_parse_command("LIMITS FAN OFF", &c) && c.fan_mode == PD_FAN_OFF);
   assert(pd_parse_command("LIMITS RESPONSE 12 16 2 8 10 45 75", &c) && c.limit == LIMIT_RESPONSE &&
          c.values[6] == 75);
-  const char *invalid[] = {"SET 15000 6050","SET 2000 500","SET 12001 5500","SET 12000 5510",
+  assert(pd_parse_command("SET 15965 6350", &c) && c.voltage_mv == 15965 && c.current_ma == 6350);
+  assert(pd_parse_command("GAINS 65535 0", &c) && c.kp_ma_per_c == 65535 && c.ki_ma_per_c_s == 0);
+  assert(pd_parse_command("LIMITS CHECK PD-FAULT OFF", &c) && c.check == PD_CHECK_PD_FAULT && !c.enabled);
+  assert(pd_parse_command("LIMITS PD 9000 17000 0", &c) && c.enabled && c.values[2] == 0);
+  assert(pd_parse_command("LIMITS PD 9000 17000", &c) && !c.enabled);
+  const char *invalid[] = {"LIMITS CHECK BUDGET ON OFF", "LIMITS CHECK BUDGETISH OFF",
     "SET -12000 5500","SET +12000 5500","SET 999999999999999999999 5500","SET 12000 65536",
     "SET 12000","SET 12000 5500 RUN","SET 12.0 5.5","RUNNOW","STOP 1","", "SET12000 5500",
     "TARGET - 20", "TARGET 20.", "TARGET .25", "TARGET 20.001", "TARGET -55.01",
-    "TARGET 85.01", "TARGET 20 25", "TARGET NAN", "MODE", "MODE PID", "MODE TEMP 1",
-    "GAINS 2001 5", "GAINS 300 0", "GAINS 300 201", "GAINS 300.5 5",
+    "TARGET 125.01", "TARGET 20 25", "TARGET NAN", "MODE", "MODE PID", "MODE TEMP 1",
+    "GAINS 300.5 5",
     "ALLOW-SUBAMBIENT", "ALLOW-SUBAMBIENT YES", "ALLOW-SUBAMBIENT OFF ON",
     "UNLOCK LIMITS NOW", "LOCK LIMIT", "LIMITSHOT 55", "LIMITS HOT 55.001", "LIMITS COLD 10-15",
     "LIMITS FAN OFF 600 4400", "LIMITS FAN REQUIRED 600", "LIMITS FAN REQUIRED600 4400",
