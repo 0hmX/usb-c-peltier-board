@@ -17,8 +17,8 @@ export function TemperaturePorts() {
       schX={10} schY={-5} schSheetName="SENSORS" noConnect={["pin4"]}
       connections={{ pin1: "net.COLD_PROBE_3V3", pin2: "net.COLD_SENSOR_DATA", pin3: "net.GND" }} />
     {([
-      { side: "HOT", schY: 4, pullY: 10, seriesY: 6, pullX: 20.65, capX: 19, capY: 3, limitX: 21.3, limitY: 7.85, clampX: 24.66, clampY: 10 },
-      { side: "COLD", schY: -5, pullY: -5.3, seriesY: -10.7, pullX: 22.4, capX: 22.4, capY: -2, limitX: 19.0, limitY: -5.0, clampX: 23.0, clampY: -8.08 },
+      { side: "HOT", schY: 4, pullY: 10, seriesY: 6, pullX: 20.65, capX: 19, capY: 3, limitX: 21.3, limitY: 7.85, clampX: 39.66, clampY: 10 },
+      { side: "COLD", schY: -5, pullY: -5.3, seriesY: -10.7, pullX: 22.4, capX: 22.4, capY: -2, limitX: 19.0, limitY: -5.0, clampX: 38.0, clampY: -8.08 },
     ] as const).map(({ side, schY, pullX, pullY, seriesY, capX, capY, limitX, limitY, clampX, clampY }) => {
       const supply = `net.${side}_PROBE_3V3`, data = `net.${side}_SENSOR_DATA`
       return <Fragment key={side}>

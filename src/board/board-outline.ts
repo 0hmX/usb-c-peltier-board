@@ -1,5 +1,5 @@
 export const boardSize = {
-  width: 73.4,
+  width: 103.4,
   height: 75.4,
   thickness: 1.6,
   outlineOffsetX: -3.3,
@@ -7,9 +7,9 @@ export const boardSize = {
 } as const
 
 export const boardMounts = [
-  [-35.3, -33.4],
-  [-35.3, -8.6],
-  [-35.3, 32.4],
-  [28.5, -33.7],
-  [28.5, 32.4],
+  [-50.3, -33.4],
+  [-50.3, -8.6],
+  [-50.3, 32.4],
+  [43.5, -33.7],
+  [43.5, 32.4],
 ] as const

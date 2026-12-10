@@ -28,7 +28,7 @@ Mount the electronics above the cold plate. Route the probe and TEC cables down 
 
 ## Board and build
 
-The **73.4 × 75.4 mm, four-layer board** uses broad power copper, Kelvin shunt sensing, an inner1 ground plane and an inner2 USB ground reference. Both USB ports face left. The TEC, probe, fan and interlock connectors are top-entry. The ten marked copper debug pads are excluded from the assembly BOM. The interlock transistors, input protection and fan PTC use underside placements. [PCB assembly inventory](docs/component-sourcing.csv)
+The **103.4 × 75.4 mm, four-layer board** uses broad power copper, Kelvin shunt sensing, an inner1 ground plane and an inner2 USB ground reference. Both USB ports face left. The TEC, probe, fan and interlock connectors are top-entry. The ten marked copper debug pads are excluded from the assembly BOM. The interlock transistors, input protection and fan PTC use underside placements. [PCB assembly inventory](docs/component-sourcing.csv)
 
 ```sh
 bun install --frozen-lockfile
