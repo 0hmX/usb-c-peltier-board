@@ -1,3 +1,4 @@
+import { SMF6_0A } from "../../imports/SMF6_0A"
 import { TPS259474ARPWR } from "../../imports/TPS259474ARPWR"
 import { BZT52C5V1S } from "../../imports/BZT52C5V1S"
 import { USB4085_GF_A } from "../../imports/USB4085_GF_A"
@@ -26,6 +27,9 @@ function ProgrammingInputProtection() {
       noConnect={["pin3", "pin7", "pin10"]} />
     <Capacitor100nF name="C_PROGRAM_RAW" maxVoltageRating="50V" pcbX={-31.9} pcbY={-13.55} pcbRotation={0} layer="bottom"
       schX={-9} schY={2} schRotation={270} schSheetName={programProtectionSheet}
+      connections={{ pin1: "net.PROGRAM_VBUS_RAW", pin2: "net.GND" }} />
+    <SMF6_0A name="D_PROGRAM_TVS" pcbX={-35.75} pcbY={-17.75} layer="bottom"
+      schX={-11} schY={2} schRotation={90} schSheetName={programProtectionSheet}
       connections={{ pin1: "net.PROGRAM_VBUS_RAW", pin2: "net.GND" }} />
     <Resistor0603 name="R_PROGRAM_OVP_EN" resistance="360k" pcbX={-29.8} pcbY={-9.5} pcbRotation={0} layer="bottom"
       schX={-9} schY={-1} schSheetName={programProtectionSheet}

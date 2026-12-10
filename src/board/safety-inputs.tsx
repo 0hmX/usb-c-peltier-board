@@ -1,4 +1,5 @@
 import { AO3400A } from "../../imports/AO3400A"
+import { BAT54WS } from "../../imports/BAT54WS"
 import { TMP709AIDBVR } from "../../imports/TMP709AIDBVR"
 import { A_0603WAF1001T5E as Resistor0603 } from "../../imports/A_0603WAF1001T5E"
 import { B2B_XH_A_LF__SN_ as InterlockHeader } from "../../imports/B2B_XH_A_LF__SN_"
@@ -46,6 +47,18 @@ export function SafetyInputs() {
     <Capacitor10nF name="C_THERM_GATE" maxVoltageRating="50V" pcbX={5.6} pcbY={-34.05} pcbRotation={180} layer="bottom"
       schX={5.6} schY={-8} schRotation={270} schSheetName="SAFETY"
       connections={{ pin1: "net.BOARD_THERM_GATE", pin2: "net.GND" }} />
+    {/* GP14 can only sink the gate of the series interrupt. The diode blocks
+        sourcing gate current even if the test MOSFET's gate shorts to its drain. */}
+    <AO3400A name="Q_LOOP_TEST" pcbX={10} pcbY={-34.5}
+      schX={9.5} schY={-1.5} schSheetName="BOARD_THERM"
+      connections={{ pin1: "net.LOOP_TEST", pin2: "net.GND", pin3: "net.LOOP_TEST_DRAIN" }} />
+    <BAT54WS name="D_LOOP_TEST" pcbX={7.85} pcbY={-37.42} pcbRotation={180}
+      schX={6} schY={-1.5} schRotation={180} schSheetName="BOARD_THERM"
+      connections={{ pin1: "net.LOOP_TEST_DRAIN", pin2: "net.BOARD_THERM_GATE" }} />
+    <Resistor0603 name="R_LOOP_TEST_OFF" resistance="100k" pcbX={9} pcbY={-31}
+      schX={10.5} schY={-4.6} schRotation={270} schSheetName="BOARD_THERM"
+      manufacturerPartNumber="0603WAF1003T5E" supplierPartNumbers={{ jlcpcb: ["C25803"] }}
+      connections={{ pin1: "net.LOOP_TEST", pin2: "net.GND" }} />
     <MMBT3904_RANGE_100_300_ name="Q_LOOP_OK" pcbX={2.25} pcbY={-34.75} pcbRotation={0} layer="bottom"
       schX={7.8} schY={-5.6} schSheetName="SAFETY"
       connections={{ pin1: "net.INTERLOCK_RECEIVE", pin2: "net.GND", pin3: "net.INTERLOCK_CLOSED_N" }} />
@@ -90,7 +103,7 @@ export function SafetyInputs() {
     <Resistor0603 name="R_INTERLOCK_SENSE" resistance="1k" pcbX={1.25} pcbY={-31.25} pcbRotation={180}
       schX={2} schY={-2} schRotation={180} schSheetName="SAFETY"
       connections={{ pin1: "net.INTERLOCK_OK", pin2: "net.INTERLOCK_SENSE" }} />
-    <Capacitor100nF name="C_INTERLOCK_SENSE" maxVoltageRating="50V" pcbX={-3.4} pcbY={-21} pcbRotation={270}
+    <Capacitor100nF name="C_INTERLOCK_SENSE" maxVoltageRating="50V" pcbX={-3.595} pcbY={-21} pcbRotation={270}
       schX={11.5} schY={-4} schRotation={270} schSheetName="SAFETY"
       connections={{ pin1: "net.INTERLOCK_OK", pin2: "net.GND" }} />
     <Resistor0603 name="R_INTERLOCK_PULLUP" resistance="10k" pcbX={-7.6} pcbY={-25.45}

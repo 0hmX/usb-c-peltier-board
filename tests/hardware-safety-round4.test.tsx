@@ -126,7 +126,7 @@ test("the enclosure BOM puts one DC-rated STOP pole in TEC+ and the other in the
   expect(enclosure).toMatch(/HKW9700 NC.*70 °C.*8 A at 24 V DC/)
 })
 
-test("GP13 reads the converter EN through the 3.3 V threshold buffer and GP12 stays NC", () => {
+test("GP13 reads the converter EN through the 3.3 V threshold buffer", () => {
   expect(pinNets("U_DRIVER.1")).toEqual(["DRIVER_ENABLE"])
   expect(pinNets("R_EN_SENSE.1")).toEqual(["DRIVER_ENABLE"])
   expect(pinNets("R_EN_SENSE.2")).toEqual(["DRIVER_EN_SAMPLE"])
@@ -141,7 +141,6 @@ test("GP13 reads the converter EN through the 3.3 V threshold buffer and GP12 st
   expect(sourcePart("R_EN_REF_TOP")).toMatchObject({ resistance: 100_000 })
   expect(sourcePart("R_EN_REF_BOTTOM")).toMatchObject({ resistance: 240_000 })
   expect(pinNets("U_MCU.16")).toEqual(["DRIVER_EN_SENSE"])
-  expect(pinNets("U_MCU.15")).toEqual([])
 })
 
 test("the PD surge shunt is ahead of the eFuse that protects the 30 V loads", () => {

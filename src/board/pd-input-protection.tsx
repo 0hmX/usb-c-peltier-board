@@ -1,3 +1,4 @@
+import { TVS2200DRVR } from "../../imports/TVS2200DRVR"
 import { TPS26630RGER } from "../../imports/TPS26630RGER"
 import { A_0603WAF1001T5E as Resistor0603 } from "../../imports/A_0603WAF1001T5E"
 import { CL10B103KB8NNNC as Capacitor10nF } from "../../imports/CL10B103KB8NNNC"
@@ -15,8 +16,17 @@ export function PdInputProtection() {
         topSide: [3, 4, 11, 12, 19, 20, 21, 22, 23, 24] }}
       connections={{ pin1: "net.PD_SURGE_IN", pin2: "net.PD_SURGE_IN", pin5: "net.PD_SURGE_IN", pin6: "net.PD_UVLO_SET",
         pin7: "net.PD_OVP_SET", pin8: "net.GND", pin9: "net.PD_EFUSE_SLEW", pin10: "net.PD_EFUSE_ILIM",
-        pin15: "net.GND", pin17: "net.VBUS_FUSED", pin18: "net.VBUS_FUSED", pin25: "net.GND" }}
-      noConnect={["pin3", "pin4", "pin11", "pin12", "pin13", "pin14", "pin16", "pin19", "pin20", "pin21", "pin22", "pin23", "pin24"]} />
+        pin14: "net.EFUSE_FLT", pin15: "net.GND", pin17: "net.VBUS_FUSED", pin18: "net.VBUS_FUSED", pin25: "net.GND" }}
+      noConnect={["pin3", "pin4", "pin11", "pin12", "pin13", "pin16", "pin19", "pin20", "pin21", "pin22", "pin23", "pin24"]} />
+    <Resistor0603 name="R_EFUSE_FLT_PULLUP" resistance="10k" pcbX={-8.5} pcbY={-23} pcbRotation={90} layer="bottom"
+      schX={4} schY={4} schRotation={270} schSheetName={sheet}
+      manufacturerPartNumber="0603WAF1002T5E" supplierPartNumbers={{ jlcpcb: ["C25804"] }}
+      connections={{ pin1: "net.CTRL_3V3", pin2: "net.EFUSE_FLT" }} />
+    <TVS2200DRVR name="D_FUSED_TVS" pcbX={-36.75} pcbY={18} pcbRotation={270} layer="bottom"
+      schX={8} schY={-0.5} schWidth={1.865} schSheetName={sheet}
+      schPinArrangement={{ leftSide: [4, 5, 6], rightSide: [1, 2, 3, 7] }}
+      connections={{ pin1: "net.GND", pin2: "net.GND", pin3: "net.GND", pin7: "net.GND",
+        pin4: "net.VBUS_FUSED", pin5: "net.VBUS_FUSED", pin6: "net.VBUS_FUSED" }} />
     <Resistor0603 name="R_PD_UVLO_HIGH" resistance="24.9k" manufacturerPartNumber="0603WAF2492T5E"
       supplierPartNumbers={{ jlcpcb: ["C25962"] }} pcbX={-29.1} pcbY={24.4}
       schX={-8} schY={-3} schSheetName={sheet}
