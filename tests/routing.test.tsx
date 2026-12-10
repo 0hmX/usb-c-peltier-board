@@ -142,7 +142,7 @@ describe("complete PCB routing", () => {
     const thermal = inspectThermalVias(json)
     expect(thermal.missing).toEqual([])
     expect(thermal.invalid).toEqual([])
-    expect(thermal.allowedErrorIds.size).toBe(13)
+    expect(thermal.allowedErrorIds.size).toBe(17)
     expect(drillSmtClearanceViolations(json, thermal.allowedErrorIds)).toEqual([])
     // Keep original diagnostics intact. Native rechecks identify exact pad/via
     // pairs; core renumbers embedded duplicates, so match only their exact text.

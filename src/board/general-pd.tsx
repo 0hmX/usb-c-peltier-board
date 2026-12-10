@@ -63,7 +63,7 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
         pin2: "net.GND", pin8: "net.GND", pin9: "net.GND", pin16: "net.GND", pin17: "net.GND",
         pin3: "net.VBUS_RAW", pin7: "net.VBUS_RAW", pin10: "net.VBUS_RAW", pin15: "net.VBUS_RAW" }}
       noConnect={["pin4", "pin5", "pin6", "pin11", "pin12", "pin13"]} />
-    <A_0451007_MRL name="F_USB" pcbX={-33.15} pcbY={22.65} pcbRotation={90}
+    <A_0451007_MRL name="F_USB" pcbX={-35.25} pcbY={22.65} pcbRotation={90}
       schX={-8} schY={3.5} schSheetName="PD"
       connections={{ pin1: "net.VBUS_RAW", pin2: "net.PD_SURGE_IN" }} />
     <SMBJ22A name="D_VBUS_TVS" pcbX={-28.75} pcbY={28.2} pcbRotation={270} layer="bottom"

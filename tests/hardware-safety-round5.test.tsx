@@ -51,6 +51,24 @@ test("PD input passes the initial 5 V contract and disconnects on overvoltage", 
   expect(pinNet("U_PD_EFUSE.7")).toEqual(["PD_OVP_SET"])
 })
 
+test("PROGRAM OVLO passes USB power and trips near 5.5 V", () => {
+  const part = (name: string) => board.db.source_component.list().find(candidate => candidate.name === name)
+  const upper = 35_700
+  const lower = 10_000
+  expect(part("R_PROGRAM_OVLO_TOP")).toMatchObject({ resistance: upper })
+  expect(part("R_PROGRAM_OVLO_BOTTOM")).toMatchObject({ resistance: lower })
+  expect(part("R_PROGRAM_OVP_EN")).toMatchObject({ resistance: 360_000 })
+  expect(1.2 * (1 + upper / lower)).toBeWithin(5.45, 5.55)
+  const lowTrip = 1.183 * (1 + upper * 0.999 / (lower * 1.01)) - upper * 1.001 * 0.1e-6
+  const highTrip = 1.223 * (1 + upper * 1.001 / (lower * 0.99)) + upper * 1.001 * 0.1e-6
+  expect(lowTrip).toBeGreaterThan(5.25)
+  expect(highTrip).toBeLessThan(5.7)
+})
+
+test("bottom PD input and eFuse output copper maintain 0.5 mm separation", () => {
+  expect(copper.gapBetweenNets("VBUS_RAW", "VBUS_FUSED", "bottom")).toBeGreaterThanOrEqual(0.5)
+})
+
 test("bottom SMD lands clear plated through-hole lands by 1 mm", () => {
   expect(copper.bottomSmdToPthGaps(1)).toEqual([])
 })
