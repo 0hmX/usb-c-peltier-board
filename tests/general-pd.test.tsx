@@ -97,7 +97,10 @@ describe("general USB-C PD Peltier driver", () => {
     const placed = placedComponents(circuit)
     const nameOf = (id: string) => parts.find(part => part.source_component_id === id)?.name ?? id
     expect(placed.filter(part => part.layer === "bottom").map(part => nameOf(part.source_component_id)).sort())
-      .toEqual(["D_VBUS_TVS", "F_FAN", "F_USB", "Q_INTERLOCK_KILL", "Q_MCU_RELEASE", "R_INTERLOCK_BIAS"])
+      .toEqual([
+        "D_THERMO_ESD", "D_VBUS_TVS", "F_FAN", "F_USB", "Q_INTERLOCK_KILL", "Q_LOOP_OK", "Q_MCU_RELEASE",
+        "Q_THERM_SERIES", "R_INTERLOCK_BIAS", "R_INTERLOCK_KILL_OFF", "R_INTERLOCK_RECEIVE", "R_THERM_GATE_OFF",
+      ])
     const outOfBounds = placed.filter(part =>
       Math.abs(part.center.x - board.center.x) + part.width / 2 > width / 2 + 0.01 ||
       Math.abs(part.center.y - board.center.y) + part.height / 2 > height / 2 + 0.01)
@@ -399,7 +402,7 @@ describe("general USB-C PD Peltier driver", () => {
     expect(pinNet("D_INTERLOCK_ESD", 1)).toBe("INTERLOCK_LOOP")
     expect(pinNet("D_INTERLOCK_ESD", 2)).toBe("INTERLOCK_RETURN")
     expect(pinNet("D_INTERLOCK_ESD", 3)).toBe("GND")
-    expect(pinNet("D_INTERLOCK_ISOLATE", 3)).toBe("INTERLOCK_LOOP")
+    expect(pinNet("D_INTERLOCK_ISOLATE", 3)).toBe("INTERLOCK_CLOSED_N")
     expect(pinNet("D_INTERLOCK_ISOLATE", 1)).toBe("INTERLOCK_BASE")
     expect(pinNet("D_INTERLOCK_ISOLATE", 2)).toBe("INTERLOCK_SENSE")
     expect(pinNet("R_INTERLOCK_SENSE", 1)).toBe("INTERLOCK_OK")
@@ -411,6 +414,9 @@ describe("general USB-C PD Peltier driver", () => {
     expect(pinNet("R_INTERLOCK_BIAS", 1)).toBe("VBUS_QUALIFIED")
     expect(pinNet("R_INTERLOCK_BIAS", 2)).toBe("INTERLOCK_BASE")
     expect(pinNet("Q_INTERLOCK_KILL", 1)).toBe("INTERLOCK_BASE")
+    expect(resistance("R_INTERLOCK_KILL_OFF")).toBe(100_000)
+    expect(pinNet("R_INTERLOCK_KILL_OFF", 1)).toBe("INTERLOCK_BASE")
+    expect(pinNet("R_INTERLOCK_KILL_OFF", 2)).toBe("GND")
     expect(resistance("R_KILL_RESET")).toBe(4_700)
   })
 

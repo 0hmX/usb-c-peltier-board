@@ -65,7 +65,7 @@ The selected fan is the **[Noctua NF-A8 PWM, Amazon B00NEMG62M](https://www.amaz
 
 ## Hardware interlock
 
-The normally closed panel STOP and hot-side thermostat are wired in series from J_STOP to J_THERMO and GND. Opening either contact pulls down TPS55289 EN through dedicated hardware and drives GPIO11 HIGH. A closed loop pulls GP11 LOW. Hardware disable does not depend on the RP2040. The fan stays powered on qualified PD. [Interlock wiring and parts](hardware-interlock.md) · [Panel and mounting dimensions](enclosure.md)
+The normally closed panel STOP and hot-side thermostat are wired in series from J_STOP to J_THERMO, the board thermal switch and a current receiver. A loop open or a single harness conductor shorted to ground pulls down TPS55289 EN through dedicated hardware and drives GPIO11 HIGH. A closed loop pulls GP11 LOW. Hardware disable does not depend on the RP2040. The fan stays powered on qualified PD. [Interlock wiring and parts](hardware-interlock.md) · [Panel and mounting dimensions](enclosure.md)
 
 ## Parts, cables and debug
 
