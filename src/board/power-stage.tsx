@@ -50,7 +50,7 @@ export function AdjustablePowerStage() {
       <netlabel net="GND" connectsTo=".C_COMP_ZERO > .pin2" schX={4.8} schY={-7.5} anchorSide="top" />
       <netlabel net="GND" connectsTo=".C_COMP_POLE > .pin2" schX={8} schY={-5.7} anchorSide="top" />
       <netlabel net="DRIVER_COMP_ZERO" connectsTo={[".R_COMP > .pin2", ".C_COMP_ZERO > .pin1"]} inline />
-      <netlabel net="GND" connectsTo=".J_TEC > .pin1" schX={18.3} schY={2.1} anchorSide="top" />
+      <netlabel net="GND" connectsTo=".J_TEC > .pin2" schX={18.3} schY={2.1} anchorSide="top" />
     </group>
     <TPS55289RYQR name="U_DRIVER" schX={0} schY={0} schRotation={0} pcbX={0} pcbY={12} pcbRotation={0} layer="top" schSheetName="POWER" schWidth={3.4} connections={{
       pin1: "net.DRIVER_ENABLE", pin2: "net.GND",
