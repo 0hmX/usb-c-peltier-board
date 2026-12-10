@@ -53,6 +53,13 @@ describe("complete PCB routing", () => {
     expect(circuit.db.pcb_copper_pour.list().some(pour => pour.source_net_id === ground.source_net_id)).toBe(true)
   })
 
+  test("the PD fault readback and STOP return use no signal vias", () => {
+    for (const name of ["PD_FAULT_SENSE", "INTERLOCK_RETURN"]) {
+      const net = circuit.db.source_net.list().find(net => net.name === name)!
+      expect(circuit.db.pcb_via.list().filter(via => via.source_net_id === net.source_net_id)).toEqual([])
+    }
+  })
+
   test("saved copper renders with finite coordinates, legal widths and physical through vias", () => {
     assertCopperAssociations(circuit.getCircuitJson(), routingData as RoutedCopperData)
     const board = circuit.db.pcb_board.list()[0]!
