@@ -38,7 +38,13 @@ test("PD input passes the initial 5 V contract and disconnects on overvoltage", 
     expect(pinNet(`${high}.2`)).toEqual(set)
     expect(pinNet(`${low}.1`)).toEqual(set)
     expect(pinNet(`${low}.2`)).toEqual(["GND"])
-    const [minimum, maximum] = limits(resistor(high), resistor(low))
+    const upper = resistor(high), lower = resistor(low)
+    const [minimum, maximum] = limits(upper, lower)
+    if (threshold === "UVLO") {
+      expect(1.2 * (1 + upper / lower)).toBeWithin(4.1, 4.3)
+      // Check the divider at the eFuse's 60 V operating input limit.
+      expect(60 * lower * 1.01 / (upper * 0.99 + lower * 1.01)).toBeLessThan(60)
+    }
     expect(minimum!).toBeGreaterThan(threshold === "UVLO" ? 3.9 : 21)
     expect(maximum!).toBeLessThan(threshold === "UVLO" ? 4.5 : 25)
   }
