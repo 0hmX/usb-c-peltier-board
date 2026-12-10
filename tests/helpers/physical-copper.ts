@@ -196,9 +196,15 @@ export function analyzePhysicalCopper(json: AnyCircuitElement[], expected = sour
         if (a.route_type === "via" && b.route_type === "via") continue
         const aPoint = a.route_type === "through_pad" ? a.end : a
         const bPoint = b.route_type === "through_pad" ? b.start : b
-        const aLayer = a.route_type === "wire" ? a.layer : a.route_type === "via" ? a.to_layer : a.end_layer
-        const bLayer = b.route_type === "wire" ? b.layer : b.route_type === "via" ? b.from_layer : b.start_layer
-        if (aLayer !== bLayer) throw new Error(`Unplated layer transition: ${e.pcb_trace_id}`)
+        const aEnd = a.route_type === "wire" ? a.layer : a.route_type === "via" ? undefined : a.end_layer
+        const bStart = b.route_type === "wire" ? b.layer : b.route_type === "via" ? undefined : b.start_layer
+        const aLayer = aEnd ?? bStart!
+        // A via plates every layer between from_layer and to_layer (through vias span the stack).
+        const viaCovers = (via: typeof a) => via.route_type !== "via" ||
+          Math.min(stack.indexOf(via.from_layer), stack.indexOf(via.to_layer)) <= stack.indexOf(aLayer) &&
+          stack.indexOf(aLayer) <= Math.max(stack.indexOf(via.from_layer), stack.indexOf(via.to_layer))
+        if ((aEnd && bStart && aEnd !== bStart) || !viaCovers(a) || !viaCovers(b))
+          throw new Error(`Unplated layer transition: ${e.pcb_trace_id}`)
         // Native routes may omit repeated wire points at a via or pad boundary.
         // The pad itself must exist as real copper; metadata cannot bridge it.
         const aWidth = a.route_type !== "via" ? a.width : b.route_type !== "via" ? b.width : 0
