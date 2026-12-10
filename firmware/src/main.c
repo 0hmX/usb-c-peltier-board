@@ -23,17 +23,24 @@
 #define FAULT_SCRATCH_INDEX 2u
 #define LEGACY_STOP_SCRATCH_INDEX 3u
 #define LEGACY_STOP_TAG 0x53544F50u
-#define INTERLOCK_DEBOUNCE_MS 25u
+#define INTERLOCK_OPEN_US 5000u
 #define FAN_WINDOW_MS 500u
 #define FAN_READY_WINDOWS 4u
 #define FAN_MIN_RPM 600u
 #define FAN_MAX_RPM 4400u
 #define FAN_PULSES_PER_REV 2u
-#define FAN_GLITCH_US 2000u
-#define RESPONSE_INVERSION_UJ 20000000u
-#define RESPONSE_COLLAPSE_UJ 80000000u
-#define RESPONSE_WINDOW_UJ 400000000u
-#define RESPONSE_MIN_WINDOW_MS 8000u
+#define FAN_MIN_PHASE_US 1500u
+#define FAN_MIN_PERIOD_US 6500u
+#define FAN_MAX_PERIOD_US 52500u
+#define OUTPUT_SETTLE_MS 250u
+#define OUTPUT_BAD_MS 250u
+#define OUTPUT_GOOD_RESET_MS 2000u
+#define READBACK_SETTLE_MS 5u
+#define PILOT_MAX_MA 1500u
+#define PILOT_MAX_MW 15000u
+#define PILOT_TIMEOUT_MS 45000u
+#define PILOT_WARM_TIMEOUT_MS 75000u
+#define RESPONSE_HISTORY_MS 60000u
 #define LIMIT_WINDOW_SAMPLES 4u
 #define I2C_TIMEOUT_US 10000u
 #define PROFILE_OFFSET (PD_PROFILE_ADDRESS - XIP_BASE)
@@ -51,7 +58,8 @@ typedef enum {
   FAULT_HOT_SENSOR = 9, FAULT_RESET = 10, FAULT_COLD_SENSOR = 11,
   FAULT_COLD_OVERTEMP = 12, FAULT_POLARITY_OR_PROBE_SWAP = 13,
   FAULT_PROBE_DETACHED = 14, FAULT_FAN = 15, FAULT_STOP = 16,
-  FAULT_INTERLOCK = 17, FAULT_COLD_FLOOR = 18
+  FAULT_INTERLOCK = 17, FAULT_COLD_FLOOR = 18,
+  FAULT_TEC_PATH = 19, FAULT_DRIVER_EN = 20, FAULT_OUTPUT_LOST = 21, FAULT_OUTPUT_PRESENT = 22
 } fault_code;
 static const char *const fault_names[] = {
   [FAULT_NONE] = "NONE", [FAULT_ADC] = "ADC", [FAULT_PD] = "PD",
@@ -61,25 +69,33 @@ static const char *const fault_names[] = {
   [FAULT_COLD_SENSOR] = "COLD_SENSOR", [FAULT_COLD_OVERTEMP] = "COLD_OVERTEMP",
   [FAULT_POLARITY_OR_PROBE_SWAP] = "POLARITY_OR_PROBE_SWAP",
   [FAULT_PROBE_DETACHED] = "PROBE_DETACHED", [FAULT_FAN] = "FAN_FAULT",
-  [FAULT_STOP] = "STOP", [FAULT_INTERLOCK] = "INTERLOCK_OPEN", [FAULT_COLD_FLOOR] = "COLD_FLOOR"
+  [FAULT_STOP] = "STOP", [FAULT_INTERLOCK] = "INTERLOCK_OPEN", [FAULT_COLD_FLOOR] = "COLD_FLOOR",
+  [FAULT_TEC_PATH] = "TEC_PATH_SENSE", [FAULT_DRIVER_EN] = "DRIVER_EN_SENSE",
+  [FAULT_OUTPUT_LOST] = "OUTPUT_LOST", [FAULT_OUTPUT_PRESENT] = "OUTPUT_PRESENT"
 };
 
 typedef struct {
-  uint64_t energy_uj;
-  uint32_t checked_at, started_at, hot_sampled_at, cold_sampled_at, previous_mw;
-  int16_t hot_start, cold_start;
-} thermal_response;
+  uint32_t at, energy_mj, powered_ms, power_mw;
+  int16_t hot, cold;
+} thermal_point;
 
-static thermal_response response;
-static volatile uint32_t tach_pulses, tach_raw_edges, tach_last_us;
-static volatile bool interlock_interrupted;
 static struct {
-  uint32_t sampled_at, sampled_pulses, sampled_raw_edges;
+  thermal_point anchor, pilot_low, history[64];
+  uint32_t energy_mj, powered_ms, checked_at, hot_sampled_at, cold_sampled_at, verified_at;
+  unsigned next, count;
+  bool started, verified;
+} response;
+
+static volatile uint32_t tach_pulses, tach_raw_edges, tach_fall_us, tach_rise_us, tach_gaps;
+static volatile bool tach_has_fall, tach_has_rise, tach_valid_fall;
+static volatile uint32_t interlock_open_us;
+static volatile bool interlock_high, interlock_tripped;
+static bool interlock_reported;
+static struct {
+  uint32_t sampled_at, sampled_pulses, sampled_raw_edges, sampled_gaps;
   unsigned good_windows;
   bool sampling;
 } fan;
-static uint32_t interlock_open_since;
-static bool interlock_was_open, interlock_cut_output;
 static pd_settings settings, saved_settings, output_settings;
 static pd_session session;
 static pd_temperature hot_sensor, cold_sensor;
@@ -87,6 +103,8 @@ static pd_thermal_control thermal;
 static bool active, running, constant_current, measurement_ok, saved_valid, usb_started, usb_attached, flash_valid;
 static uint16_t measured_mv, measured_ma, input_mv, program_mv, programmed_ma;
 static uint32_t thermal_sampled_at;
+static uint32_t permission_changed_at, output_changed_at, output_checked_at, output_bad_ms, output_last_bad_at;
+static bool permission;
 static uint32_t limit_mv_sum, limit_ma_sum;
 static uint8_t limit_samples, excessive_windows;
 static fault_code fault;
@@ -94,9 +112,24 @@ static uint32_t boot_deadline;
 static bool boot_pending, program_present;
 static uint32_t milliseconds(void) { return (uint32_t)to_ms_since_boot(get_absolute_time()); }
 uint32_t tusb_time_millis_api(void) { return milliseconds(); }
+static void output_transition(void) {
+  output_changed_at = output_checked_at = output_last_bad_at = milliseconds();
+  output_bad_ms = 0;
+}
+static void set_permission(bool commanded) {
+  if (permission != commanded) permission_changed_at = milliseconds();
+  permission = commanded;
+  gpio_put(PD_PERMISSION_PIN, commanded);
+}
+static void disable_output(void) {
+  if (permission || running) output_transition();
+  set_permission(false);
+  gpio_put(PD_RUN_LED_PIN, false);
+  running = constant_current = false;
+}
 static void kill(void) {
-  gpio_put(PD_PERMISSION_PIN, false); gpio_put(PD_RUN_LED_PIN, false);
-  active = running = constant_current = false;
+  disable_output();
+  active = false;
 }
 /* The latest valid record is in one of two sectors. Erase only the other
  * sector, so even a reset during rollover leaves a restart inhibit. The
@@ -137,6 +170,15 @@ static bool write_flash_page(uint32_t offset, const void *record, size_t size, b
   uint32_t interrupts = save_and_disable_interrupts();
   if (erase) flash_range_erase(offset, FLASH_SECTOR_SIZE);
   flash_range_program(offset, page, sizeof page);
+  /* IRQs could miss fan edges during flash. Keep the prior qualification
+   * only until the first complete window after this pause. */
+  tach_has_fall = tach_valid_fall = false;
+  tach_has_rise = gpio_get(PD_FAN_TACH_PIN);
+  tach_rise_us = time_us_32();
+  fan.sampled_at = milliseconds();
+  fan.sampled_pulses = tach_pulses;
+  fan.sampled_raw_edges = tach_raw_edges;
+  fan.sampled_gaps = tach_gaps;
   restore_interrupts(interrupts);
   watchdog_update();
   return memcmp(page, FLASH_VIEW(offset), sizeof page) == 0;
@@ -164,7 +206,7 @@ static void fail(fault_code reason, bool protective) {
     if (!retain_fault(reason)) reason = FAULT_SAVE;
   }
   if (protective || !session.safety_latched) fault = reason;
-  pd_session_fault(&session, protective);
+  session.safety_latched |= protective;
   gpio_put(PD_FAULT_LED_PIN, true);
 }
 static fault_code scratch_fault(bool watchdog_reset) {
@@ -191,7 +233,7 @@ static fault_code restore_fault(bool watchdog_reset) {
 }
 static void restore_session(bool watchdog_reset) {
   fault = restore_fault(watchdog_reset);
-  pd_session_init(&session, saved_valid, fault != FAULT_NONE);
+  session = (pd_session){.safety_latched = fault != FAULT_NONE};
   gpio_put(PD_FAULT_LED_PIN, fault != FAULT_NONE);
 }
 void isr_hardfault(void) {
@@ -200,14 +242,30 @@ void isr_hardfault(void) {
   while (1) tight_loop_contents();
 }
 static void safety_edge(unsigned pin, uint32_t events) {
-  if (pin == PD_INTERLOCK_PIN && (events & GPIO_IRQ_EDGE_RISE)) {
-    interlock_interrupted |= gpio_get(PD_PERMISSION_PIN);
-    gpio_put(PD_PERMISSION_PIN, false);
-  } else if (pin == PD_FAN_TACH_PIN && (events & GPIO_IRQ_EDGE_FALL)) {
-    uint32_t now = time_us_32();
-    if (!tach_raw_edges || now - tach_last_us >= FAN_GLITCH_US) ++tach_pulses;
-    tach_last_us = now;
-    ++tach_raw_edges;
+  uint32_t now = time_us_32();
+  if (pin == PD_INTERLOCK_PIN) {
+    /* The hardware opens the path and clamps EN immediately. Remember any
+     * qualifying opening even if it closes while the main loop is busy. */
+    if (interlock_high && now - interlock_open_us >= INTERLOCK_OPEN_US) interlock_tripped = true;
+    interlock_open_us = now;
+    interlock_high = gpio_get(PD_INTERLOCK_PIN);
+  } else if (pin == PD_FAN_TACH_PIN) {
+    if (events & GPIO_IRQ_EDGE_FALL) {
+      uint32_t period = now - tach_fall_us;
+      if (tach_has_fall && period > FAN_MAX_PERIOD_US) ++tach_gaps;
+      tach_valid_fall = tach_has_rise &&
+                        (!tach_has_fall || (period >= FAN_MIN_PERIOD_US && period <= FAN_MAX_PERIOD_US)) &&
+                        now - tach_rise_us >= FAN_MIN_PHASE_US;
+      tach_fall_us = now;
+      tach_has_fall = true;
+      ++tach_raw_edges;
+    }
+    if (events & GPIO_IRQ_EDGE_RISE) {
+      if (tach_valid_fall && now - tach_fall_us >= FAN_MIN_PHASE_US) ++tach_pulses;
+      tach_rise_us = now;
+      tach_has_rise = true;
+      tach_valid_fall = false;
+    }
   }
 }
 static void gpio_init_safe(void) {
@@ -218,9 +276,15 @@ static void gpio_init_safe(void) {
   gpio_init(PD_DRIVER_FAULT_PIN); gpio_set_dir(PD_DRIVER_FAULT_PIN, GPIO_IN); gpio_pull_up(PD_DRIVER_FAULT_PIN);
   gpio_init(PD_PD_FAULT_PIN); gpio_set_dir(PD_PD_FAULT_PIN, GPIO_IN); gpio_disable_pulls(PD_PD_FAULT_PIN);
   gpio_init(PD_FAN_TACH_PIN); gpio_set_dir(PD_FAN_TACH_PIN, GPIO_IN); gpio_disable_pulls(PD_FAN_TACH_PIN);
-  gpio_set_irq_enabled_with_callback(PD_FAN_TACH_PIN, GPIO_IRQ_EDGE_FALL, true, safety_edge);
+  gpio_set_irq_enabled_with_callback(PD_FAN_TACH_PIN, GPIO_IRQ_EDGE_FALL | GPIO_IRQ_EDGE_RISE, true, safety_edge);
   gpio_init(PD_INTERLOCK_PIN); gpio_set_dir(PD_INTERLOCK_PIN, GPIO_IN); gpio_pull_up(PD_INTERLOCK_PIN);
-  gpio_set_irq_enabled(PD_INTERLOCK_PIN, GPIO_IRQ_EDGE_RISE, true);
+  interlock_open_us = time_us_32();
+  interlock_high = gpio_get(PD_INTERLOCK_PIN);
+  gpio_set_irq_enabled(PD_INTERLOCK_PIN, GPIO_IRQ_EDGE_RISE | GPIO_IRQ_EDGE_FALL, true);
+  const unsigned readbacks[] = {PD_TEC_PATH_SENSE_PIN, PD_DRIVER_EN_SENSE_PIN};
+  for (unsigned i = 0; i < count_of(readbacks); ++i) {
+    gpio_init(readbacks[i]); gpio_set_dir(readbacks[i], GPIO_IN); gpio_pull_down(readbacks[i]);
+  }
   i2c_init(i2c0, 100000);
   gpio_set_function(PD_I2C_SDA_PIN, GPIO_FUNC_I2C); gpio_set_function(PD_I2C_SCL_PIN, GPIO_FUNC_I2C);
   gpio_disable_pulls(PD_I2C_SDA_PIN); gpio_disable_pulls(PD_I2C_SCL_PIN); /* Board has external pull-ups. */
@@ -256,7 +320,8 @@ static bool pd_ready(void) {
 static bool fan_ready(void) { return fan.good_windows >= FAN_READY_WINDOWS; }
 static void update_fan(uint32_t now, bool qualified) {
   uint32_t interrupts = save_and_disable_interrupts();
-  uint32_t pulses = tach_pulses, raw_edges = tach_raw_edges;
+  uint32_t pulses = tach_pulses, raw_edges = tach_raw_edges, gaps = tach_gaps;
+  bool recent = tach_has_fall && time_us_32() - tach_fall_us <= FAN_MAX_PERIOD_US;
   restore_interrupts(interrupts);
   if (!qualified || !fan.sampling) {
     fan.sampling = qualified;
@@ -264,47 +329,45 @@ static void update_fan(uint32_t now, bool qualified) {
   } else {
     uint32_t elapsed = now - fan.sampled_at;
     if (elapsed < FAN_WINDOW_MS) return;
-    /* One edge of quantization tolerance at either window boundary. */
+    /* Allow one edge of quantization after period and pulse-width validation. */
     uint32_t min_pulses = FAN_MIN_RPM * FAN_PULSES_PER_REV * elapsed / 60000u;
     uint32_t max_pulses = (FAN_MAX_RPM * FAN_PULSES_PER_REV * elapsed + 59999u) / 60000u;
-    if (pulses - fan.sampled_pulses < min_pulses || raw_edges - fan.sampled_raw_edges > max_pulses)
+    if (!recent || gaps != fan.sampled_gaps || pulses - fan.sampled_pulses + 1u < min_pulses ||
+        raw_edges - fan.sampled_raw_edges > max_pulses)
       fan.good_windows = 0;
     else if (!fan_ready()) ++fan.good_windows;
   }
   fan.sampled_at = now;
   fan.sampled_pulses = pulses;
   fan.sampled_raw_edges = raw_edges;
+  fan.sampled_gaps = gaps;
 }
 static bool interlock_open(void) { return gpio_get(PD_INTERLOCK_PIN); }
 static bool stopped(void) {
   return interlock_open() || fault == FAULT_STOP || fault == FAULT_INTERLOCK;
 }
-static bool check_interlock(uint32_t now) {
+static bool check_interlock(void) {
   uint32_t interrupts = save_and_disable_interrupts();
   bool open = interlock_open();
-  interlock_cut_output |= interlock_interrupted;
-  interlock_interrupted = false;
+  bool tripped = interlock_tripped ||
+                 (open && interlock_high && time_us_32() - interlock_open_us >= INTERLOCK_OPEN_US);
+  interlock_tripped = false;
   restore_interrupts(interrupts);
-  if (open) {
-    interlock_cut_output |= active || gpio_get(PD_PERMISSION_PIN);
-    kill();
-    pd_session_cancel(&session);
-    if (!interlock_was_open) interlock_open_since = now;
-  }
-  interlock_was_open = open;
-  /* Debounce a sustained open. A shorter pulse that cut permission still
-   * requires rearm, since EN and the converter registers were reset. */
-  bool tripped = open ? now - interlock_open_since >= INTERLOCK_DEBOUNCE_MS : interlock_cut_output;
-  if (tripped && fault != FAULT_INTERLOCK && fault != FAULT_SAVE) fail(FAULT_INTERLOCK, true);
-  if (tripped) interlock_cut_output = false;
+  if (tripped && !interlock_reported && fault != FAULT_INTERLOCK) fail(FAULT_INTERLOCK, true);
+  interlock_reported = open && tripped;
   return open || tripped;
 }
 static bool release_permission(void) {
   uint32_t interrupts = save_and_disable_interrupts();
-  bool closed = !interlock_open() && !interlock_interrupted;
-  if (closed) gpio_put(PD_PERMISSION_PIN, true);
+  bool closed = !interlock_open() && !interlock_tripped;
+  if (closed) set_permission(true);
   restore_interrupts(interrupts);
   return closed;
+}
+static fault_code readback_fault(bool commanded) {
+  if (gpio_get(PD_TEC_PATH_SENSE_PIN) != commanded) return FAULT_TEC_PATH;
+  if (gpio_get(PD_DRIVER_EN_SENSE_PIN) != commanded) return FAULT_DRIVER_EN;
+  return FAULT_NONE;
 }
 static bool driver_read(uint8_t reg, uint8_t *value) {
   return i2c_write_timeout_us(i2c0, TPS_ADDRESS, &reg, 1, true, I2C_TIMEOUT_US) == 1 &&
@@ -325,12 +388,7 @@ static bool program_current(uint16_t ma) {
 static bool enable_output(bool enable) {
   if (!driver_write_verified(6, enable ? TPS_MODE_ON : TPS_MODE_OFF)) return false;
   running = enable;
-  if (enable) {
-    uint32_t now = milliseconds();
-    response = (thermal_response){.checked_at = now, .started_at = now, .hot_sampled_at = hot_sensor.sampled_at,
-      .cold_sampled_at = cold_sensor.sampled_at, .hot_start = hot_sensor.sixteenths_c,
-      .cold_start = cold_sensor.sixteenths_c};
-  }
+  output_transition();
   constant_current = false;
   limit_samples = excessive_windows = 0;
   limit_mv_sum = limit_ma_sum = 0;
@@ -352,62 +410,125 @@ static bool waiting_for_probe(fault_code reason) {
   return (reason == FAULT_HOT_SENSOR && hot_sensor.failures < 2) ||
          (reason == FAULT_COLD_SENSOR && cold_sensor.failures < 2);
 }
-static bool start_interlocks_ok(void) {
-  if (check_interlock(milliseconds())) return false;
-  fault_code reason = temperature_fault(milliseconds(), &settings);
-  if (reason != FAULT_NONE) {
-    fail(reason, !waiting_for_probe(reason));
+static uint16_t available_current(void) {
+  uint16_t budget = pd_input_current_limit(input_mv, output_settings.voltage_mv);
+  return budget < output_settings.current_ma ? budget : output_settings.current_ma;
+}
+static uint16_t pilot_current(void) {
+  uint16_t limit = PILOT_MAX_MW * 1000u / output_settings.voltage_mv / 50u * 50u;
+  if (limit > PILOT_MAX_MA) limit = PILOT_MAX_MA;
+  uint16_t available = available_current();
+  return available < limit ? available : limit;
+}
+static bool output_present(void) {
+  unsigned off_mv = 600u; /* ADC zero error and residual voltage. */
+  uint32_t now = milliseconds();
+  if (pd_temp_fresh(&hot_sensor, now) && pd_temp_fresh(&cold_sensor, now)) {
+    /* The unpowered TEC can generate voltage from its temperature gradient.
+     * Allow up to 80 mV/K with the intended single-stage module. */
+    int delta = hot_sensor.sixteenths_c - cold_sensor.sixteenths_c;
+    off_mv += (unsigned)(delta < 0 ? -delta : delta) * 5u;
+  }
+  return measured_mv > off_mv || measured_ma > 150u;
+}
+static bool start_drive(uint16_t ma) {
+  if (check_interlock()) return false;
+  fault_code reason = readback_fault(false);
+  if (reason != FAULT_NONE) { fail(reason, true); return false; }
+  if (output_present()) {
+    if (milliseconds() - output_changed_at >= OUTPUT_SETTLE_MS) fail(FAULT_OUTPUT_PRESENT, true);
     return false;
   }
-  if (!fan_ready()) { kill(); return false; }
+  if (!release_permission()) return false;
+  sleep_ms(READBACK_SETTLE_MS);
+  if (check_interlock()) goto aborted;
+  reason = readback_fault(true);
+  if (reason != FAULT_NONE) { fail(reason, true); return false; }
+
+  uint16_t ref = pd_reference_code(output_settings.voltage_mv);
+  if (!driver_write_verified(6, TPS_MODE_OFF) || !driver_write_verified(4, TPS_INTERNAL_FB) ||
+      !driver_write_verified(0, (uint8_t)ref) || !driver_write_verified(1, (uint8_t)(ref >> 8)) ||
+      !program_current(ma) || !driver_write_verified(3, 0x00) ||
+      !driver_write_verified(5, TPS_CDC_FAULTS)) { fail(FAULT_BUS, true); return false; }
+
+  uint8_t status;
+  measurement_ok = measure();
+  if (!measurement_ok) { fail(FAULT_ADC, true); return false; }
+  if (!pd_ready()) { fail(FAULT_PD, true); return false; }
+  if (output_present()) { fail(FAULT_OUTPUT_PRESENT, true); return false; }
+  if (!driver_read(7, &status)) { fail(FAULT_BUS, true); return false; }
+  if (status & TPS_FATAL_STATUS) { fail(FAULT_LOAD, true); return false; }
+  if (check_interlock()) goto aborted;
+  reason = readback_fault(true);
+  if (reason != FAULT_NONE) { fail(reason, true); return false; }
+  /* The input can droop while permissions and registers come up. */
+  uint16_t available = available_current();
+  if (ma > available && !program_current(available)) { fail(FAULT_BUS, true); return false; }
+  if (!enable_output(true)) { fail(FAULT_BUS, true); return false; }
+  if (!check_interlock()) return true;
+aborted:
+  disable_output();
+  return false;
+}
+static bool start_pilot(void) {
+  thermal_point initial = {.hot = hot_sensor.sixteenths_c, .cold = cold_sensor.sixteenths_c};
+  if (!start_drive(pilot_current())) return false;
+  initial.at = response.checked_at = milliseconds();
+  response.anchor = response.pilot_low = initial;
+  response.hot_sampled_at = hot_sensor.sampled_at;
+  response.cold_sampled_at = cold_sensor.sampled_at;
+  response.energy_mj = response.powered_ms = 0;
+  response.started = true;
   return true;
 }
-static void start_output(bool manual) {
-  if ((!manual && session.safety_latched) || check_interlock(milliseconds())) return;
-  kill(); pd_session_cancel(&session); sleep_ms(2); /* EN low resets OE to zero. */
+static bool stop_drive(void) {
+  bool verified = !running || enable_output(false);
+  disable_output();
+  if (!verified) fail(FAULT_BUS, true);
+  return verified;
+}
+static bool cooling_needed(void) {
+  return cold_sensor.sixteenths_c * 100 > output_settings.target_centi_c * 16;
+}
+static void start_output(void) {
+  if (check_interlock()) return;
   measurement_ok = measure();
   if (!measurement_ok) { fail(FAULT_ADC, true); return; }
+  fault_code reason = readback_fault(false);
+  if (reason != FAULT_NONE) { fail(reason, true); return; }
+  if (output_present()) {
+    if (milliseconds() - output_changed_at >= OUTPUT_SETTLE_MS) fail(FAULT_OUTPUT_PRESENT, true);
+    return;
+  }
   if (!pd_ready()) { fail(FAULT_PD, false); return; }
   if (!pd_valid(&settings)) { fail(FAULT_SETTINGS, true); return; }
-  if (!start_interlocks_ok()) return;
+  reason = temperature_fault(milliseconds(), &settings);
+  if (reason != FAULT_NONE) { fail(reason, !waiting_for_probe(reason)); return; }
+  if (!fan_ready()) return;
+
   output_settings = settings;
   bool temp_mode = settings.mode == PD_MODE_TEMP;
   if (temp_mode && saved_valid) {
     if (output_settings.voltage_mv > saved_settings.voltage_mv) output_settings.voltage_mv = saved_settings.voltage_mv;
     if (output_settings.current_ma > saved_settings.current_ma) output_settings.current_ma = saved_settings.current_ma;
   }
-  /* Commit a reboot inhibit before EN can rise. On a sudden power cut
-   * there may be no time to write the final STOP/fault reason. */
+  /* Keep a retained reason if power fails before the final STOP/fault write. */
   if (!retain_fault(FAULT_RESET)) { fail(FAULT_SAVE, true); return; }
-  if (!release_permission()) { check_interlock(milliseconds()); return; }
-  sleep_ms(5);
-  uint16_t ref = pd_reference_code(output_settings.voltage_mv);
-  if (!driver_write_verified(6, TPS_MODE_OFF) || !driver_write_verified(4, TPS_INTERNAL_FB) ||
-      !driver_write_verified(0, (uint8_t)ref) || !driver_write_verified(1, (uint8_t)(ref >> 8)) ||
-      !program_current(temp_mode ? PD_MIN_MA : output_settings.current_ma) || !driver_write_verified(3, 0x00) ||
-      !driver_write_verified(5, TPS_CDC_FAULTS)) { fail(FAULT_BUS, true); return; }
-  uint8_t status;
-  measurement_ok = measure();
-  if (!measurement_ok) { fail(FAULT_ADC, true); return; }
-  if (!pd_ready()) { fail(FAULT_PD, false); return; }
-  if (!driver_read(7, &status)) { fail(FAULT_BUS, true); return; }
-  if (status & TPS_FATAL_STATUS) { fail(FAULT_LOAD, true); return; }
-  if (!start_interlocks_ok()) return;
-  if (!temp_mode && !enable_output(true)) { fail(FAULT_BUS, true); return; }
-  if (check_interlock(milliseconds())) return;
+  reason = temperature_fault(milliseconds(), &settings);
+  if (reason != FAULT_NONE) { fail(reason, !waiting_for_probe(reason)); return; }
+  memset(&response, 0, sizeof response);
+  if ((!temp_mode || cooling_needed()) && !start_pilot()) return;
   pd_thermal_reset(&thermal, milliseconds());
   thermal_sampled_at = cold_sensor.sampled_at;
   active = true; fault = FAULT_NONE;
-  pd_session_clear(&session); watchdog_hw->scratch[FAULT_SCRATCH_INDEX] = 0;
+  session.safety_latched = false;
+  watchdog_hw->scratch[FAULT_SCRATCH_INDEX] = 0;
   watchdog_hw->scratch[LEGACY_STOP_SCRATCH_INDEX] = 0;
   gpio_put(PD_FAULT_LED_PIN, false);
 }
 static bool stop_output(void) {
-  pd_session_cancel(&session);
-  if (active && !enable_output(false)) {
-    fail(FAULT_BUS, true);
-    return false;
-  }
+  if (!stop_drive()) return false;
+  kill();
   if (!session.safety_latched) fail(FAULT_STOP, true);
   return fault != FAULT_SAVE;
 }
@@ -416,8 +537,10 @@ static void check_limits(void) {
   limit_ma_sum += measured_ma;
   if (++limit_samples < LIMIT_WINDOW_SAMPLES) return;
   /* Compare each window's mean against the limit without rounding. */
+  unsigned current_margin = programmed_ma / 10u;
+  if (current_margin < 175u) current_margin = 175u;
   bool excessive = limit_mv_sum > LIMIT_WINDOW_SAMPLES * (output_settings.voltage_mv + 600u) ||
-                   limit_ma_sum > LIMIT_WINDOW_SAMPLES * (output_settings.current_ma + 600u);
+                   limit_ma_sum > LIMIT_WINDOW_SAMPLES * (programmed_ma + current_margin);
   limit_samples = 0;
   limit_mv_sum = limit_ma_sum = 0;
   excessive_windows = excessive ? excessive_windows + 1 : 0;
@@ -426,85 +549,179 @@ static void check_limits(void) {
 static void update_thermal(uint32_t now) {
   if (cold_sensor.sampled_at == thermal_sampled_at) return;
   thermal_sampled_at = cold_sensor.sampled_at;
-  uint16_t ma = pd_thermal_step(&thermal, &output_settings, cold_sensor.sixteenths_c, now);
-  if (ma && ma != programmed_ma && !program_current(ma)) { fail(FAULT_BUS, true); return; }
+  pd_settings limits = output_settings;
+  limits.current_ma = available_current();
+  uint16_t ma = pd_thermal_step(&thermal, &limits, cold_sensor.sixteenths_c, now);
+  if (running && ma && ma != programmed_ma && !program_current(ma)) { fail(FAULT_BUS, true); return; }
   if (running != (ma != 0)) {
-    if (!enable_output(ma != 0)) { fail(FAULT_BUS, true); return; }
-    thermal.switched_at = milliseconds(); /* Measure dwell from verified OE transition. */
+    if (!(ma ? start_drive(ma) : stop_drive())) thermal.drive_ma = 0;
+    thermal.switched_at = milliseconds();
   }
 }
-static void check_thermal_response(uint32_t now) {
-  if (!running) return;
-  uint32_t power_uw = (uint32_t)measured_ma * measured_mv;
-  response.energy_uj += (uint64_t)power_uw * (now - response.checked_at) / 1000u;
+static bool check_delivery(uint32_t now) {
+  if (now - permission_changed_at >= READBACK_SETTLE_MS) {
+    fault_code reason = readback_fault(permission);
+    if (reason != FAULT_NONE) {
+      if (fault != reason || active) fail(reason, true);
+      return false;
+    }
+  }
+  if (!measurement_ok || now - output_changed_at < OUTPUT_SETTLE_MS) {
+    output_checked_at = now;
+    return true;
+  }
+
+  /* A real load must have current and credible voltage. In CV, voltage is
+   * near the reference. In CC, loaded voltage can legitimately be lower. */
+  bool delivered = measured_ma >= 50u && measured_mv >= 100u &&
+                   (measured_mv + 600u >= output_settings.voltage_mv ||
+                    measured_ma + programmed_ma / 5u + 50u >= programmed_ma);
+  bool bad = running ? !delivered : output_present();
+  uint32_t elapsed = now - output_checked_at;
+  if (now - output_last_bad_at >= OUTPUT_GOOD_RESET_MS) output_bad_ms = 0;
+  output_checked_at = now;
+  if (bad) {
+    uint32_t remaining = OUTPUT_BAD_MS - output_bad_ms;
+    output_bad_ms += elapsed < remaining ? elapsed : remaining;
+    output_last_bad_at = now;
+  }
+  if (output_bad_ms < OUTPUT_BAD_MS) return true;
+  fault_code reason = running ? FAULT_OUTPUT_LOST : FAULT_OUTPUT_PRESENT;
+  if (fault != reason || active) fail(reason, true);
+  return false;
+}
+static bool reversed(thermal_point start, thermal_point now) {
+  return now.hot <= start.hot - 2 * 16 && now.cold >= start.cold + 2 * 16;
+}
+static fault_code check_thermal_response(uint32_t now) {
+  if (!response.started) return FAULT_NONE;
+  uint32_t elapsed = now - response.checked_at;
+  uint32_t mw = running ? (uint32_t)measured_mv * measured_ma / 1000u : 0;
+  response.energy_mj += (uint32_t)((uint64_t)mw * elapsed / 1000u);
+  if (running) response.powered_ms += elapsed;
   response.checked_at = now;
-  if (response.hot_sampled_at == hot_sensor.sampled_at || response.cold_sampled_at == cold_sensor.sampled_at) return;
+
+  bool warm = response.anchor.hot - response.anchor.cold > 3 * 16;
+  if (!response.verified && now - response.anchor.at >= (warm ? PILOT_WARM_TIMEOUT_MS : PILOT_TIMEOUT_MS))
+    return FAULT_PROBE_DETACHED;
+  if (response.hot_sampled_at == hot_sensor.sampled_at || response.cold_sampled_at == cold_sensor.sampled_at)
+    return FAULT_NONE;
   response.hot_sampled_at = hot_sensor.sampled_at;
   response.cold_sampled_at = cold_sensor.sampled_at;
-  int hot_rise = hot_sensor.sixteenths_c - response.hot_start;
-  int cold_rise = cold_sensor.sixteenths_c - response.cold_start;
-  /* A warm object can heat COLD. Require an opposing HOT trend too. */
-  if (response.energy_uj >= RESPONSE_INVERSION_UJ && hot_rise <= -2 * 16 && cold_rise >= 2 * 16) {
-    fail(FAULT_POLARITY_OR_PROBE_SWAP, true);
-    return;
+  thermal_point point = {now, response.energy_mj, response.powered_ms, mw,
+                         hot_sensor.sixteenths_c, cold_sensor.sixteenths_c};
+  int gap = point.hot - point.cold;
+  if (!response.verified) {
+    if (point.energy_mj >= 1000u && (!warm || gap < -16) && reversed(response.anchor, point))
+      return FAULT_POLARITY_OR_PROBE_SWAP;
+    /* A warm assembly may keep cooling after RUN. Wait for HOT to turn
+     * upward and widen the separation from the paired pilot minimum. */
+    if (warm && point.hot < response.pilot_low.hot) response.pilot_low = point;
+    thermal_point low = response.pilot_low;
+    if (point.energy_mj >= 10000u && point.hot - low.hot >= 12 &&
+        gap - (low.hot - low.cold) >= 16) {
+      response.verified = true;
+      response.verified_at = now;
+    }
+    return FAULT_NONE;
   }
-  if (response.energy_uj < RESPONSE_COLLAPSE_UJ) return;
-  uint32_t elapsed = now - response.started_at;
-  if (!elapsed) return;
-  uint32_t average_mw = (uint32_t)(response.energy_uj / elapsed);
-  int initial_gap = response.hot_start - response.cold_start;
-  bool warm_start = !response.previous_mw && initial_gap > 3 * 16;
-  uint32_t power_mw = power_uw / 1000u;
-  bool sustained_drive = average_mw + average_mw / 8 >= response.previous_mw &&
-                         power_mw + power_mw / 8 >= average_mw;
-  /* Ignore initial fan cooldown from a warm restart and drops in drive.
-   * A collapse at sustained drive reduces separation as HOT falls. */
-  if (!warm_start && sustained_drive && hot_rise <= -4 * 16 &&
-      hot_rise - cold_rise <= -2 * 16 && cold_rise <= 16) {
-    fail(FAULT_PROBE_DETACHED, true);
-    return;
+
+  /* The anchor catches slow reversal even across TEMP dwell. Require the
+   * temperature ordering to reverse before declaring a warm run inverted. */
+  if (running && gap < -16 && reversed(response.anchor, point)) return FAULT_POLARITY_OR_PROBE_SWAP;
+
+  /* Use rolling baselines and the preceding HOT peak at comparable drive.
+   * Cooling with a drop in power or during off dwell is expected. */
+  for (unsigned i = 0; i < response.count && running; ++i) {
+    thermal_point old = response.history[i];
+    uint32_t age = now - old.at;
+    if (age > RESPONSE_HISTORY_MS) continue;
+    uint32_t energy = point.energy_mj - old.energy_mj;
+    if (age >= 10000u && energy >= 20000u && gap < -16 && reversed(old, point))
+      return FAULT_POLARITY_OR_PROBE_SWAP;
+    if (!old.power_mw || age < 3000u || energy < 80000u ||
+        point.powered_ms - old.powered_ms < age * 3u / 4u) continue;
+    uint32_t average_mw = energy * 1000ull / age;
+    bool comparable = mw + mw / 4u >= old.power_mw && average_mw + average_mw / 4u >= old.power_mw;
+    int hot_drop = old.hot - point.hot;
+    int cold_rise = point.cold - old.cold;
+    bool approaches_start = point.hot <= response.anchor.hot + 24;
+    if (comparable && hot_drop + cold_rise >= 4 * 16 &&
+        (hot_drop >= 8 * 16 || (hot_drop >= 4 * 16 && approaches_start)))
+      return FAULT_PROBE_DETACHED;
+    int old_gap = old.hot - old.cold;
+    if (age >= 30000u && average_mw >= 45000u && gap >= -16 && gap <= 16 &&
+        old_gap >= -16 && old_gap <= 16 && hot_drop >= -8 && hot_drop <= 8 &&
+        cold_rise >= -8 && cold_rise <= 8)
+      return FAULT_PROBE_DETACHED;
+    if (old.at - response.verified_at >= 5000u && age >= 10000u && age <= 30000u &&
+        average_mw > old.power_mw + old.power_mw / 3u + 6000u &&
+        point.hot - old.hot < 12 && point.cold - old.cold <= -3 * 16)
+      return FAULT_PROBE_DETACHED;
   }
-  if (response.energy_uj < RESPONSE_WINDOW_UJ || elapsed < RESPONSE_MIN_WINDOW_MS) return;
-  bool increased_drive = response.previous_mw && average_mw > response.previous_mw + 4000u &&
-                         average_mw > response.previous_mw + response.previous_mw / 3;
-  bool flat_hot = hot_rise >= -4 && hot_rise <= 4;
-  /* Steady HOT with a cooling plate is normal once the heatsink has
-   * warmed. Look for that combination during startup or a power increase. */
-  bool cold_start = !response.previous_mw && initial_gap <= 3 * 16;
-  if (flat_hot && cold_rise <= -3 * 16 && initial_gap >= -3 * 16 && (cold_start || increased_drive)) {
-    fail(FAULT_PROBE_DETACHED, true);
-    return;
+
+  unsigned last = (response.next + count_of(response.history) - 1u) % count_of(response.history);
+  if (!response.count || now - response.history[last].at >= 1000u) {
+    response.history[response.next] = point;
+    response.next = (response.next + 1u) % count_of(response.history);
+    if (response.count < count_of(response.history)) ++response.count;
   }
-  response.previous_mw = average_mw;
-  response.hot_start = hot_sensor.sixteenths_c;
-  response.cold_start = cold_sensor.sixteenths_c;
-  response.started_at = now;
-  response.energy_uj = 0;
+  return FAULT_NONE;
 }
 static void check_output(void) {
-  if (!active || check_interlock(milliseconds())) return;
-  if (!pd_ready()) { fail(FAULT_PD, true); return; }
-  if (!gpio_get(PD_DRIVER_FAULT_PIN)) { fail(FAULT_LOAD, true); return; }
+  bool interlocked = check_interlock();
+  /* While a brief opening is being qualified, hardware already removed
+   * power. Once disarmed, the OFF checks still run with the loop open. */
+  if (interlocked && active) return;
   uint32_t now = milliseconds();
-  fault_code reason = temperature_fault(now, &output_settings);
-  if (reason != FAULT_NONE) { fail(reason, true); return; }
-  if (!fan_ready()) { fail(FAULT_FAN, true); return; }
-  uint8_t status, mode;
-  if (!driver_read(7, &status) || !driver_read(6, &mode)) { fail(FAULT_BUS, true); return; }
-  if ((status & TPS_FATAL_STATUS) || mode != (running ? TPS_MODE_ON : TPS_MODE_OFF)) {
-    fail(FAULT_LOAD, true); return;
+  if (active) {
+    if (!pd_ready()) { fail(FAULT_PD, true); return; }
+    if (running && !gpio_get(PD_DRIVER_FAULT_PIN)) { fail(FAULT_LOAD, true); return; }
+    fault_code reason = temperature_fault(now, &output_settings);
+    if (reason != FAULT_NONE) { fail(reason, true); return; }
+    if (!fan_ready()) { fail(FAULT_FAN, true); return; }
   }
-  constant_current = running && (status & 0x40u) != 0;
-  if (running) check_limits();
-  if (active) check_thermal_response(now);
-  if (active && output_settings.mode == PD_MODE_TEMP) update_thermal(now);
+  if (!check_delivery(now) || !measurement_ok || !active) return;
+
+  if (running) {
+    uint8_t status, mode;
+    if (!driver_read(7, &status) || !driver_read(6, &mode)) { fail(FAULT_BUS, true); return; }
+    if ((status & TPS_FATAL_STATUS) || mode != TPS_MODE_ON) { fail(FAULT_LOAD, true); return; }
+    constant_current = (status & 0x40u) != 0;
+    check_limits();
+    if (!active) return;
+
+    uint16_t limit = response.verified ? available_current() : pilot_current();
+    if (programmed_ma > limit && !program_current(limit)) { fail(FAULT_BUS, true); return; }
+  }
+
+  bool was_verified = response.verified;
+  fault_code reason = check_thermal_response(now);
+  if (reason != FAULT_NONE) { fail(reason, true); return; }
+  if (output_settings.mode == PD_MODE_FIXED) {
+    if (response.verified && programmed_ma != available_current() && !program_current(available_current()))
+      fail(FAULT_BUS, true);
+  } else if (!response.verified) {
+    if (!response.started && cooling_needed()) start_pilot();
+    else if (running && cold_sensor.sixteenths_c <= PD_COLD_FLOOR_SIXTEENTHS_C) {
+      if (stop_drive()) response.started = false;
+    }
+  } else {
+    if (!was_verified) {
+      /* Start the PI controller from its normal off dwell after the pilot. */
+      if (!stop_drive()) return;
+      pd_thermal_reset(&thermal, milliseconds());
+      thermal_sampled_at = cold_sensor.sampled_at;
+    }
+    update_thermal(now);
+  }
 }
 static bool save_profile(void) {
   if (active || !flash_valid || !pd_valid(&settings)) return false;
   pd_profile record; pd_profile_make(&record, &settings);
   const void *stored = FLASH_VIEW(PROFILE_OFFSET);
   if (saved_valid && memcmp(&record, stored, sizeof record) == 0) return true;
-  kill(); pd_session_cancel(&session);
+  kill();
   saved_valid = write_flash_page(PROFILE_OFFSET, &record, sizeof record, true) &&
                 pd_profile_read(stored, &saved_settings);
   return saved_valid;
@@ -520,11 +737,11 @@ static void status(void) {
   unsigned demand = active && settings.mode == PD_MODE_TEMP ? (unsigned)thermal.demand_ma : 0u;
   snprintf(line, sizeof line,
     "{\"run\":%u,\"cc\":%u,\"pd\":%u,\"fault\":\"%s\",\"set_mv\":%u,\"limit_ma\":%u,\"approx_mv\":%u,\"approx_ma\":%u,\"input_mv\":%u,\"saved\":%u,\"boot_ready\":1,"
-    "\"active\":%u,\"fan_ready\":%u,\"stopped\":%u,\"mode\":\"%s\",\"target_c\":%u.%02u,\"kp\":%u,\"ki\":%u,\"drive_ma\":%u,\"demand_ma\":%u,\"duty_pct\":%u,%s,%s}",
+    "\"active\":%u,\"commissioning\":%u,\"fan_ready\":%u,\"stopped\":%u,\"mode\":\"%s\",\"target_c\":%u.%02u,\"kp\":%u,\"ki\":%u,\"drive_ma\":%u,\"demand_ma\":%u,\"duty_pct\":%u,%s,%s}",
     (unsigned)running, (unsigned)constant_current, (unsigned)pd_ready(), fault_names[fault],
     (unsigned)settings.voltage_mv, (unsigned)settings.current_ma, (unsigned)measured_mv,
     (unsigned)measured_ma, (unsigned)input_mv, (unsigned)saved_valid,
-    (unsigned)active, (unsigned)fan_ready(), (unsigned)stopped(),
+    (unsigned)active, (unsigned)(active && !response.verified), (unsigned)fan_ready(), (unsigned)stopped(),
     settings.mode == PD_MODE_TEMP ? "TEMP" : "FIXED", target / 100u, target % 100u,
     (unsigned)settings.kp_ma_per_c, (unsigned)settings.ki_ma_per_c_s,
     running ? (unsigned)programmed_ma : 0u, demand, demand >= PD_MIN_MA ? 100u : demand * 100u / PD_MIN_MA,
@@ -537,14 +754,14 @@ static void command(const char *line) {
   switch (c.kind) {
   case CMD_SET:
     if (active) { reply("ERR STOP_FIRST"); return; }
-    pd_set(&settings, c.voltage_mv, c.current_ma); pd_session_cancel(&session); reply("OK SET"); break;
+    pd_set(&settings, c.voltage_mv, c.current_ma); reply("OK SET"); break;
   case CMD_MODE:
     if (active) { reply("ERR STOP_FIRST"); return; }
-    settings.mode = c.mode; pd_session_cancel(&session); reply("OK MODE"); break;
+    settings.mode = c.mode; reply("OK MODE"); break;
   case CMD_TARGET:
     settings.target_centi_c = output_settings.target_centi_c =
       c.target_centi_c < PD_TARGET_MIN_CC ? PD_TARGET_MIN_CC : c.target_centi_c;
-    pd_session_cancel(&session);
+
     if (c.target_centi_c < PD_TARGET_MIN_CC) {
       char message[32];
       snprintf(message, sizeof message, "OK TARGET CLAMPED %d.%02d", PD_TARGET_MIN_CC / 100, PD_TARGET_MIN_CC % 100);
@@ -554,33 +771,32 @@ static void command(const char *line) {
   case CMD_ALLOW_SUBAMBIENT:
     if (active) { reply("ERR STOP_FIRST"); return; }
     settings.allow_subambient = c.allow_subambient;
-    pd_session_cancel(&session); reply("OK ALLOW-SUBAMBIENT"); break;
+    reply("OK ALLOW-SUBAMBIENT"); break;
   case CMD_GAINS:
     if (active) { reply("ERR STOP_FIRST"); return; }
     settings.kp_ma_per_c = c.kp_ma_per_c; settings.ki_ma_per_c_s = c.ki_ma_per_c_s;
-    pd_session_cancel(&session); reply("OK GAINS"); break;
+    reply("OK GAINS"); break;
   case CMD_RUN:
-    if (check_interlock(milliseconds())) { reply("ERR RUN_CHECK_STATUS"); break; }
-    if (!active) start_output(true);
+    if (check_interlock()) { reply("ERR RUN_CHECK_STATUS"); break; }
+    if (!active) start_output();
     reply(active ? "OK RUN" : "ERR RUN_CHECK_STATUS"); break;
   case CMD_STOP:
     reply(stop_output() ? "OK STOP" : fault == FAULT_SAVE ? "ERR STOP_FLASH" : "ERR STOP_BUS"); break;
   case CMD_SAVE:
     if (active) reply("ERR STOP_FIRST");
     else {
-      pd_session_cancel(&session);
       bool ok = save_profile(); if (!ok) fail(FAULT_SAVE, true);
       reply(ok ? "OK SAVE" : "ERR SAVE");
     }
     break;
   case CMD_CLEAR:
     if (active) { reply("ERR STOP_FIRST"); break; }
-    if (session.safety_latched || check_interlock(milliseconds())) { reply("ERR RUN_REQUIRED"); break; }
-    pd_session_cancel(&session); fault = FAULT_NONE;
+    if (session.safety_latched || check_interlock()) { reply("ERR RUN_REQUIRED"); break; }
+    fault = FAULT_NONE;
     gpio_put(PD_FAULT_LED_PIN, false); reply("OK CLEAR"); break;
   case CMD_STATUS: status(); break;
   case CMD_BOOT:
-    kill(); pd_session_cancel(&session); reply("OK BOOT");
+    stop_drive(); kill(); reply("OK BOOT");
     boot_pending = true; boot_deadline = milliseconds() + 50u; break;
   case CMD_HELP:
     reply("SET <mV> <mA> | MODE FIXED/TEMP | TARGET <C> | GAINS <Kp> <Ki> | ALLOW-SUBAMBIENT ON/OFF | SAVE | RUN/START | STOP | STATUS | CLEAR | BOOT"); break;
@@ -614,24 +830,12 @@ static void usb_task(void) {
     if (length < sizeof line - 1) line[length++] = ch; else overflow = true;
   }
 }
-static bool poll_power(void) {
-  uint32_t now = milliseconds();
-  bool interlocked = check_interlock(now);
+static void poll_power(void) {
   measurement_ok = measure();
   if (!measurement_ok && !session.safety_latched) fail(FAULT_ADC, true);
-  bool ready = pd_ready();
-  bool auto_start = pd_session_tick(&session, ready, saved_valid, now);
-  if (interlocked) pd_session_cancel(&session);
-  update_fan(now, ready && now - session.ready_since >= PD_SESSION_QUALIFY_MS);
+  uint32_t now = milliseconds();
+  update_fan(now, pd_session_tick(&session, pd_ready(), now));
   check_output();
-  return auto_start && !interlocked;
-}
-static void check_saved_profile(bool eligible) {
-  if (!eligible || !session.pending || !fan_ready() || interlock_open()) return;
-  fault_code reason = temperature_fault(milliseconds(), &saved_settings);
-  if (waiting_for_probe(reason)) return;
-  settings = saved_settings;
-  start_output(false);
 }
 int main(void) {
   gpio_init_safe(); kill();
@@ -646,13 +850,12 @@ int main(void) {
   if (saved_valid) settings = saved_settings;
   restore_session(watchdog_reset);
   while (1) {
-    bool auto_start = poll_power();
+    poll_power();
     usb_task();
     if (boot_pending && (int32_t)(milliseconds() - boot_deadline) >= 0) {
       kill(); watchdog_disable(); reset_usb_boot(0, 0); /* No ROM activity GPIO. */
     }
     if (!boot_pending) {
-      check_saved_profile(auto_start);
       pd_temp_tick(&hot_sensor, &pd_onewire_bus, milliseconds());
       pd_temp_tick(&cold_sensor, &pd_onewire_bus, milliseconds());
     }
