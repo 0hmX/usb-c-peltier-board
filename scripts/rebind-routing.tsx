@@ -1,36 +1,29 @@
-import { Circuit } from "@tscircuit/core"
+import { Circuit } from "tscircuit"
 import { mkdir, rename, rm } from "node:fs/promises"
 import { dirname, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
-import { Children, cloneElement, isValidElement, type ReactElement } from "react"
 import { GeneralPdDriverBoard } from "../src/board/general-pd"
-import { RoutedCopper, type RoutedCopperData } from "../src/board/routed-copper"
+import type { RoutedCopperProps } from "../src/board/routed-copper"
 import { assertCopperAssociations } from "../tests/helpers/copper-associations"
-import { assertStableSourceIds, enrichCopper, formatRoutingData, renderSourceIds } from "./helpers/routing"
+import { assertStableSourceIds } from "./helpers/assert-stable-source-ids"
+import { enrichCopper } from "./helpers/enrich-copper"
+import { formatRoutedCopper } from "./helpers/format-routed-copper"
+import { renderSourceIds } from "./helpers/render-source-ids"
+import { withCopper } from "./helpers/with-copper"
 
 const path = new URL("../src/board/routing-data.json", import.meta.url)
 const outputPath = process.argv[2] ? resolve(process.argv[2]) : undefined
 if (outputPath === fileURLToPath(path)) throw new Error("Circuit output must not overwrite routing-data.json")
 const capturedText = await Bun.file(path).text()
-const data = JSON.parse(capturedText) as RoutedCopperData
+const copper = JSON.parse(capturedText) as RoutedCopperProps
 const board = GeneralPdDriverBoard({ schematicDisabled: true })
-const withCopper = (copper: RoutedCopperData) => {
-  let replacements = 0
-  const children = Children.map(board.props.children, child => {
-    if (!isValidElement(child) || child.type !== RoutedCopper) return child
-    replacements++
-    return cloneElement(child as ReactElement<RoutedCopperData>, copper)
-  })
-  if (replacements !== 1) throw new Error(`Expected one board RoutedCopper component, found ${replacements}`)
-  return cloneElement(board, { routingDisabled: false, routeRemaining: false, partsEngineDisabled: true }, children)
-}
 
 // Both phases use one captured component graph and one captured copper dataset.
-const source = await renderSourceIds(withCopper(data))
+const source = await renderSourceIds(withCopper(board, copper))
 console.log("Source snapshot complete; rendering rebound copper and pours")
-const enriched = enrichCopper(source, data)
+const enriched = enrichCopper(source, copper)
 const circuit = new Circuit({ platform: { schematicDisabled: true, partsEngineDisabled: true } })
-circuit.add(withCopper(enriched))
+circuit.add(withCopper(board, enriched))
 await circuit.renderUntilSettled()
 const rendered = circuit.getCircuitJson()
 assertStableSourceIds(source, rendered)
@@ -38,7 +31,7 @@ assertCopperAssociations(rendered, enriched)
 if (await Bun.file(path).text() !== capturedText) throw new Error("routing-data.json changed during rendering; rerun against the latest data")
 const temporary = new URL(`./routing-data.rebind-${process.pid}.tmp`, path)
 try {
-  await Bun.write(temporary, formatRoutingData(enriched))
+  await Bun.write(temporary, formatRoutedCopper(enriched))
   await rename(temporary, path)
 } finally {
   await rm(temporary, { force: true })

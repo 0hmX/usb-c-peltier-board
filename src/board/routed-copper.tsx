@@ -1,5 +1,5 @@
-import { Fragment } from "react"
-import type { CopperPourProps, ViaProps } from "@tscircuit/props"
+import { Fragment } from "react";
+import type { CopperPourProps, ViaProps } from "@tscircuit/props";
 import type { PcbTraceRoutePoint } from "circuit-json"
 
 export type CopperPoint = Exclude<PcbTraceRoutePoint, { route_type: "through_pad" }>
@@ -9,7 +9,7 @@ export interface CopperRoute {
   sourcePort?: string
 }
 export interface CopperVia { name?: string; net: string; x: number; y: number; holeDiameter: number; outerDiameter: number; tented?: ViaProps["tented"] }
-export interface RoutedCopperData {
+export interface RoutedCopperProps {
   routes: CopperRoute[]
   vias: CopperVia[]
   pours?: CopperPourProps[]
@@ -17,7 +17,7 @@ export interface RoutedCopperData {
 
 // Coordinates are in the board frame. The parent board keeps routeRemaining=false
 // and routing enabled so native connectivity/clearance checks validate this copper.
-export function RoutedCopper({ routes, vias, pours = [] }: RoutedCopperData) {
+export function RoutedCopper({ routes, vias, pours = [] }: RoutedCopperProps) {
   return <>
     {routes.map(({ route, sourceTraceId }, index) => <Fragment key={index}>
       <pcbtrace route={route} {...{ source_trace_id: sourceTraceId }} />

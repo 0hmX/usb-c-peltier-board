@@ -1,9 +1,10 @@
 import { beforeAll, describe, expect, test } from "bun:test"
 import { createHash } from "node:crypto"
-import type { PcbTraceRoutePoint } from "circuit-json"
+import { cju } from "@tscircuit/circuit-json-util"
+import { routeKey, type RouteKey } from "./helpers/route-key"
 import * as checks from "@tscircuit/checks"
 import routingData from "../src/board/routing-data.json"
-import type { RoutedCopperData } from "../src/board/routed-copper"
+import type { RoutedCopperProps } from "../src/board/routed-copper"
 import { assertCopperAssociations } from "./helpers/copper-associations"
 import { analyzePhysicalCopper, drillSmtClearanceViolations, sourceConnectivity } from "./helpers/physical-copper"
 import { inspectThermalVias } from "./helpers/thermal-vias"
@@ -11,12 +12,6 @@ import { boardFixture, FIXTURE_RENDER_TIMEOUT } from "./fixtures"
 
 let circuit: Awaited<ReturnType<typeof boardFixture>>
 let physical: ReturnType<typeof analyzePhysicalCopper>
-const routeKey = (sourceTraceId: string | undefined, route: PcbTraceRoutePoint[]) => JSON.stringify([
-  sourceTraceId, route.map(point => point.route_type === "wire"
-    ? ["wire", point.x, point.y, point.width, point.layer]
-    : point.route_type === "via" ? ["via", point.x, point.y, point.from_layer, point.to_layer]
-      : ["through_pad", point.start, point.end, point.width, point.start_layer, point.end_layer]),
-])
 beforeAll(async () => {
   circuit = await boardFixture()
   physical = analyzePhysicalCopper(circuit.getCircuitJson())
@@ -61,7 +56,7 @@ describe("complete PCB routing", () => {
   })
 
   test("saved copper renders with finite coordinates, legal widths and physical through vias", () => {
-    assertCopperAssociations(circuit.getCircuitJson(), routingData as RoutedCopperData)
+    assertCopperAssociations(circuit.getCircuitJson(), routingData as RoutedCopperProps)
     const board = circuit.db.pcb_board.list()[0]!
     const traces = circuit.db.pcb_trace.list()
     expect(board.min_trace_width).toBeGreaterThanOrEqual(0.2)
@@ -75,13 +70,13 @@ describe("complete PCB routing", () => {
     expect(board.min_board_edge_clearance).toBeGreaterThanOrEqual(0.3)
     expect(routingData.routes.length).toBeGreaterThan(0)
     expect(traces.length).toBeGreaterThanOrEqual(routingData.routes.length)
-    const rendered = new Map<string, number>()
+    const rendered = new Map<RouteKey, number>()
     for (const trace of traces) {
       const key = routeKey(trace.source_trace_id, trace.route)
       rendered.set(key, (rendered.get(key) ?? 0) + 1)
     }
     const missingRoutes: string[] = []
-    for (const [index, route] of (routingData as RoutedCopperData).routes.entries()) {
+    for (const [index, route] of (routingData as RoutedCopperProps).routes.entries()) {
       const key = routeKey(route.sourceTraceId, route.route), count = rendered.get(key) ?? 0
       if (!count) missingRoutes.push(`${index}: ${route.net}`)
       else rendered.set(key, count - 1)
@@ -130,7 +125,7 @@ describe("complete PCB routing", () => {
     const strictJson = structuredClone(json)
     // The fabrication process may permit filled/capped via-in-pad globally;
     // validation always restores the strict rule before the exact-pair waiver.
-    const board = strictJson.find(item => item.type === "pcb_board")!
+    const board = cju(strictJson).pcb_board.list()[0]!
     board.is_via_in_pad_allowed = false
     const native = [
       ...await checks.runAllRoutingChecks(structuredClone(strictJson)),
@@ -147,7 +142,7 @@ describe("complete PCB routing", () => {
     // Keep original diagnostics intact. Native rechecks identify exact pad/via
     // pairs; core renumbers embedded duplicates, so match only their exact text.
     // Every fresh native error is still checked by ID (not rounded coordinates).
-    const allowedEmbeddedMessages = new Set(native.filter(item => item.type === "pcb_placement_error" &&
+    const allowedEmbeddedMessages = new Set(cju(native).pcb_placement_error.list().filter(item =>
       thermal.allowedErrorIds.has(item.pcb_placement_error_id)).map(item => item.message))
     const errors = [
       ...native.filter(item => item.type.endsWith("_error") &&
