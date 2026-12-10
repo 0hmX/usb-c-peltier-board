@@ -63,10 +63,10 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
         pin2: "net.GND", pin8: "net.GND", pin9: "net.GND", pin16: "net.GND", pin17: "net.GND",
         pin3: "net.VBUS_RAW", pin7: "net.VBUS_RAW", pin10: "net.VBUS_RAW", pin15: "net.VBUS_RAW" }}
       noConnect={["pin4", "pin5", "pin6", "pin11", "pin12", "pin13"]} />
-    <A_0451007_MRL name="F_USB" pcbX={-41.25} pcbY={14.95} pcbRotation={180} layer="bottom"
+    <A_0451007_MRL name="F_USB" pcbX={-33.15} pcbY={22.65} pcbRotation={90}
       schX={-8} schY={3.5} schSheetName="PD"
       connections={{ pin1: "net.VBUS_RAW", pin2: "net.PD_SURGE_IN" }} />
-    <SMBJ22A name="D_VBUS_TVS" pcbX={-34.6} pcbY={20.8} pcbRotation={270} layer="bottom"
+    <SMBJ22A name="D_VBUS_TVS" pcbX={-28.75} pcbY={28.2} pcbRotation={270} layer="bottom"
       schX={-8} schY={-2} schRotation={270} schSheetName="PD"
       connections={{ pin1: "net.PD_SURGE_IN", pin2: "net.GND" }} />
     <CYPD3177_24LQXQT name="U_PD" pcbX={-24} pcbY={18.5} pcbRotation={180} schX={-2} schY={2.5} schRotation={0} schSheetName="PD" schWidth={2.71} schHeight={3.64}
@@ -163,18 +163,18 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
     <group name="OPERATOR_LABELS">
       <silkscreentext pcbX={-14.5} pcbY={-35.65} fontSize={2.2} anchorAlignment="center" text="STOP" />
       <silkscreentext pcbX={-4.8} pcbY={-35.35} fontSize={2.2} anchorAlignment="center" text="THERMO" />
-      <silkscreentext pcbX={-48.5} pcbY={17.35} fontSize={2.2} anchorAlignment="center" text="PD 20V" />
-      <silkscreentext pcbX={-49} pcbY={-27.1} fontSize={2.2} anchorAlignment="center" text="PROG" />
+      <silkscreentext pcbX={-33.5} pcbY={17.35} fontSize={2.2} anchorAlignment="center" text="PD 20V" />
+      <silkscreentext pcbX={-34} pcbY={-27.1} fontSize={2.2} anchorAlignment="center" text="PROG" />
       <silkscreentext pcbX={19.2} pcbY={-28.55} fontSize={2.2} anchorAlignment="center" text="FAN" />
       <silkscreentext pcbX={22.99} pcbY={-30.6} fontSize={2.2} anchorAlignment="center" text="1" />
       <silkscreentext pcbX={0} pcbY={35.0} fontSize={2.2} anchorAlignment="center" text="HOT SURFACES" />
       <silkscreentext pcbX={0} pcbY={32.6} fontSize={2.2} anchorAlignment="center" text="DISCONNECT USB BEFORE WIRING" />
-      <silkscreentext pcbX={47.05} pcbY={19.9} fontSize={2.2} pcbRotation={90} anchorAlignment="center" text="TEC+" />
-      <silkscreentext pcbX={47.05} pcbY={26.1} fontSize={2.2} pcbRotation={90} anchorAlignment="center" text="TEC-" />
-      <silkscreentext pcbX={44} pcbY={16.45} fontSize={2.2} anchorAlignment="center" text="HOT" />
-      <silkscreentext pcbX={42.95} pcbY={2.55} fontSize={2.2} anchorAlignment="center" text="COLD" />
-      <silkscreentext pcbX={37.2} pcbY={0.85} fontSize={2.2} anchorAlignment="center" text="4 NC" />
-      <silkscreentext pcbX={47.4} pcbY={1.7} pcbRotation={90} fontSize={2.2} anchorAlignment="center" text="1 3V3  2 DATA  3 GND" />
+      <silkscreentext pcbX={32.05} pcbY={19.4} fontSize={2.2} pcbRotation={90} anchorAlignment="center" text="TEC+" />
+      <silkscreentext pcbX={32.05} pcbY={25.6} fontSize={2.2} pcbRotation={90} anchorAlignment="center" text="TEC-" />
+      <silkscreentext pcbX={29} pcbY={16.45} fontSize={2.2} anchorAlignment="center" text="HOT" />
+      <silkscreentext pcbX={27.95} pcbY={2.55} fontSize={2.2} anchorAlignment="center" text="COLD" />
+      <silkscreentext pcbX={22.2} pcbY={0.85} fontSize={2.2} anchorAlignment="center" text="4 NC" />
+      <silkscreentext pcbX={32.4} pcbY={1.7} pcbRotation={90} fontSize={2.2} anchorAlignment="center" text="1 3V3  2 DATA  3 GND" />
       <silkscreentext pcbX={23.7} pcbY={-17.27} fontSize={2.2} anchorAlignment="center" text="PWR" />
       <silkscreentext pcbX={28.2} pcbY={-13.95} fontSize={2.2} anchorAlignment="center" text="RUN" />
       <silkscreentext pcbX={30.3} pcbY={-17.27} fontSize={2.2} anchorAlignment="center" text="FLT" />
@@ -190,7 +190,7 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
       <silkscreentext pcbX={-10} pcbY={-12.7} fontSize={2.2} anchorAlignment="center" text="SDA" />
     </group>
 
-    <group name="INPUT_TVS_LABEL" layer="bottom" pcbX={-34.6} pcbY={20.8}>
+    <group name="INPUT_TVS_LABEL" layer="bottom" pcbX={-28.75} pcbY={28.2}>
       <silkscreenpath strokeWidth={0.2} route={[
         { x: -1.45, y: -3.86 }, { x: -1.45, y: 3.89 }, { x: 1.45, y: 3.89 },
         { x: 1.45, y: -3.86 }, { x: -1.45, y: -3.86 },

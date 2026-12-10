@@ -91,15 +91,15 @@ describe("general USB-C PD Peltier driver", () => {
     const board = circuit.db.pcb_board.list()[0]!
     if (!board.width || !board.height) throw new Error("Missing rectangular board dimensions")
     const width = board.width, height = board.height
-    expect([width, height]).toEqual([103.4, 75.4])
-    expect(board.center.x - width / 2).toBe(-55) // Both USB shells follow the left edge.
+    expect([width, height]).toEqual([73.4, 75.4])
+    expect(board.center.x - width / 2).toBe(-40) // Both USB shells follow the left edge.
     // Copper-only DNP test pads need board area and probe access too.
     const placed = placedComponents(circuit)
     const nameOf = (id: string) => parts.find(part => part.source_component_id === id)?.name ?? id
     expect(placed.filter(part => part.layer === "bottom").map(part => nameOf(part.source_component_id)).sort())
       .toEqual([
         "C_PD_EFUSE_SLEW", "C_PD_SURGE_IN", "C_PROGRAM_RAW", "D_PROGRAM_OVP_EN", "D_THERMO_ESD",
-        "D_VBUS_TVS", "F_FAN", "F_USB", "Q_INTERLOCK_KILL", "Q_LOOP_OK", "Q_MCU_RELEASE",
+        "D_VBUS_TVS", "F_FAN", "Q_INTERLOCK_KILL", "Q_LOOP_OK", "Q_MCU_RELEASE",
         "Q_THERM_SERIES", "R_INTERLOCK_BIAS", "R_INTERLOCK_KILL_OFF", "R_INTERLOCK_RECEIVE", "R_PD_ILIM",
         "R_PD_OVP_HIGH", "R_PD_OVP_LOW", "R_PROGRAM_ILIM", "R_PROGRAM_OVLO_BOTTOM", "R_PROGRAM_OVLO_TOP",
         "R_PROGRAM_OVP_EN", "R_THERM_GATE_OFF", "U_PD_EFUSE", "U_PROGRAM_OVP",
@@ -378,6 +378,9 @@ describe("general USB-C PD Peltier driver", () => {
       }
       for (const [connectorPin, clampPin] of [[1, 1], [2, 2]] as const) {
         const port = physicalPin(connector, connectorPin), guard = physicalPin(clamp, clampPin)
+        const connectorLand = holes.find(hole => hole.pcb_port_id === port.pcb_port_id)!
+        const clampLand = circuit.db.pcb_smtpad.list().find(pad => pad.pcb_port_id === guard.pcb_port_id)!
+        expect(computeGapBetweenCopper(connectorLand, clampLand)).toBeLessThanOrEqual(3)
         const net = connectorPin === 1 ? supply : data
         const entry = routingData.routes.find(({ route, net: routeNet }) => {
           const first = route[0], last = route[route.length - 1]
