@@ -38,6 +38,8 @@ The relationship is reproduced in [TI TIDUCS7, equation 7](https://www.ti.com/li
 
 The auxiliary VBUS_FUSED feed uses 0.60 mm copper for its 21.15 mm inner2 run. The two outer-layer via escapes remain 0.20 mm wide over approximately 2.9 mm combined. Verify short-circuit clearing at those escapes with the production stackup.
 
+The inner2 programming USB reference pour forms one connected ground region. The VBUS_QUALIFIED, BOOTSEL_PAD and CTRL_3V3 branches that formerly cut that region now use inner1.
+
 The retained converter layout has clearance-constrained exceptions: the VIN escape uses 0.22 mm copper for approximately 0.875 mm before widening, and the final rendered VOUT path has approximately 1.14 mm of narrow copper; each SW escape has about 0.239 mm. The output HF-capacitor-to-main-copper transition reaches a minimum 1.00 mm copper span; approximately 2.71 mm of that route remains below the 1.78 mm screening width. These local transitions exceed the narrow-escape length target or fall below the uniform-trace screen. Their adjacent copper can spread heat, but they require temperature measurements at the stated load and ambient before the 6 A operating limit is validated.
 
 The 73.4 × 75.4 mm outline provides the edge clearance and fifth USB support mount. One COLD_DATA_MCU escape still uses L2 between the RP2040 and the lower service area. Retained converter geometry and thermal-via arrays do not establish unchanged thermal performance; qualify the compact board at the intended current, ambient and airflow.
