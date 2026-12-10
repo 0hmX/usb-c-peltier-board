@@ -28,8 +28,12 @@ void pd_temp_init(pd_temperature *sensor, unsigned pin, uint32_t now) {
   *sensor = (pd_temperature){.pin = pin, .status = PD_TEMP_WARMUP, .deadline = now};
 }
 static void failed(pd_temperature *sensor, pd_temp_status status, uint32_t now) {
-  sensor->valid = false; sensor->converting = false;
-  sensor->status = status; sensor->deadline = now + 1000u;
+  if (sensor->failures < 2) ++sensor->failures;
+  if (sensor->failures >= 2) sensor->valid = false;
+  sensor->converting = false;
+  sensor->status = status;
+  /* If already sampling, allow one retry and conversion before staleness. */
+  sensor->deadline = now + (sensor->valid ? 50u : 1000u);
 }
 bool pd_temp_fresh(const pd_temperature *sensor, uint32_t now) {
   return sensor->valid && now - sensor->sampled_at <= 2000u;
@@ -70,8 +74,9 @@ void pd_temp_tick(pd_temperature *sensor, const pd_temp_bus *bus, uint32_t now) 
   for (unsigned i = 0; i < sizeof data; ++i) data[i] = bus->read(pin);
   result = pd_temp_decode(data, &sensor->sixteenths_c);
   if (result != PD_TEMP_OK) { failed(sensor, result, now); return; }
-  sensor->valid = true; sensor->ever_valid = true; sensor->converting = false;
-  sensor->sampled_at = now; sensor->status = PD_TEMP_OK; sensor->deadline = now + 250u;
+  sensor->valid = true; sensor->ever_valid = true; sensor->converting = false; sensor->failures = 0;
+  sensor->sampled_at = now; sensor->status = PD_TEMP_OK; /* Leave room for two conversions and a 50 ms retry before the 2 s age limit. */
+  sensor->deadline = now + 20u;
 }
 const char *pd_temp_status_name(pd_temp_status status) {
   static const char *const names[] = {"WARMUP", "CONVERTING", "OK", "MISSING", "BUS", "ROM_CRC",

@@ -21,9 +21,9 @@ target_link_libraries(general_pd pico_stdlib hardware_i2c hardware_adc hardware_
 target_compile_options(general_pd PRIVATE -Wall -Wextra -Werror)
 pico_enable_stdio_usb(general_pd 0)
 pico_enable_stdio_uart(general_pd 0)
-# Preserve the exact SDK linker layout while reserving the final flash sector.
+# Preserve the exact SDK linker layout while reserving the final three flash sectors.
 file(READ "${PICO_SDK_PATH}/src/rp2_common/pico_crt0/rp2040/memmap_default.ld" sdk_linker)
-string(REPLACE "INCLUDE \"pico_flash_region.ld\"" "FLASH(rx) : ORIGIN = 0x10000000, LENGTH = 0x00FFF000" sdk_linker "${sdk_linker}")
+string(REPLACE "INCLUDE \"pico_flash_region.ld\"" "FLASH(rx) : ORIGIN = 0x10000000, LENGTH = 0x00FFD000" sdk_linker "${sdk_linker}")
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/general_pd.ld" "${sdk_linker}")
 pico_set_linker_script(general_pd "${CMAKE_CURRENT_BINARY_DIR}/general_pd.ld")
 pico_add_extra_outputs(general_pd)
