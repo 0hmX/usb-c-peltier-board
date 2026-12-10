@@ -28,21 +28,31 @@ class HostControlTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             gains_command(300, 0)
 
+    def test_subambient_permission_is_saved_before_run(self):
+        self.assertEqual(configure_commands(12000, 5500, True, allow_subambient="on")[-4:],
+                         ["ALLOW-SUBAMBIENT ON", "SAVE", "RUN", "STATUS"])
+        self.assertEqual(configure_commands(12000, 5500, allow_subambient="off")[-3:],
+                         ["ALLOW-SUBAMBIENT OFF", "SAVE", "STATUS"])
+        with self.assertRaises(ValueError):
+            configure_commands(12000, 5500, allow_subambient=True)
+
     def test_probe_status_validity_and_age(self):
         status = {"set_mv": 12000, "limit_ma": 5500, "input_mv": 20000, "saved": 1, "boot_ready": 1, "fault": "NONE",
                   "hot_c": 25.0625, "hot_valid": 1, "hot_age_ms": 75, "hot_status": "CONVERTING",
                   "cold_c": None, "cold_valid": 0, "cold_age_ms": None, "cold_status": "MISSING"}
         self.assertEqual(parse_status(json.dumps(status)), status)
         for fault in ("OVERTEMP", "HOT_SENSOR", "COLD_SENSOR", "RESET_OR_PROTECTION",
-                      "COLD_OVERTEMP", "POLARITY_OR_PROBE_SWAP", "PROBE_DETACHED", "FAN_FAULT"):
+                      "COLD_OVERTEMP", "POLARITY_OR_PROBE_SWAP", "PROBE_DETACHED", "FAN_FAULT",
+                      "STOP", "INTERLOCK_OPEN", "COLD_FLOOR", "TEC_PATH_SENSE", "DRIVER_EN_SENSE",
+                      "OUTPUT_LOST", "OUTPUT_PRESENT"):
             with self.subTest(fault=fault):
                 self.assertEqual(parse_status(json.dumps(status | {"fault": fault}))["fault"], fault)
-        status.update(cold_c=-10.125, cold_valid=1, cold_age_ms=0, cold_status="OK", fan_ready=1, stopped=0)
+        status.update(cold_c=-10.125, cold_valid=1, cold_age_ms=0, cold_status="OK", fan_ready=1, stopped=0, commissioning=1)
         self.assertEqual(parse_status(json.dumps(status))["cold_c"], -10.125)
         for changes in ({"cold_c": 126}, {"cold_c": float("nan")}, {"cold_c": "85"},
                         {"cold_valid": 0}, {"hot_age_ms": -1}, {"cold_age_ms": None},
                         {"cold_status": "unknown"}, {"fault": []}, {"fault": "unknown"},
-                        {"fan_ready": 2}, {"stopped": "0"}):
+                        {"fan_ready": 2}, {"stopped": "0"}, {"commissioning": 2}):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 parse_status(json.dumps(status | changes))
         with self.assertRaises(ValueError):

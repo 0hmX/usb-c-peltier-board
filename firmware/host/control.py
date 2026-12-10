@@ -36,7 +36,8 @@ def gains_command(kp, ki):
     return f"GAINS {kp} {ki}"
 
 
-def configure_commands(voltage, current, run=False, *, mode=None, target=None, gains=None):
+def configure_commands(voltage, current, run=False, *, mode=None, target=None, gains=None,
+                       allow_subambient=None):
     if not 2100 <= voltage <= 15000 or voltage % 100:
         raise ValueError("Voltage must be 2.1–15 V in 0.1 V steps")
     if not 500 <= current <= 6000 or current % 50:
@@ -52,6 +53,10 @@ def configure_commands(voltage, current, run=False, *, mode=None, target=None, g
         result.append(target_command(target))
     if gains is not None:
         result.append(gains_command(*gains))
+    if allow_subambient is not None:
+        if allow_subambient not in ("on", "off"):
+            raise ValueError("Allow subambient must be on or off")
+        result.append(f"ALLOW-SUBAMBIENT {allow_subambient.upper()}")
     result.append("SAVE")
     if run:
         result.append("RUN")
@@ -76,7 +81,9 @@ def parse_status(text):
         raise ValueError("The selected serial port is not a compatible PD driver")
     faults = {"NONE", "ADC", "PD", "SETTINGS", "BUS", "LOAD", "LIMIT", "SAVE",
               "OVERTEMP", "HOT_SENSOR", "COLD_SENSOR", "RESET_OR_PROTECTION",
-              "COLD_OVERTEMP", "POLARITY_OR_PROBE_SWAP", "PROBE_DETACHED", "FAN_FAULT"}
+              "COLD_OVERTEMP", "POLARITY_OR_PROBE_SWAP", "PROBE_DETACHED", "FAN_FAULT",
+              "STOP", "INTERLOCK_OPEN", "COLD_FLOOR", "TEC_PATH_SENSE", "DRIVER_EN_SENSE",
+              "OUTPUT_LOST", "OUTPUT_PRESENT"}
     fault = result["fault"]
     if not isinstance(fault, str) or fault not in faults:
         raise ValueError("Invalid driver fault")
@@ -94,7 +101,7 @@ def parse_status(text):
                 raise ValueError(f"Invalid {name} temperature")
         elif temperature is not None:
             raise ValueError(f"Invalid {name} probe must report null temperature")
-    for name in ("fan_ready", "stopped"):
+    for name in ("fan_ready", "stopped", "commissioning"):
         if name in result and (type(result[name]) is not int or result[name] not in (0, 1)):
             raise ValueError(f"Invalid {name} value")
     thermal_bounds = {"active": (0, 1), "kp": (0, 2000), "ki": (1, 200),
@@ -116,12 +123,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", help="Serial port; detected automatically when exactly one driver is connected")
     commands = parser.add_subparsers(dest="action", required=True)
-    configure = commands.add_parser("configure", help="Set and save an autonomous profile")
+    configure = commands.add_parser("configure", help="Save a profile for subsequent explicit USB RUN commands")
     configure.add_argument("voltage", type=mill_units, help="Volts, e.g. 12.0")
     configure.add_argument("current", type=mill_units, help="Amperes, e.g. 5.5")
     configure.add_argument("--run", action="store_true", help="Start now when power and required probes are ready")
     configure.add_argument("--mode", choices=("fixed", "temp"))
     configure.add_argument("--target", help="Cold-side target in Celsius")
+    configure.add_argument("--allow-subambient", choices=("on", "off"),
+                           help="Allow FIXED cooling below 10 °C after SAVE")
     configure.add_argument("--gains", nargs=2, type=int, metavar=("KP", "KI"))
     commands.add_parser("mode").add_argument("mode", choices=("fixed", "temp"))
     commands.add_parser("target").add_argument("target", help="Cold-side target in Celsius")
@@ -132,7 +141,8 @@ def main():
     try:
         if args.action == "configure":
             selected = configure_commands(args.voltage, args.current, args.run,
-                                          mode=args.mode, target=args.target, gains=args.gains)
+                                          mode=args.mode, target=args.target, gains=args.gains,
+                                          allow_subambient=args.allow_subambient)
         elif args.action == "mode":
             selected = [f"MODE {args.mode.upper()}"]
         elif args.action == "target":
