@@ -14,6 +14,10 @@ void pd_usb_identity_init(void) {}
 static bool passed, manual_output;
 static void follow_output(void);
 static unsigned applied_current(void);
+static unsigned applied_voltage(void) {
+  unsigned code = converter_registers[0] | converter_registers[1] << 8;
+  return (450000u + code * 5645u + 751u) / 752u;
+}
 static void begin_trace(float hot, float cold);
 static void trace_second(float hot, float cold);
 #define CHECK(condition) do { \
@@ -979,12 +983,61 @@ static void input_budget_tracks_pd_voltage(void) {
   trace_second(27, 23);
   unsigned ma = applied_current();
   CHECK(running && ma > 500 && ma < 6000);
-  CHECK(100ull * 12000u * ma <= 85ull * (4100u * input_mv - 8000000u));
+  CHECK(100ull * applied_voltage() * ma <= 85ull * (4100u * input_mv - 6000000u));
+}
+static void input_budget_uses_loaded_voltage(void) {
+  CHECK(strcmp(send("SET 15000 4800"), "OK SET\r\n") == 0);
+  adc_values[2] = 3175; /* About 20 V. */
+  begin_trace(25, 25);
+  manual_output = true;
+  for (unsigned tick = 0; tick < 1500 && active; ++tick) {
+    if (tick % 100 == 0) {
+      float seconds = tick / 100u + 1;
+      hot_sample((int16_t)((25 + 0.23f * seconds) * 16));
+      cold_sample(25 - 0.2f * seconds);
+    }
+    unsigned ma = applied_current();
+    adc_values[0] = (uint16_t)((ma * 4095u + 16499u) / 16500u);
+    adc_values[1] = (uint16_t)((ma * 2u * 53235u + 372899u) / 372900u); /* 2 Ω load. */
+    safety_tick(true);
+  }
+  CHECK(active && response.verified && applied_current() == 4800);
+  CHECK(applied_voltage() >= 9600 && applied_voltage() < 15000);
+  CHECK(100ull * applied_voltage() * applied_current() <= 85ull * (4100u * input_mv - 6000000u));
+}
+static void accepts_independent_ceilings(void) {
+  CHECK(strcmp(send("SET 15000 6000"), "OK SET\r\n") == 0);
+}
+static void reserve_allows_645w_at_20v(void) {
+  CHECK(pd_input_current_limit(20000, 15000) == 4300);
+}
+static void continuous_low_drive(void) {
+  if (!select_temperature("TARGET 20")) return;
+  CHECK(strcmp(send("SET 2100 500"), "OK SET\r\n") == 0);
+  cold_sample(21);
+  run_cool();
+  for (unsigned i = 0; i < 6; ++i) thermal_second(20.5f);
+  CHECK(response.verified && running && applied_current() == 500);
+  unsigned higher_mv = applied_voltage();
+  thermal_second(20.0625f);
+  thermal_second(20.0625f);
+  unsigned lower_mv = applied_voltage();
+  CHECK(running && applied_current() == 500 && lower_mv >= 800 && lower_mv < higher_mv);
+  for (unsigned i = 0; i < 24; ++i) {
+    now_ms += 1000;
+    hot_sample(37 * 16);
+    cold_sample(20.0625f);
+    measured_mv = (uint16_t)applied_voltage();
+    measured_ma = 150;
+    check_output();
+    if (!running) break;
+  }
+  CHECK(active && running && fault == FAULT_NONE && applied_current() == 500);
 }
 static void derated_defaults(void) {
   pd_settings defaults;
   pd_defaults(&defaults);
-  CHECK(defaults.voltage_mv == 12000 && defaults.current_ma == 4000);
+  CHECK(defaults.voltage_mv == 12000 && defaults.current_ma == 3000);
   CHECK(PD_HOT_LIMIT_SIXTEENTHS_C == 55 * 16);
 }
 static void saved_profile_always_requires_run(void) {
@@ -1276,7 +1329,11 @@ int main(void) {
     {"missing converter EN during RUN latches", missing_en_during_run},
     {"thermal reversal is tracked across TEMP off intervals", reversal_across_temperature_pulses},
     {"input voltage droop derates the applied current limit", input_budget_tracks_pd_voltage},
-    {"blank profile defaults to 48 W and 55 C HOT", derated_defaults},
+    {"valid loaded voltage allows a lower REF and higher ILIM within budget", input_budget_uses_loaded_voltage},
+    {"SET accepts independent 15 V and 6 A ceilings", accepts_independent_ceilings},
+    {"fan and logic reserve leaves at least 64.5 W at 20 V", reserve_allows_645w_at_20v},
+    {"positive sub-floor demand tapers REF with output continuously enabled", continuous_low_drive},
+    {"blank profile defaults to 36 W and 55 C HOT", derated_defaults},
     {"Claude R1 saved profile requires RUN at every boot", saved_profile_always_requires_run},
     {"flash rollover does not poison the tach window", tach_window_after_flash_erase},
     {"600 RPM accepts one edge of quantization", fan_minimum_with_edge_quantization},
