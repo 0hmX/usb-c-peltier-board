@@ -85,6 +85,13 @@ test("the auxiliary supply's inner-layer feed is at least 0.6 mm wide", () => {
   expect(Math.min(...feedWidths)).toBeGreaterThanOrEqual(0.6)
 })
 
+test("the programming USB reference layer has one continuous ground region", () => {
+  const ground = board.db.source_net.list().find(net => net.name === "GND")
+  expect(ground).toBeDefined()
+  expect(board.db.pcb_copper_pour.list().filter(pour =>
+    pour.layer === "inner2" && pour.source_net_id === ground!.source_net_id)).toHaveLength(1)
+})
+
 test("bottom SMD lands clear plated through-hole lands by 1 mm", () => {
   expect(copper.bottomSmdToPthGaps(1)).toEqual([])
 })
