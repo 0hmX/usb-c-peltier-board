@@ -1,3 +1,4 @@
+import { TLV3012BIDBVR } from "../../imports/TLV3012BIDBVR"
 import { MMBT3904_RANGE_100_300_ } from "../parts/C20526"
 import { A_2N7002 } from "../../imports/A_2N7002"
 import { CC0603KRX7R9BB104 as Capacitor100nF } from "../parts/C14663"
@@ -23,15 +24,15 @@ export function PermissionAndSensing() {
     </group>
     <MMBT3904_RANGE_100_300_ name="Q_MCU_KILL" schX={-2.1} schY={4.2} schRotation={0} pcbX={12} pcbY={-8} schSheetName="MONITOR"
       connections={{ pin1: "net.DRIVER_KILL_BASE", pin2: "net.GND", pin3: "net.DRIVER_ENABLE" }} />
-    <A_2N7002 name="Q_MCU_RELEASE" schX={-6.3} schY={3.5} schRotation={0} pcbX={21} pcbY={-8} schSheetName="MONITOR" />
+    <A_2N7002 name="Q_MCU_RELEASE" schX={-6.3} schY={3.5} schRotation={0} pcbX={13.3} pcbY={-10.7} layer="bottom" schSheetName="MONITOR" />
     <trace from=".Q_MCU_RELEASE > .pin1" to="net.DRIVER_RELEASE_GATE" />
     <trace from=".Q_MCU_RELEASE > .pin2" to="net.GND" />
     <trace from=".Q_MCU_RELEASE > .pin3" to="net.DRIVER_KILL_BASE" />
     <Resistor0603 name="R_KILL_DRIVE" schX={-8.4} schY={3.5} schRotation={0} resistance="1k" pcbX={8.5} pcbY={-15.5} schSheetName="MONITOR"
       manufacturerPartNumber="0603WAF1001T5E" supplierPartNumbers={{ jlcpcb: ["C21190"] }}
       connections={{ pin1: "net.MCU_DRIVER_PERMISSION", pin2: "net.DRIVER_RELEASE_GATE" }} />
-    <Resistor0603 name="R_KILL_RESET" schX={-4.2} schY={5.6} schRotation={270} resistance="47k" pcbX={12} pcbY={-11} schSheetName="MONITOR"
-      manufacturerPartNumber="0603WAF4702T5E" supplierPartNumbers={{ jlcpcb: ["C25819"] }}
+    <Resistor0603 name="R_KILL_RESET" schX={-4.2} schY={5.6} schRotation={270} resistance="4.7k" pcbX={12} pcbY={-11} schSheetName="MONITOR"
+      manufacturerPartNumber="0603WAF4701T5E" supplierPartNumbers={{ jlcpcb: ["C23162"] }}
       connections={{ pin1: "net.LOGIC_5V", pin2: "net.DRIVER_KILL_BASE" }} />
     <Resistor0603 name="R_RELEASE_OFF" schX={-7.35} schY={2.24} schRotation={270} resistance="100k" pcbX={20} pcbY={-18} schSheetName="MONITOR"
       manufacturerPartNumber="0603WAF1003T5E" supplierPartNumbers={{ jlcpcb: ["C25803"] }}
@@ -71,5 +72,23 @@ export function PermissionAndSensing() {
       connections={{ pin1: "net.INPUT_VOLTAGE_ADC", pin2: "net.GND" }} />
     <Capacitor100nF name="C_PROGRAM_SENSE" schX={11.9} schY={-5.2} schRotation={270} maxVoltageRating="50V" pcbX={16} pcbY={-23} schSheetName="MONITOR"
       connections={{ pin1: "net.PROGRAM_VBUS_SENSE", pin2: "net.GND" }} />
+  </>
+}
+
+export function EnableReadback() {
+  return <>
+    <schematicsheet name="EN_READBACK" displayName="Converter EN readback" sheetIndex={15} />
+    <group schSheetName="EN_READBACK">
+      <schematictext text="GP13 reads the TPS55289 EN node through a 1.242 V threshold buffer." schX={0} schY={5} fontSize={0.3} />
+    </group>
+    <Resistor0603 name="R_EN_SENSE" resistance="100k" pcbX={8.5} pcbY={0.2} pcbRotation={90} schX={-5} schY={-1} schSheetName="EN_READBACK"
+      manufacturerPartNumber="0603WAF1003T5E" supplierPartNumbers={{ jlcpcb: ["C25803"] }}
+      connections={{ pin1: "net.DRIVER_ENABLE", pin2: "net.DRIVER_EN_SAMPLE" }} />
+    <TLV3012BIDBVR name="U_EN_SENSE" pcbX={11.9} pcbY={0} pcbRotation={270} schX={0} schY={0} schSheetName="EN_READBACK"
+      connections={{ pin1: "net.DRIVER_EN_SENSE", pin2: "net.GND", pin3: "net.DRIVER_EN_SAMPLE",
+        pin4: "net.DRIVER_EN_REF", pin5: "net.DRIVER_EN_REF", pin6: "net.CTRL_3V3" }} />
+    <Capacitor100nF name="C_EN_SENSE" maxVoltageRating="50V" pcbX={13.8} pcbY={2.8} schX={4} schY={0} schRotation={270}
+      schSheetName="EN_READBACK" connections={{ pin1: "net.CTRL_3V3", pin2: "net.GND" }} />
+    <trace from=".U_MCU > .pin16" to="net.DRIVER_EN_SENSE" />
   </>
 }
