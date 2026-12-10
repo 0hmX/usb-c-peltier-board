@@ -121,27 +121,53 @@ test("the input TVS pulse clamp is below the 30 V PD controller and FET absolute
   expect(clampVolts).toBeLessThan(30)
 })
 
-test("fixture and TSX Gerber exports agree on interlock placement rotation", async () => {
+test("production placements orient pin 1 over the Gerber copper flash", async () => {
   const dir = await mkdtemp(join(tmpdir(), "peltier-rotation-"))
   try {
-    const fixture = join(dir, "fixture.circuit.json")
-    await Bun.write(fixture, JSON.stringify(board.getCircuitJson()))
-    function exportRotations(input: string, filename: string) {
-      const archive = join(dir, filename)
-      const exported = Bun.spawnSync(["bun", "run", "scripts/export-fabrication.ts", input, archive])
-      if (exported.exitCode !== 0) throw new Error(exported.stderr.toString() || exported.stdout.toString())
-      const csv = Bun.spawnSync(["unzip", "-p", archive, "pick_and_place.csv"])
-      if (csv.exitCode !== 0) throw new Error(csv.stderr.toString())
-      return Object.fromEntries(csv.stdout.toString().trim().split(/\r?\n/).slice(1).map(row => {
-        const [name, , , , rotation] = row.split(",")
-        return [name!, Number(rotation)]
-      }))
+    const archive = join(dir, "fab.zip")
+    const exported = Bun.spawnSync(["bun", "run", "scripts/export-fabrication.ts", archive])
+    if (exported.exitCode !== 0) throw new Error(exported.stderr.toString() || exported.stdout.toString())
+    function read(entry: string) {
+      const result = Bun.spawnSync(["unzip", "-p", archive, entry])
+      if (result.exitCode !== 0) throw new Error(result.stderr.toString())
+      return result.stdout.toString()
     }
-    const fromJson = exportRotations(fixture, "fixture.zip")
-    const fromTsx = exportRotations("index.circuit.tsx", "tsx.zip")
-    const mismatches = ["Q_INTERLOCK_KILL", "Q_MCU_RELEASE", "J_STOP", "J_THERMO", "F_USB", "F_FAN", "R_INTERLOCK_BIAS"]
-      .flatMap(name => fromJson[name] === fromTsx[name] ? [] : [`${name}: ${fromJson[name]}° JSON vs ${fromTsx[name]}° TSX`])
-    expect(mismatches).toEqual([])
+    function flashes(layer: string) {
+      return [...read(layer).matchAll(/^X(-?\d+)Y(-?\d+)D03\*$/gm)]
+        .map(([, x, y]) => ({ x: Number(x) / 1e6, y: Number(y) / 1e6 }))
+    }
+    const copper = { top: flashes("F_Cu.gbr"), bottom: flashes("B_Cu.gbr") }
+    const rows = new Map(read("pick_and_place.csv").trim().split(/\r?\n/).slice(1).map(row => {
+      const [name, x, y, layer, rotation] = row.split(",")
+      return [name!, { x: Number(x), y: Number(y), layer: layer as keyof typeof copper, angle: Number(rotation) }]
+    }))
+    // JLC zero-rotation offsets from the package origin, expressed in the
+    // Gerber board view for the specified assembly side. From the catalog
+    // patterns for C20526, C8545, C99548, C151168, C25819, C158012 and C83467.
+    const pin1Offsets = {
+      Q_INTERLOCK_KILL: [1.01, 0.95],
+      Q_MCU_RELEASE: [1, 0.95],
+      J_STOP: [1.25, 0],
+      J_THERMO: [1.25, 0],
+      F_USB: [-2.33, 0],
+      F_FAN: [-1.8534, 0],
+      R_INTERLOCK_BIAS: [-0.7534, 0],
+      L_FAN: [-3, 0],
+    }
+    for (const [name, [dx, dy]] of Object.entries(pin1Offsets)) {
+      const row = rows.get(name)!
+      const placed = placement(name)
+      expect(placed.layer).toBe(row.layer)
+      const pin1 = [...board.db.pcb_smtpad.list(), ...board.db.pcb_plated_hole.list()]
+        .find(pad => pad.pcb_component_id === placed.pcb_component_id &&
+          pad.port_hints?.some(hint => hint === "pin1" || hint === "1"))!
+      if (!("x" in pin1)) throw new Error(`${name} pin 1 is not a flashed copper land`)
+      const angle = row.angle * Math.PI / 180
+      const x = row.x + dx * Math.cos(angle) - dy * Math.sin(angle)
+      const y = row.y + dx * Math.sin(angle) + dy * Math.cos(angle)
+      expect(Math.hypot(x - pin1.x, y - pin1.y), name).toBeLessThan(0.002)
+      expect(copper[row.layer].some(pad => Math.hypot(pad.x - pin1.x, pad.y - pin1.y) < 0.002), name).toBe(true)
+    }
   } finally {
     await rm(dir, { recursive: true, force: true })
   }

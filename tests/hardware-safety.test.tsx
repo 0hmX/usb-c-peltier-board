@@ -67,7 +67,7 @@ test("top silkscreen identifies power, probe wiring and safety controls", () => 
     "HOT SURFACES", "DISCONNECT USB BEFORE WIRING"]) {
     expect(labels).toContain(text)
   }
-  for (const label of ["1 3V3  2 DATA  3 GND", "4 NC", "PWR", "RUN", "FLT", "SWCLK", "SWDIO", "BOOTSEL", "GND", "5V", "3V3", "EN", "SCL", "SDA"]) {
+  for (const label of ["1 3V3  2 DATA  3 GND", "4 NC", "PWR", "RUN", "RST", "FLT", "SWCLK", "SWDIO", "BOOTSEL", "GND", "5V", "3V3", "EN", "SCL", "SDA"]) {
     expect(labels).toContain(label)
   }
 })
@@ -75,14 +75,32 @@ test("top silkscreen identifies power, probe wiring and safety controls", () => 
 test("the Gerber prints the complete TEC minus and legible operator legends", async () => {
   const dir = await mkdtemp(join(tmpdir(), "peltier-gerbers-"))
   try {
-    const input = join(dir, "fixture.circuit.json")
     const output = join(dir, "fab.zip")
-    await Bun.write(input, JSON.stringify(circuit.getCircuitJson()))
-    const exported = Bun.spawnSync(["bun", "run", "scripts/export-fabrication.ts", input, output])
+    const exported = Bun.spawnSync(["bun", "run", "scripts/export-fabrication.ts", output])
     if (exported.exitCode !== 0) throw new Error(exported.stderr.toString())
     const entries = Bun.spawnSync(["unzip", "-Z1", output])
     expect(entries.exitCode).toBe(0)
     expect(entries.stdout.toString().match(/^drill-L\d+-L\d+\.drl$/gm)).toEqual(["drill-L1-L4.drl"])
+    const drill = Bun.spawnSync(["unzip", "-p", output, "drill-L1-L4.drl"]).stdout.toString()
+    let tool = ""
+    const lines = drill.split(/\r?\n/)
+    const roundHits = lines.flatMap((line, index) => {
+      if (/^T\d+$/.test(line)) tool = line
+      return /^X.*Y.*$/.test(line) && !lines[index + 1]?.startsWith("G85") ? [`${tool}:${line}`] : []
+    })
+    expect(roundHits.length).toBeGreaterThan(300)
+    expect(new Set(roundHits).size).toBe(roundHits.length)
+    expect(drill).toContain("G85")
+    const bottom = Bun.spawnSync(["unzip", "-p", output, "B_SilkScreen.gbr"]).stdout.toString()
+    const cathodeBar = circuit.db.pcb_silkscreen_path.list().find(path =>
+      path.layer === "bottom" && path.stroke_width === 0.32 &&
+      path.route.every(point => point.x > -28 && point.x < -24 && point.y > 19.4 && point.y < 20))
+    expect(cathodeBar?.route).toHaveLength(2)
+    for (const point of cathodeBar!.route) {
+      const [x, y] = [point.x, point.y].map(value =>
+        `${value < 0 ? "-" : "0"}${Math.round(Math.abs(value) * 1e6).toString().padStart(8, "0")}`)
+      expect(bottom).toContain(`X${x}Y${y}D0`)
+    }
     const extracted = Bun.spawnSync(["unzip", "-p", output, "F_SilkScreen.gbr"])
     if (extracted.exitCode !== 0) throw new Error(extracted.stderr.toString())
     const gerber = extracted.stdout.toString()

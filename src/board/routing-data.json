@@ -6113,7 +6113,7 @@
       "name": "POWER_TEC",
       "layer": "top",
       "connectsTo": "net.TEC_POS",
-      "clearance": 0.2,
+      "clearance": 0.5,
       "useThermalReliefs": false,
       "boardEdgeMargin": 0,
       "outline": [

@@ -169,20 +169,28 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
       <silkscreentext pcbX={29} pcbY={16.45} fontSize={2.2} anchorAlignment="center" text="HOT" />
       <silkscreentext pcbX={28.7} pcbY={1.0} fontSize={2.2} anchorAlignment="center" text="COLD" />
       <silkscreentext pcbX={22.45} pcbY={0.65} fontSize={2.2} anchorAlignment="center" text="4 NC" />
-      <silkscreentext pcbX={-13.2} pcbY={-37.25} fontSize={2.2} anchorAlignment="center" text="1 3V3  2 DATA  3 GND" />
+      <silkscreentext pcbX={32.15} pcbY={1.7} pcbRotation={90} fontSize={2.2} anchorAlignment="center" text="1 3V3  2 DATA  3 GND" />
       <silkscreentext pcbX={23.7} pcbY={-17.27} fontSize={2.2} anchorAlignment="center" text="PWR" />
       <silkscreentext pcbX={28.2} pcbY={-13.95} fontSize={2.2} anchorAlignment="center" text="RUN" />
       <silkscreentext pcbX={30.3} pcbY={-17.27} fontSize={2.2} anchorAlignment="center" text="FLT" />
       <silkscreentext pcbX={2.4} pcbY={-26.85} fontSize={2.2} anchorAlignment="center" text="SWCLK" />
       <silkscreentext pcbX={4.5} pcbY={-32.5} fontSize={2.2} anchorAlignment="center" text="SWDIO" />
-      <silkscreentext pcbX={7.9} pcbY={-30.65} fontSize={2.2} anchorAlignment="center" text="RUN" />
+      <silkscreentext pcbX={7.9} pcbY={-30.65} fontSize={2.2} anchorAlignment="center" text="RST" />
       <silkscreentext pcbX={7.5} pcbY={-36.52} fontSize={2.2} anchorAlignment="center" text="BOOTSEL" />
       <silkscreentext pcbX={10.5} pcbY={-32.05} fontSize={2.2} anchorAlignment="center" text="GND" />
       <silkscreentext pcbX={-22.2} pcbY={-21.15} fontSize={2.2} anchorAlignment="center" text="5V" />
       <silkscreentext pcbX={-7.45} pcbY={-21.7} fontSize={2.2} anchorAlignment="center" text="3V3" />
       <silkscreentext pcbX={9.0} pcbY={-6.3} fontSize={2.2} anchorAlignment="center" text="EN" />
-      <silkscreentext pcbX={-12.3} pcbY={-6.25} fontSize={2.2} anchorAlignment="center" text="SCL" />
+      <silkscreentext pcbX={-11} pcbY={-5.8} fontSize={2.2} anchorAlignment="center" text="SCL" />
       <silkscreentext pcbX={-10} pcbY={-12.7} fontSize={2.2} anchorAlignment="center" text="SDA" />
+    </group>
+
+    <group name="INPUT_TVS_LABEL" layer="bottom" pcbX={-25.75} pcbY={23.1607}>
+      <silkscreenpath strokeWidth={0.2} route={[
+        { x: -1.45, y: -3.86 }, { x: -1.45, y: 3.89 }, { x: 1.45, y: 3.89 },
+        { x: 1.45, y: -3.86 }, { x: -1.45, y: -3.86 },
+      ]} />
+      <silkscreenpath strokeWidth={0.32} route={[{ x: -1.45, y: -3.51 }, { x: 1.45, y: -3.51 }]} />
     </group>
 
     <RoutedCopper {...routingData as RoutedCopperData} />

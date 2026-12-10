@@ -99,7 +99,7 @@ The [PCB inventory](component-sourcing.csv) lists 156 purchased placements acros
 
 Use wire rated for the configured current at the installation temperature. Seller lengths and gauges vary. Qualify extensions with the connector and module harness. Both selected USB cables support data, although PD POWER uses only power/CC. The model distinguishes their roles by color and labels; these are illustrative cable shapes.
 
-POWER indicates 3.3 V logic supply, RUN indicates enabled output and FAULT indicates a latched fault. The **10 debug pads** expose SWDIO, SWCLK, BOOTSEL, RUN/reset, 3V3, GND, LOGIC5V, driver EN, SCL and SDA. They are 1.5 mm copper pads, with no fitted component or JLC SKU. BOOTSEL connects to QSPI chip-select through 1 kΩ; hold it to GND during reset to enter the ROM loader without buttons. The top silkscreen marks the ten debug pads, USB port roles, interlock headers, probe pinout, TEC polarity, FAN pin 1 and status LEDs.
+POWER indicates 3.3 V logic supply, RUN indicates enabled output and FAULT indicates a latched fault. The **10 debug pads** expose SWDIO, SWCLK, BOOTSEL, RST (RUN/reset), 3V3, GND, LOGIC5V, driver EN, SCL and SDA. They are 1.5 mm copper pads, with no fitted component or JLC SKU. BOOTSEL connects to QSPI chip-select through 1 kΩ; hold it to GND during reset to enter the ROM loader without buttons. The top silkscreen marks the ten debug pads, USB port roles, interlock headers, probe pinout, TEC polarity, FAN pin 1 and status LEDs.
 
 ## PCB routing and fabrication
 
