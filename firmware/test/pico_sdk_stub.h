@@ -85,9 +85,18 @@ static bool gpio_get(unsigned pin) {
 static void adc_select_input(unsigned channel) { adc_channel = channel; }
 static uint16_t adc_read(void) { return adc_values[adc_channel]; }
 
+static uint32_t bcr_pdo, bcr_rdo, bcr_status;
+static uint16_t bcr_reg;
+static bool bcr_i2c_ok;
 static int i2c_write_timeout_us(int bus, uint8_t address, const uint8_t *data, size_t size,
                                 bool restart, unsigned timeout) {
-  (void)bus; (void)address; (void)restart; (void)timeout;
+  (void)bus; (void)timeout;
+  if (address == 0x08) {
+    if (!bcr_i2c_ok || size != 2 || !restart) return -1;
+    bcr_reg = data[0] | (uint16_t)data[1] << 8;
+    return (int)size;
+  }
+  if (address != 0x75) return -1;
   if (size == 2 && data[0] == 6 && data[1] == 0x30) ++mode_off_writes;
   if (!i2c_ok) return -1;
   read_register = data[0];
@@ -99,8 +108,20 @@ static int i2c_write_timeout_us(int bus, uint8_t address, const uint8_t *data, s
 }
 static int i2c_read_timeout_us(int bus, uint8_t address, uint8_t *data, size_t size,
                                bool restart, unsigned timeout) {
-  (void)bus; (void)address; (void)restart; (void)timeout;
-  if (!i2c_ok) return -1;
+  (void)bus; (void)timeout;
+  if (address == 0x08) {
+    if (!bcr_i2c_ok || size != 4 || restart) return -1;
+    uint32_t value;
+    switch (bcr_reg) {
+    case 0x1008: value = bcr_status; break;
+    case 0x1010: value = bcr_pdo; break;
+    case 0x1014: value = bcr_rdo; break;
+    default: return -1;
+    }
+    for (unsigned byte = 0; byte < 4; ++byte) data[byte] = (uint8_t)(value >> (8 * byte));
+    return (int)size;
+  }
+  if (address != 0x75 || !i2c_ok) return -1;
   *data = converter_registers[read_register];
   if (corrupt_live_current_readback && read_register == 2 && (converter_registers[6] & 0x80u))
     *data ^= 1;

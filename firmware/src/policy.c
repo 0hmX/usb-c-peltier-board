@@ -29,10 +29,12 @@ uint8_t pd_current_code(uint16_t current_ma) {
   return (uint8_t)(0x80u | current_ma / 50u);
 }
 
-uint16_t pd_input_current_limit(uint16_t input_mv, uint16_t output_mv) {
+uint16_t pd_input_current_limit(uint16_t input_mv, uint16_t output_mv, uint16_t contract_ma) {
   /* Reserve 8 W at the PD input for the fan converter and logic.
-   * Budget the TEC converter at 85% efficiency and round down to a DAC step. */
-  uint32_t input_uw = 4100u * input_mv; /* Below the minimum TPS26630 ILIM. */
+   * Budget the TEC converter at 85% efficiency and round down to a DAC step.
+   * TPS26630 ILIM is at least 4.185 A at 4.02 kΩ, before resistor tolerance. */
+  uint16_t input_ma = contract_ma < 4100u ? contract_ma : 4100u;
+  uint32_t input_uw = (uint32_t)input_ma * input_mv;
   if (input_uw <= 8000000u || output_mv < PD_MIN_MV) return 0;
   uint32_t output_uw = (input_uw - 8000000u) / 100u * 85u;
   uint32_t ma = output_uw / output_mv;

@@ -26,6 +26,12 @@ static const char *send(const char *line) {
   return cdc_reply;
 }
 
+static void set_contract(uint16_t mv, uint16_t ma) {
+  bcr_pdo = (uint32_t)(mv / 50u) << 10 | ma / 10u;
+  bcr_rdo = 4u << 28 | (uint32_t)(ma / 10u) << 10 | ma / 10u;
+  bcr_status = (1u << 15) | (1u << 10);
+}
+
 static void reset_fixture(void) {
   now_ms = 100;
   memset(watchdog_regs.scratch, 0, sizeof watchdog_regs.scratch);
@@ -52,7 +58,9 @@ static void reset_fixture(void) {
   gpio_init_safe();
   memset(converter_registers, 0, sizeof converter_registers);
   memset(live_writes, 0, sizeof live_writes);
-  i2c_ok = true;
+  i2c_ok = bcr_i2c_ok = true;
+  set_contract(20000u, 5000u);
+  contract_mv = contract_ma = 0;
   corrupt_live_current_readback = false;
   adc_values[0] = adc_values[1] = 0;
   adc_values[2] = 3333; /* About 21 V. */
@@ -111,6 +119,39 @@ static void run_cool(void) {
   hot_sample(35 * 16);
   if (!pd_temp_fresh(&cold_sensor, now_ms)) cold_sample(25);
   CHECK(strcmp(send("RUN"), "OK RUN\r\n") == 0);
+}
+
+static void qualifies_15v_and_derates_output(void) {
+  set_contract(15000u, 3000u);
+  bcr_pdo += 200u; /* Source advertises 5 A, negotiated RDO allows 3 A. */
+  adc_values[2] = 2265; /* About 14.27 V. */
+  run_cool();
+  CHECK(active && running && contract_mv == 15000u && contract_ma == 3000u);
+  CHECK(available_current() == pd_input_current_limit(input_mv, 12000u, 3000u));
+  CHECK(available_current() < pd_input_current_limit(input_mv, 12000u, 5000u));
+  bcr_i2c_ok = false;
+  safety_tick(true);
+  CHECK(!running && !gpio_state[PD_PERMISSION_PIN] && session.safety_latched && fault == FAULT_PD);
+}
+
+static void rejects_unqualified_pd(void) {
+  bcr_status = 1u << 10; /* Explicit contract while the policy engine is busy. */
+  safety_tick(true);
+  CHECK(!pd_ready());
+  set_contract(20000u, 2990u);
+  safety_tick(true);
+  CHECK(!pd_ready());
+  set_contract(15000u, 3000u); /* The qualified rail still measures about 21 V. */
+  safety_tick(true);
+  CHECK(!pd_ready());
+  set_contract(9000u, 3000u);
+  adc_values[2] = 1430;
+  safety_tick(true);
+  CHECK(!pd_ready());
+  set_contract(20000u, 3000u);
+  adc_values[2] = 3174;
+  safety_tick(true);
+  CHECK(pd_ready() && contract_ma == 3000u);
 }
 
 static void stop_bus_failure(void) {
@@ -190,7 +231,7 @@ static void current_sample(uint16_t raw) {
 static void adc_noise(void) {
   run_cool();
   safety_seconds(3, 37, 25, true);
-  CHECK(applied_current() == pd_input_current_limit(input_mv, 12000));
+  CHECK(applied_current() == pd_input_current_limit(input_mv, 12000, contract_ma));
   for (unsigned i = 0; i < 8; ++i) current_sample(1365); /* About 5500 mA. */
   for (unsigned i = 0; i < 3; ++i) current_sample(1651); /* About 6652 mA. */
   for (unsigned i = 0; i < 8; ++i) current_sample(1365);
@@ -201,7 +242,7 @@ static void sustained_adc_excess(void) {
   const uint16_t sustained_current = 1700; /* About 6850 mA. */
   run_cool();
   safety_seconds(3, 37, 25, true);
-  CHECK(applied_current() == pd_input_current_limit(input_mv, 12000));
+  CHECK(applied_current() == pd_input_current_limit(input_mv, 12000, contract_ma));
   for (unsigned i = 0; i < LIMIT_WINDOW_SAMPLES; ++i) current_sample(sustained_current);
   CHECK(running);
   for (unsigned i = 0; i < LIMIT_WINDOW_SAMPLES; ++i) current_sample(1365);
@@ -257,7 +298,7 @@ static void pilot_requires_measured_energy(void) {
   CHECK(running && applied_current() <= 1500);
   manual_output = false;
   safety_seconds(4, 27, 23, true);
-  CHECK(running && applied_current() == pd_input_current_limit(input_mv, 12000));
+  CHECK(running && applied_current() == pd_input_current_limit(input_mv, 12000, contract_ma));
 }
 
 static void cold_overtemperature(void) {
@@ -374,7 +415,7 @@ static void thermal_control(void) {
     if (!previous && ma) CHECK(ma == 500);
     previous = ma;
   }
-  CHECK(previous == pd_input_current_limit(input_mv, 15000) && live_writes[2] > 0 && live_writes[0] == 0 && live_writes[1] == 0);
+  CHECK(previous == pd_input_current_limit(input_mv, 15000, contract_ma) && live_writes[2] > 0 && live_writes[0] == 0 && live_writes[1] == 0);
 
   /* Release saturation into a plant with a reachable 15 C equilibrium. */
   float cold = 25, lowest = cold;
@@ -891,7 +932,7 @@ static void no_response_on_warm_start(void) {
 static void probes_freeze_after_commissioning(void) {
   begin_trace(23, 26);
   for (unsigned s = 0; s < 4; ++s) trace_second(25, 25);
-  CHECK(active && applied_current() == pd_input_current_limit(input_mv, 12000));
+  CHECK(active && applied_current() == pd_input_current_limit(input_mv, 12000, contract_ma));
   for (unsigned s = 0; s < 45 && active; ++s) trace_second(25, 25);
   expect_trip("PROBE_DETACHED");
 }
@@ -974,7 +1015,7 @@ static void input_budget_tracks_pd_voltage(void) {
   adc_values[2] = 3333; /* About 21 V. */
   begin_trace(25, 25);
   for (unsigned s = 1; s <= 12; ++s) trace_second(25 + 0.18f * s, 25 - 0.2f * s);
-  CHECK(applied_current() == pd_input_current_limit(input_mv, 12000));
+  CHECK(applied_current() == pd_input_current_limit(input_mv, 12000, contract_ma));
   adc_values[2] = 2880; /* About 18.14 V. */
   trace_second(27, 23);
   unsigned ma = applied_current();
@@ -1276,6 +1317,8 @@ int main(void) {
     {"missing converter EN during RUN latches", missing_en_during_run},
     {"thermal reversal is tracked across TEMP off intervals", reversal_across_temperature_pulses},
     {"input voltage droop derates the applied current limit", input_budget_tracks_pd_voltage},
+    {"15 V input qualifies, obeys the RDO current and stops on HPI loss", qualifies_15v_and_derates_output},
+    {"PD qualification requires an explicit matching 15 V or 20 V contract at 3 A", rejects_unqualified_pd},
     {"blank profile defaults to 48 W and 55 C HOT", derated_defaults},
     {"Claude R1 saved profile requires RUN at every boot", saved_profile_always_requires_run},
     {"flash rollover does not poison the tach window", tach_window_after_flash_erase},

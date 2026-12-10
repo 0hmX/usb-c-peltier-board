@@ -45,6 +45,12 @@
 #define RESPONSE_HISTORY_MS 60000u
 #define LIMIT_WINDOW_SAMPLES 4u
 #define I2C_TIMEOUT_US 10000u
+#define BCR_ADDRESS 0x08u
+#define BCR_PD_STATUS 0x1008u
+#define BCR_CURRENT_PDO 0x1010u
+#define BCR_CURRENT_RDO 0x1014u
+#define BCR_CONTRACT_READY ((1u << 15) | (1u << 10))
+#define BCR_TIMEOUT_US 2000u
 #define MODE_OFF_TIMEOUT_US 1000u
 #define PROFILE_OFFSET (PD_PROFILE_ADDRESS - XIP_BASE)
 #define SAFETY_OFFSET (PROFILE_OFFSET - 2 * FLASH_SECTOR_SIZE)
@@ -110,6 +116,7 @@ static pd_temperature hot_sensor, cold_sensor;
 static pd_thermal_control thermal;
 static bool active, running, constant_current, measurement_ok, saved_valid, usb_started, usb_attached, flash_valid;
 static uint16_t measured_mv, measured_ma, input_mv, program_mv, programmed_ma;
+static uint16_t contract_mv, contract_ma;
 static uint32_t thermal_sampled_at;
 static uint32_t permission_changed_at, output_changed_at, output_checked_at, output_bad_ms, output_last_bad_at;
 static bool permission, pd_qualified, input_fault_seen;
@@ -330,8 +337,35 @@ static bool measure(void) {
   else if (program_mv <= PD_USB_DETACH_MV) program_present = false;
   return true;
 }
+/* CYPD3177 HPI uses 16-bit little-endian addresses and 32-bit register values. */
+static bool bcr_read(uint16_t reg, uint32_t *value) {
+  const uint8_t address[] = {(uint8_t)reg, (uint8_t)(reg >> 8)};
+  uint8_t data[4];
+  if (i2c_write_timeout_us(i2c0, BCR_ADDRESS, address, sizeof address, true, BCR_TIMEOUT_US) != sizeof address ||
+      i2c_read_timeout_us(i2c0, BCR_ADDRESS, data, sizeof data, false, BCR_TIMEOUT_US) != sizeof data) return false;
+  *value = data[0] | (uint32_t)data[1] << 8 | (uint32_t)data[2] << 16 | (uint32_t)data[3] << 24;
+  return true;
+}
 static bool pd_ready(void) {
-  return measurement_ok && input_mv >= 18000u && input_mv <= 22000u && !gpio_get(PD_PD_FAULT_PIN);
+  /* Allow for charger tolerance, board losses and ADC error. VBUS is measured after the PFETs. */
+  return measurement_ok && !gpio_get(PD_PD_FAULT_PIN) && contract_ma >= 3000u &&
+         input_mv >= contract_mv * 9u / 10u && input_mv <= contract_mv * 11u / 10u;
+}
+static void refresh_pd_contract(void) {
+  uint16_t previous_mv = contract_mv, previous_ma = contract_ma;
+  contract_mv = contract_ma = 0;
+  if (!measurement_ok || input_mv < 13500u || input_mv > 22000u || gpio_get(PD_PD_FAULT_PIN)) return;
+  uint32_t pdo, rdo, status;
+  if (!bcr_read(BCR_CURRENT_PDO, &pdo) || !bcr_read(BCR_CURRENT_RDO, &rdo) ||
+      !bcr_read(BCR_PD_STATUS, &status) || (status & BCR_CONTRACT_READY) != BCR_CONTRACT_READY) return;
+  if (pdo >> 30 || !(rdo >> 28) || (rdo & (1u << 27))) return; /* Fixed PDO and non-GiveBack RDO. */
+  uint16_t mv = ((pdo >> 10) & 0x3ffu) * 50u;
+  uint16_t ma = ((rdo >> 10) & 0x3ffu) * 10u;
+  if ((mv != 15000u && mv != 20000u) || ma < 3000u || ma > 5000u || ma > (pdo & 0x3ffu) * 10u) return;
+  /* Let the normal PD-loss path stop the load before accepting a reduced or different contract. */
+  if (active && (mv != previous_mv || ma < previous_ma)) return;
+  contract_mv = mv;
+  contract_ma = ma;
 }
 static bool fan_ready(void) { return fan.good_windows >= FAN_READY_WINDOWS; }
 static void update_fan(uint32_t now, bool qualified) {
@@ -429,7 +463,7 @@ static bool waiting_for_probe(fault_code reason) {
          (reason == FAULT_COLD_SENSOR && cold_sensor.failures < 2);
 }
 static uint16_t available_current(void) {
-  uint16_t budget = pd_input_current_limit(input_mv, output_settings.voltage_mv);
+  uint16_t budget = pd_input_current_limit(input_mv, output_settings.voltage_mv, contract_ma);
   return budget < output_settings.current_ma ? budget : output_settings.current_ma;
 }
 static uint16_t pilot_start_current(void) {
@@ -578,6 +612,7 @@ static void start_output(void) {
     if (milliseconds() - output_changed_at >= OUTPUT_SETTLE_MS) fail(FAULT_OUTPUT_PRESENT, true);
     return;
   }
+  refresh_pd_contract();
   if (!pd_ready()) { fail(FAULT_PD, false); return; }
   if (!pd_valid(&settings)) { fail(FAULT_SETTINGS, true); return; }
   reason = temperature_fault(milliseconds(), &settings);
@@ -597,6 +632,7 @@ static void start_output(void) {
   if (!test_interlock() || check_input_fault(true)) return;
   measurement_ok = measure();
   if (!measurement_ok) { fail(FAULT_ADC, true); return; }
+  refresh_pd_contract();
   if (!pd_ready()) { fail(FAULT_PD, false); return; }
   memset(&response, 0, sizeof response);
   if ((!temp_mode || cooling_needed()) && !start_pilot()) return;
@@ -951,6 +987,7 @@ static void usb_task(void) {
 }
 static void poll_power(void) {
   measurement_ok = measure();
+  refresh_pd_contract();
   uint32_t now = milliseconds();
   bool was_qualified = pd_qualified;
   pd_qualified = pd_session_tick(&session, pd_ready(), now);

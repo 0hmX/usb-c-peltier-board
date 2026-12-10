@@ -43,6 +43,6 @@ void pd_defaults(pd_settings *settings);
 bool pd_valid(const pd_settings *settings);
 bool pd_set(pd_settings *settings, uint16_t voltage_mv, uint16_t current_ma);
 uint16_t pd_reference_code(uint16_t voltage_mv);
-uint16_t pd_input_current_limit(uint16_t input_mv, uint16_t output_mv);
+uint16_t pd_input_current_limit(uint16_t input_mv, uint16_t output_mv, uint16_t contract_ma);
 uint8_t pd_current_code(uint16_t current_ma);
 #endif
