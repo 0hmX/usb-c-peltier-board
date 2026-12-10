@@ -35,7 +35,7 @@ export const TPS259474ARPWR = (props: ChipProps<typeof pinLabels>) => {
 <smtpad portHints={["pin10"]} points={[{x: "0.8650351mm", y: "1.1999976mm"}, {x: "0.8650351mm", y: "0.8999982mm"}, {x: "0.8650351mm", y: "0.8999982mm"}, {x: "1.2149963mm", y: "0.8999982mm"}, {x: "1.2149963mm", y: "0.8999982mm"}, {x: "1.2149963mm", y: "0.5999988mm"}, {x: "1.2149963mm", y: "0.5999988mm"}, {x: "0.8650351mm", y: "0.5999988mm"}, {x: "0.8650351mm", y: "0.5999988mm"}, {x: "0.6150483mm", y: "0.5999988mm"}, {x: "0.6150483mm", y: "0.5999988mm"}, {x: "0.6149975mm", y: "0.5999988mm"}, {x: "0.6149975mm", y: "0.5999988mm"}, {x: "0.6149975mm", y: "0.8999982mm"}, {x: "0.6149975mm", y: "0.8999982mm"}, {x: "0.6150483mm", y: "0.8999982mm"}, {x: "0.6150483mm", y: "0.8999982mm"}, {x: "0.6150483mm", y: "1.1999976mm"}, {x: "0.6150483mm", y: "1.1999976mm"}, {x: "0.8650351mm", y: "1.1999976mm"}]} shape="polygon" />
 <smtpad portHints={["pin5"]} pcbX="-0.2349373mm" pcbY="0mm" width="0.2999994mm" height="2.3999952mm" shape="rect" />
 <smtpad portHints={["pin6"]} pcbX="0.2649347mm" pcbY="0mm" width="0.2999994mm" height="2.3999952mm" shape="rect" />
-<smtpad portHints={["pin2"]} pcbX="-0.9049893mm" pcbY="0.225044mm" width="0.5999988mm" height="0.2500122mm" shape="rect" />
+<smtpad portHints={["pin2"]} pcbX="-0.9149969mm" pcbY="0.225044mm" width="0.5999988mm" height="0.2500122mm" shape="rect" />
 <smtpad portHints={["pin3"]} pcbX="-0.9052433mm" pcbY="-0.225044mm" width="0.5999988mm" height="0.2500122mm" shape="rect" />
 <smtpad portHints={["pin9"]} pcbX="0.9050147mm" pcbY="0.225044mm" width="0.5999988mm" height="0.2500122mm" shape="rect" />
 <smtpad portHints={["pin8"]} pcbX="0.9050147mm" pcbY="-0.225044mm" width="0.5999988mm" height="0.2500122mm" shape="rect" />

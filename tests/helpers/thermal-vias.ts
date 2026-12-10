@@ -6,6 +6,7 @@ import { sourceConnectivity } from "./physical-copper"
 export const THERMAL_ARRAYS = [
   { component: "U_MCU", pin: 57, x: [-0.8, 0, 0.8], y: [-15.8, -15, -14.2] },
   { component: "U_PD", pin: 25, x: [-24.7, -23.3], y: [17.8, 19.2] },
+  { component: "U_PD_EFUSE", pin: 25, x: [-32.8, -31.6], y: [20.62, 21.62] },
 ] as const
 
 export function inspectThermalVias(json: AnyCircuitElement[]) {
