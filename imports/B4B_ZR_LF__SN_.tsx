@@ -17,7 +17,7 @@ export const B4B_ZR_LF__SN_ = (props: ChipProps<typeof pinLabels>) => {
   ]
 }}
       manufacturerPartNumber="B4B-ZR(LF)(SN)"
-      footprint={<footprint>
+      footprint={<footprint insertionDirection="from_above">
         <platedhole  portHints={["pin1"]} pcbX="2.249932mm" pcbY="0mm" holeWidth="0.7500112mm" holeHeight="0.7500112mm" outerWidth="1.1999976mm" outerHeight="1.1999976mm" rectPad={true} pcbRotation="0deg" shape="pill" />
 <platedhole  portHints={["pin2"]} pcbX="0.750062mm" pcbY="0mm" outerDiameter="1.1999976mm" holeDiameter="0.7500112mm" shape="circle" />
 <platedhole  portHints={["pin3"]} pcbX="-0.750062mm" pcbY="0mm" outerDiameter="1.1999976mm" holeDiameter="0.7500112mm" shape="circle" />
@@ -31,6 +31,7 @@ export const B4B_ZR_LF__SN_ = (props: ChipProps<typeof pinLabels>) => {
 <silkscreenpath route={[{"x":-3.749979800000119,"y":-1.3000227999998515},{"x":-3.749979800000119,"y":2.1999955999999656}]} />
 <silkscreenpath route={[{"x":3.7500051999999187,"y":-0.6500368000000663},{"x":3.350005999999894,"y":-0.6500368000000663}]} />
 <silkscreenpath route={[{"x":-3.3499806000000945,"y":-0.5999987999999803},{"x":-3.749979800000119,"y":-0.5999987999999803}]} />
+<silkscreencircle pcbX="4.15mm" pcbY="-1.05mm" radius="0.24mm" />
 <silkscreentext text="{NAME}" pcbX="0mm" pcbY="3.2352mm" anchorAlignment="center" fontSize="1mm" />
 <fabricationnotepath route={[{"x":-3.749979800000119,"y":2.1999956000000793},{"x":3.7500051999999187,"y":2.1999956000000793},{"x":3.7500051999999187,"y":0.09999980000009145},{"x":3.4500057999998717,"y":0.09999980000009145},{"x":3.4500057999998717,"y":1.8999962000000323},{"x":-3.4499804000000722,"y":1.8999962000000323},{"x":-3.4499804000000722,"y":0.09999980000009145},{"x":-3.749979800000119,"y":0.09999980000009145},{"x":-3.749979800000119,"y":0.14998700000001008},{"x":-3.749979800000119,"y":2.1999956000000793}]} strokeWidth="0mm" isFilled hasStroke={false} />
 <fabricationnotepath route={[{"x":-3.749979800000119,"y":-1.250010199999906},{"x":-3.749979800000119,"y":-0.5999987999999803},{"x":-3.4499804000000722,"y":-0.5999987999999803},{"x":-3.4499804000000722,"y":-0.9500107999999727},{"x":3.4500057999998717,"y":-0.9500107999999727},{"x":3.4500057999998717,"y":-0.49999899999988884},{"x":3.7500051999999187,"y":-0.49999899999988884},{"x":3.7500051999999187,"y":-1.250010199999906},{"x":-3.749979800000119,"y":-1.250010199999906}]} strokeWidth="0mm" isFilled hasStroke={false} />
