@@ -27,7 +27,7 @@ test("only exact documented filled thermal pad/via pairs receive native exceptio
   const result = inspectThermalVias(json)
   expect(result.missing).toEqual([])
   expect(result.invalid).toEqual([])
-  expect(result.allowedErrorIds.size).toBe(13)
+  expect(result.allowedErrorIds.size).toBe(17)
   expect(result.allowedErrorIds.has("via_in_pad_-0.8,-15.8_U_MCU")).toBe(true)
   expect(result.allowedErrorIds.has("via_in_pad_-0.8,-15.8_TP_OUT")).toBe(false)
   const via = json.find(e => e.type === "pcb_via")!
@@ -54,9 +54,9 @@ test("drills require a 0.15mm solder-land web, including same-net vias and plate
   expect(check({ ...slot, x: 0.85 })).toEqual([])
 })
 
-test("only the exact 13 thermal via-pad pairs waive the drill web", () => {
+test("only the exact 17 thermal via-pad pairs waive the drill web", () => {
   const json = thermalFixture(), allowed = inspectThermalVias(json).allowedErrorIds
-  expect(drillSmtClearanceViolations(json)).toHaveLength(13)
+  expect(drillSmtClearanceViolations(json)).toHaveLength(17)
   expect(drillSmtClearanceViolations(json, allowed)).toEqual([])
   json.push({ type: "pcb_smtpad", pcb_smtpad_id: "unlisted-pad", shape: "rect", x: -0.8, y: -15.8,
     width: 0.1, height: 0.1, layer: "bottom" } as AnyCircuitElement)

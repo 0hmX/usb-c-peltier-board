@@ -1,6 +1,6 @@
 import { boardMounts, boardSize } from "../board/board-outline"
 import type { JscadOperation, JscadPolygon3 } from "jscad-planner"
-import { fanPosition, moduleCenter, thermalWireExits } from "./enclosure-models"
+import { fanPosition, interlockExits, moduleCenter, stopPowerGland, thermalWireExits } from "./enclosure-models"
 import fanMesh from "./assets/noctua-nf-a8-pwm.mesh.json"
 import { connectorPlacements, connectorPoint, fanLocatorLocal, fanPinLocal, sensorPinLocal, tecPinLocal, usbFaceLocal, type Point3 } from "./connector-placement"
 
@@ -87,11 +87,18 @@ function usbCable(boardConnector: "J_USB" | "J_PROGRAM", partName: string, branc
 function tecLead(pin: "pin1" | "pin2", partName: string, offset: number, color: Point3) {
   const boardPoint = connectorPoint(connectorPlacements.J_TEC, tecPinLocal[pin])
   const modulePoint: Point3 = [moduleCenter[0] - 20, moduleCenter[1] + offset, moduleCenter[2]]
-  const path: Point3[] = [boardPoint, [boardPoint[0], boardPoint[1], 16], [connectorPlacements.J_TEC.pcbX + 15, boardPoint[1], 16],
-    [66, boardPoint[1], 16], [83, moduleCenter[1] + offset, moduleCenter[2]], modulePoint]
+  const initialBend: Point3 = [boardPoint[0], boardPoint[1], 16]
+  const path: Point3[] = pin === "pin1"
+    ? [boardPoint, initialBend, [18, boardPoint[1], 21], [18, -33, 21], interlockExits[2]!,
+      [16, -53, 17], [44, -53, 13], stopPowerGland, [40, -74, 12], [26, -84, 17],
+      [27, -88, 16], [39, -74, 11], [42.5, -70, 10], [53, -63, 10], [69, -21, 10],
+      [85, -9, 18], [105, -9, 18], [123, -9, 18], [137, -9, 18], [89, -1, 9],
+      [83, moduleCenter[1] + offset, moduleCenter[2]], modulePoint]
+    : [boardPoint, initialBend, [connectorPlacements.J_TEC.pcbX + 15, boardPoint[1], 16],
+      [66, boardPoint[1], 16], [83, moduleCenter[1] + offset, moduleCenter[2]], modulePoint]
   return { partName, boardConnector: "J_TEC", pin, boardPoint, modulePoint, path, position: boardPoint,
-    displayName: pin === "pin1" ? "TEC positive lead · red · path illustration" : "TEC negative lead · black · path illustration",
-    model: wire(path.map(point => subtract(point, boardPoint)), 0.75, color) }
+    displayName: pin === "pin1" ? "TEC positive harness via STOP, thermostat and one-shot link" : "TEC negative lead · black · path illustration",
+    model: { type: "createGeom3", polygons: wirePolygons(path.map(point => subtract(point, boardPoint)), 0.75, color) } satisfies JscadOperation }
 }
 
 export const usbPdCable = usbCable("J_USB", "USB_PD_CABLE", 1, [0.19, 0.21, 0.25])
@@ -105,8 +112,8 @@ const probeBodyLengthMm = 50, probeBodyDiameterMm = 6
 const probeModel: JscadOperation = { type: "rotateY", angle: Math.PI / 2,
   shape: { type: "cylinder", height: probeBodyLengthMm, radius: probeBodyDiameterMm / 2 },
   material: { color: [0.72, 0.75, 0.77], metalness: 0.8, roughness: 0.3 } }
-export const hotProbe = { partName: "HOT_PROBE", position: [112, 45, 16] as Point3, model: probeModel,
-  cableEndPoint: [87, 45, 16] as Point3, bodyLengthMm: probeBodyLengthMm, bodyDiameterMm: probeBodyDiameterMm }
+export const hotProbe = { partName: "HOT_PROBE", position: [112, 47.6, 19.8] as Point3, model: probeModel,
+  cableEndPoint: [87, 47.6, 19.8] as Point3, bodyLengthMm: probeBodyLengthMm, bodyDiameterMm: probeBodyDiameterMm }
 export const coldProbe = { partName: "COLD_PROBE", position: [112, 9, 25.5] as Point3, model: probeModel,
   cableEndPoint: [87, 9, 25.5] as Point3, bodyLengthMm: probeBodyLengthMm, bodyDiameterMm: probeBodyDiameterMm }
 
