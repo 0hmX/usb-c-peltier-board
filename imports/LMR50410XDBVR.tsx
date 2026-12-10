@@ -19,8 +19,8 @@ export const LMR50410XDBVR = (props: ChipProps<typeof pinLabels>) => {
     <chip
       pinLabels={pinLabels}
       pinAttributes={pinAttributes}
-      schWidth={2.2}
-      schHeight={2.4}
+      schWidth={1.65}
+      schHeight={1.9}
       schPinArrangement={{
         leftSide: { pins: [5, 4], direction: "top-to-bottom" },
         rightSide: { pins: [6, 1, 3], direction: "top-to-bottom" },

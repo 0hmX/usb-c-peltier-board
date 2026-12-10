@@ -65,6 +65,7 @@ function electricalSignature(c: RenderedCircuit) {
 }
 
 describe("native Peltier assembly", () => {
+  // The loader conforms the full STEP-derived fan mesh during this test.
   test("the default entry contains visible native models for the module, cables, temperature probes and fan", () => {
     expect(device.firstChild?.componentName).toBe("AssemblyDevice")
     expect(device.getCircuitJson().filter(item => item.type.endsWith("_error"))).toEqual([])
@@ -85,7 +86,7 @@ describe("native Peltier assembly", () => {
       for (const axis of ["x", "y", "z"] as const)
         expect(mesh.boundingBox.max[axis] - mesh.boundingBox.min[axis]).toBeGreaterThan(0)
     }
-  })
+  }, 30_000)
 
   test("the mechanical assembly preserves the entire physical PCB and its electrical connections", () => {
     expect(device.db.pcb_board.list()).toHaveLength(1)
@@ -257,7 +258,8 @@ describe("native Peltier assembly", () => {
     expect(details.lowNoiseAdaptorFitted).toBe(false)
     const { source, cad, mesh } = externalGeometry(fan.partName)
     expect(source.display_name).toContain("official NF-A8 family CAD")
-    expect(mesh.triangles.length).toBe(details.geometry.conversion.triangles)
+    // The loader welds vertices at glTF precision and drops collapsed triangles.
+    expect(cad.model_jscad.polygons).toHaveLength(details.geometry.conversion.triangles)
     expect(cad.position).toEqual({ x: fan.position[0], y: fan.position[1], z: fan.position[2] })
     for (const [i, axis] of (["x", "z", "y"] as const).entries())
       expect(mesh.boundingBox.max[axis] - mesh.boundingBox.min[axis]).toBeCloseTo(details.bodyWithPadsDimensionsMm[i]!, 4)

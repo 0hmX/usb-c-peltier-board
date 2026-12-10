@@ -40,29 +40,29 @@ export function Rp2040Control() {
         pin46: "net.RP_USB_DM", pin47: "net.RP_USB_DP", pin51: "net.QSPI_SD3", pin52: "net.QSPI_SCLK",
         pin53: "net.QSPI_SD0", pin54: "net.QSPI_SD2", pin55: "net.QSPI_SD1", pin56: "net.QSPI_SS",
       }} />
-    <schematicbox name="U_MCU_IO" chipRef=".U_MCU" width={3.4} height={2.4} schX={-11} schY={6} schSheetName="MCU"
+    <schematicbox name="U_MCU_IO" chipRef=".U_MCU" width={3.25} height={2.4} schX={-11} schY={6} schSheetName="MCU"
       pinLabels={{ pin2: ["GP0_SDA", "GPIO0"], pin3: ["GP1_SCL", "GPIO1"], pin4: ["GP2_ALLOW", "GPIO2"],
         pin5: ["GP3_FAULT", "GPIO3"], pin6: ["GP4_PD", "GPIO4"], pin8: ["GP6_RUN_LED", "GPIO6"],
         pin9: ["GP7_FAULT_LED", "GPIO7"], pin11: ["GP8_HOT", "GPIO8"], pin12: ["GP9_COLD", "GPIO9"] }}
       schPinArrangement={{ leftSide: [5, 6, 11, 12], rightSide: [2, 3, 4, 8, 9] }}
       schPinStyle={{ pin5: { marginBottom: 0.2 }, pin6: { marginBottom: 0.3 }, pin11: { marginBottom: 0.2 },
         pin2: { marginBottom: 0.2 }, pin3: { marginBottom: 0.2 }, pin4: { marginBottom: 0.3 }, pin8: { marginBottom: 0.2 } }} />
-    <schematicbox name="U_MCU_ADC" chipRef=".U_MCU" width={3.4} height={1.8} schX={-11} schY={0} schSheetName="MCU"
+    <schematicbox name="U_MCU_ADC" chipRef=".U_MCU" width={1.95} height={1.8} schX={-11} schY={0} schSheetName="MCU"
       pinLabels={{ pin38: ["GP26_ADC0", "GPIO26_ADC0"], pin39: ["GP27_ADC1", "GPIO27_ADC1"],
         pin40: ["GP28_ADC2", "GPIO28_ADC2"], pin41: ["GP29_ADC3", "GPIO29_ADC3"] }}
       schPinArrangement={{ leftSide: [38, 39, 40, 41], rightSide: [] }}
       schPinStyle={{ pin38: { marginBottom: 0.2 }, pin39: { marginBottom: 0.2 }, pin40: { marginBottom: 0.2 } }} />
-    <schematicbox name="U_MCU_USB_DEBUG" chipRef=".U_MCU" width={3.4} height={2.2} schX={-11} schY={-6} schSheetName="MCU"
+    <schematicbox name="U_MCU_USB_DEBUG" chipRef=".U_MCU" width={2.2} height={1.4} schX={-11} schY={-6} schSheetName="MCU"
       pinLabels={{ pin24: "SWCLK", pin25: "SWD", pin26: "RUN", pin46: "USB_DM", pin47: "USB_DP" }}
       schPinArrangement={{ leftSide: [26, 24, 25], rightSide: [46, 47] }}
       schPinStyle={{ pin46: { marginBottom: 0.8 } }} />
-    <schematicbox name="U_MCU_BOOT" chipRef=".U_MCU" width={3.4} height={3} schX={1.5} schY={4} schSheetName="MCU"
+    <schematicbox name="U_MCU_BOOT" chipRef=".U_MCU" width={2.4} height={3} schX={1.5} schY={4} schSheetName="MCU"
       pinLabels={{ pin20: "XIN", pin21: "XOUT", pin51: "QSPI_SD3", pin52: "QSPI_SCLK", pin53: "QSPI_SD0",
         pin54: "QSPI_SD2", pin55: "QSPI_SD1", pin56: "QSPI_SS" }}
       schPinArrangement={{ leftSide: [20, 21], rightSide: [56, 52, 53, 55, 54, 51] }}
       schPinStyle={{ pin20: { marginBottom: 0.8 }, pin56: { marginBottom: 0.3 }, pin52: { marginBottom: 0.3 },
         pin53: { marginBottom: 0.3 }, pin55: { marginBottom: 0.3 }, pin54: { marginBottom: 0.3 } }} />
-    <schematicbox name="U_MCU_NC" chipRef=".U_MCU" width={3.4} height={3.2} schX={10} schY={-5.5} schSheetName="MCU"
+    <schematicbox name="U_MCU_NC" chipRef=".U_MCU" width={2.3} height={2.8} schX={10} schY={-5.5} schSheetName="MCU"
       pinLabels={{ pin7: "GPIO5", pin13: "GPIO10", pin14: "GPIO11", pin15: "GPIO12", pin16: "GPIO13",
         pin17: "GPIO14", pin18: "GPIO15", pin27: "GPIO16", pin28: "GPIO17", pin29: "GPIO18", pin30: "GPIO19",
         pin31: "GPIO20", pin32: "GPIO21", pin34: "GPIO22", pin35: "GPIO23", pin36: "GPIO24", pin37: "GPIO25" }}
@@ -71,7 +71,7 @@ export function Rp2040Control() {
         pin16: { marginBottom: 0.1 }, pin17: { marginBottom: 0.1 }, pin18: { marginBottom: 0.1 }, pin27: { marginBottom: 0.1 },
         pin29: { marginBottom: 0.1 }, pin30: { marginBottom: 0.1 }, pin31: { marginBottom: 0.1 }, pin32: { marginBottom: 0.1 },
         pin34: { marginBottom: 0.1 }, pin35: { marginBottom: 0.1 }, pin36: { marginBottom: 0.1 } }} />
-    <schematicbox name="U_MCU_POWER" chipRef=".U_MCU" width={4} height={3.2} schX={-9} schY={0} schSheetName="MCU_POWER"
+    <schematicbox name="U_MCU_POWER" chipRef=".U_MCU" width={1.9} height={3.2} schX={-9} schY={0} schSheetName="MCU_POWER"
       pinLabels={{ pin1: "IOVDD6", pin10: "IOVDD5", pin22: "IOVDD4", pin33: "IOVDD3", pin42: "IOVDD2", pin49: "IOVDD1",
         pin43: "ADC_AVDD", pin48: "USB_VDD", pin44: "VREG_IN", pin45: "VREG_VOUT", pin23: "DVDD2", pin50: "DVDD1",
         pin19: "TESTEN", pin57: "GND" }}
@@ -82,7 +82,7 @@ export function Rp2040Control() {
     {/* Winbond flash matches Raspberry Pi's reference circuit. The protected
         BOOTSEL pad can be grounded during RUN reset to enter the ROM USB loader. */}
     <W25Q128JVSIQ name="U_FLASH" schX={9} schY={4} schRotation={0} pcbX={-0.5} pcbY={-3.1} pcbRotation={0} schSheetName="MCU"
-      schWidth={3.4} schHeight={3}
+      schWidth={1.38} schHeight={3}
       schPinArrangement={{ leftSide: [1, 6, 5, 2, 3, 7], rightSide: [], topSide: [8], bottomSide: [4] }}
       schPinStyle={{ pin1: { marginBottom: 0.3 }, pin6: { marginBottom: 0.3 }, pin5: { marginBottom: 0.3 },
         pin2: { marginBottom: 0.3 }, pin3: { marginBottom: 0.3 } }}
