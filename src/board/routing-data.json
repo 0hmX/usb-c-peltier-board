@@ -6686,7 +6686,9 @@
       "net": "DRIVER_EN_REF",
       "route": [
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 13.045032, "y": -2.1033896605819382e-16 },
-        { "route_type": "wire", "width": 0.2, "layer": "top", "x": 12.03, "y": 0 }
+        { "route_type": "wire", "width": 0.2, "layer": "top", "x": 13.04, "y": 0 },
+        { "route_type": "wire", "width": 0.2, "layer": "top", "x": 12.92, "y": 0.12 },
+        { "route_type": "wire", "width": 0.2, "layer": "top", "x": 12.03, "y": 0.12 }
       ],
       "sourceTraceId": "source_trace_645",
       "sourceTraceKey": "[[\"U_EN_SENSE.pin5\"],[\"DRIVER_EN_REF\"],null,null]"
@@ -6694,8 +6696,8 @@
     {
       "net": "DRIVER_EN_REF",
       "route": [
-        { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 12.03, "y": 0 },
-        { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 12.04, "y": 0 },
+        { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 12.03, "y": 0.12 },
+        { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 12.04, "y": 0.12 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 12.04, "y": -0.64 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 12.05, "y": -0.6466359999999999 }
       ],
@@ -6743,8 +6745,8 @@
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 11.496636, "y": -3.63 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 11.48, "y": -3.64 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 11, "y": -3.16 },
-        { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 11, "y": -3.04 },
-        { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 10.99, "y": -3.03 }
+        { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 11, "y": -2.88 },
+        { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 10.99, "y": -2.86 }
       ],
       "sourceTraceId": "source_trace_650",
       "sourceTraceKey": "[[\"R_EN_REF_BOTTOM.pin2\"],[\"GND\"],null,null]"
@@ -6844,9 +6846,8 @@
       "route": [
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 30.305, "y": -21.82 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 30.32, "y": -21.84 },
-        { "route_type": "wire", "width": 0.2, "layer": "top", "x": 30.72, "y": -21.44 },
-        { "route_type": "wire", "width": 0.2, "layer": "top", "x": 30.72, "y": -21.4 },
-        { "route_type": "wire", "width": 0.2, "layer": "top", "x": 30.7, "y": -21.4 }
+        { "route_type": "wire", "width": 0.2, "layer": "top", "x": 30.32, "y": -20.88 },
+        { "route_type": "wire", "width": 0.2, "layer": "top", "x": 30.305, "y": -20.86 }
       ],
       "sourceTraceId": "source_trace_525",
       "sourceTraceKey": "[[\"D_FAN_TACH_ESD.pin2\"],[\"GND\"],null,null]"
@@ -7213,7 +7214,7 @@
     { "net": "FAN_12V", "x": -23.5, "y": -23.5, "holeDiameter": 0.3, "outerDiameter": 0.6 },
     { "net": "INTERLOCK_OK", "x": -3.302743939703727, "y": -19.237, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
     { "net": "FAN_TACH", "x": -2.43, "y": -17.51, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
-    { "net": "GND", "x": 30.7, "y": -21.4, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
+    { "net": "GND", "x": 30.305, "y": -20.86, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
     { "net": "GND", "x": -11.781, "y": -30.917, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
     { "net": "CTRL_3V3", "x": -7.628064584257208, "y": -26.285832374344245, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
     { "net": "LOGIC_5V", "x": -16.653632653061223, "y": -23.51364629820365, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
@@ -7341,8 +7342,8 @@
     { "net": "GND", "x": -32.8, "y": 21.62, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": false },
     { "net": "GND", "x": -31.6, "y": 20.62, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": false },
     { "net": "GND", "x": -31.6, "y": 21.62, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": false },
-    { "net": "GND", "x": 10.99, "y": -3.03, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
-    { "net": "DRIVER_EN_REF", "x": 12.03, "y": 0, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
+    { "net": "GND", "x": 10.99, "y": -2.86, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
+    { "net": "DRIVER_EN_REF", "x": 12.03, "y": 0.12, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
     { "net": "DRIVER_EN_THRESHOLD", "x": 13.045, "y": -2.26, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true }
   ],
   "pours": [
