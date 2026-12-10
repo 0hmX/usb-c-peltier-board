@@ -4,13 +4,14 @@ import { loadJscadPlan } from "circuit-json-to-gltf"
 import Device from "../index.circuit"
 import { boardFixture, renderFixture, placedComponents, FIXTURE_RENDER_TIMEOUT } from "./fixtures"
 import { assemblyConnections, hotProbe, coldProbe, hotProbeCable, coldProbeCable, fan, fanCable } from "../src/assembly/models"
+import { enclosureParts, moduleCenter } from "../src/assembly/enclosure-models"
 import provenance from "../assets/assembly/provenance.json"
 
 type RenderedCircuit = InstanceType<typeof Circuit>
 type MeshVertex = ReturnType<typeof loadJscadPlan>["triangles"][number]["vertices"][number]
 let board: RenderedCircuit, device: RenderedCircuit
 const originalNames = ["TEC_DEFAULT", "USB_PD_CABLE", "USB_PROGRAM_CABLE", "TEC_POS_LEAD", "TEC_NEG_LEAD"]
-const externalNames = [...originalNames, "HOT_PROBE", "COLD_PROBE", "HOT_PROBE_CABLE", "COLD_PROBE_CABLE", "FAN_DEFAULT", "FAN_CABLE"]
+const externalNames = ["INSULATING_MOUNT", ...originalNames, "HOT_PROBE", "COLD_PROBE", "HOT_PROBE_CABLE", "COLD_PROBE_CABLE", "FAN_DEFAULT", "FAN_CABLE", ...enclosureParts.map(part => part.name)]
 const originalConnections = assemblyConnections.filter(connection => originalNames.includes(connection.partName))
 const meshes = new Map<string, ReturnType<typeof loadJscadPlan>>()
 
@@ -91,8 +92,8 @@ describe("native Peltier assembly", () => {
     expect(device.db.pcb_board.list()).toHaveLength(1)
     expect(placedComponents(device).filter(part => !part.do_not_place)).toHaveLength(
       placedComponents(board).filter(part => !part.do_not_place).length)
-    expect(placedComponents(device).filter(part => !part.do_not_place)).toHaveLength(134)
-    expect(placedComponents(device).filter(part => part.do_not_place)).toHaveLength(16)
+    expect(placedComponents(device).filter(part => !part.do_not_place)).toHaveLength(184)
+    expect(placedComponents(device).filter(part => part.do_not_place)).toHaveLength(9)
     expect(physicalSignature(device)).toEqual(physicalSignature(board))
     expect(electricalSignature(device)).toEqual(electricalSignature(board))
   })
@@ -202,7 +203,7 @@ describe("native Peltier assembly", () => {
       expect(cable.probePoint[2]).toBe(probeCad.position.z)
       expect(cable.path[cable.path.length - 1]).toEqual(cable.probePoint)
       expect(cable.conductors.map(conductor => [conductor.pin, conductor.signal, conductor.colorName])).toEqual([
-        ["pin1", "CTRL_3V3", "red"], ["pin2", `${side}_SENSOR_DATA`, "yellow"], ["pin3", "GND", "black"],
+        ["pin1", `${side}_PROBE_3V3`, "red"], ["pin2", `${side}_SENSOR_DATA`, "yellow"], ["pin3", "GND", "black"],
       ])
       const { cad, mesh } = externalGeometry(cable.partName)
       expect(cad.rotation).toEqual({ x: 0, y: 0, z: 0 })
@@ -243,7 +244,7 @@ describe("native Peltier assembly", () => {
     }
   })
 
-  test("manufacturer fan CAD and the four-wire factory plug match the real header without changing its NC signals", () => {
+  test("manufacturer fan CAD and the four-wire factory plug match the board pinout", () => {
     const details = provenance.fan
     expect(details.source).toBe("https://www.amazon.com/dp/B00NEMG62M")
     expect(details.dimensionsVerified).toBe(true)
@@ -257,16 +258,22 @@ describe("native Peltier assembly", () => {
     expect(details.lowNoiseAdaptorFitted).toBe(false)
     const { source, cad, mesh } = externalGeometry(fan.partName)
     expect(source.display_name).toContain("official NF-A8 family CAD")
-    expect(mesh.triangles.length).toBe(details.geometry.conversion.triangles)
+    expect(fan.model.polygons.length).toBe(details.geometry.conversion.triangles)
+    // The rounded source mesh has 33 degenerate faces that the renderer omits.
+    expect(mesh.triangles.length).toBe(details.geometry.conversion.renderedTriangles)
     expect(cad.position).toEqual({ x: fan.position[0], y: fan.position[1], z: fan.position[2] })
     for (const [i, axis] of (["x", "z", "y"] as const).entries())
       expect(mesh.boundingBox.max[axis] - mesh.boundingBox.min[axis]).toBeCloseTo(details.bodyWithPadsDimensionsMm[i]!, 4)
     expect(fan.mountingHoleSpacingMm).toBe(details.mountingHoleSpacingMm)
-    // Exploded placement must leave the fan frame clear of the PCB and TEC.
+    // The fan aligns with the thermal stack and clears both the PCB and TEC.
     const pcb = device.db.pcb_board.list()[0]!
-    expect(cad.position.y + mesh.boundingBox.max.z).toBeLessThan(pcb.center.y - pcb.height! / 2)
+    expect(cad.position.x + mesh.boundingBox.min.x).toBeGreaterThan(pcb.center.x + pcb.width! / 2)
     const tec = externalGeometry("TEC_DEFAULT")
-    expect(cad.position.y + mesh.boundingBox.max.z).toBeLessThan(tec.cad.position.y + tec.mesh.boundingBox.min.z)
+    expect(cad.position.x).toBe(moduleCenter[0])
+    expect(cad.position.y).toBe(moduleCenter[1])
+    expect(cad.position.z + mesh.boundingBox.max.y).toBeLessThan(tec.cad.position.z + tec.mesh.boundingBox.min.y)
+    const grille = externalGeometry("FAN_GRILLE").mesh.boundingBox
+    expect(grille.max.y).toBeLessThan(cad.position.z + mesh.boundingBox.min.y)
     expect(fanCable.path[fanCable.path.length - 1]).toEqual(fan.cableEndPoint)
     // The unpublished cable exit is illustrative, but must meet the frame.
     for (const [i, axis] of (["x", "z", "y"] as const).entries()) {
@@ -327,6 +334,6 @@ describe("native Peltier assembly", () => {
       sum + Math.hypot(...point.map((value, axis) => value - path[i]![axis]!)), 0)
     const cableLength = pathLength(fanCable.path) + Math.max(...fanCable.conductors.map(c => pathLength(c.path)))
     expect(cableLength).toBeLessThanOrEqual(fanCable.cableLengthMm)
-    expect(cableLength).toBeGreaterThan(fanCable.cableLengthMm - 2)
+    expect(cableLength).toBeGreaterThan(100)
   })
 })

@@ -50,9 +50,9 @@ export function AdjustablePowerStage() {
       <netlabel net="GND" connectsTo=".C_COMP_ZERO > .pin2" schX={4.8} schY={-7.5} anchorSide="top" />
       <netlabel net="GND" connectsTo=".C_COMP_POLE > .pin2" schX={8} schY={-5.7} anchorSide="top" />
       <netlabel net="DRIVER_COMP_ZERO" connectsTo={[".R_COMP > .pin2", ".C_COMP_ZERO > .pin1"]} inline />
-      <netlabel net="GND" connectsTo=".J_TEC > .pin2" schX={18.3} schY={1.7} anchorSide="top" />
+      <netlabel net="GND" connectsTo=".J_TEC > .pin2" schX={18.3} schY={2.1} anchorSide="top" />
     </group>
-    <TPS55289RYQR name="U_DRIVER" schX={0} schY={0} schRotation={0} pcbX={0} pcbY={12} pcbRotation={0} layer="top" schSheetName="POWER" connections={{
+    <TPS55289RYQR name="U_DRIVER" schX={0} schY={0} schRotation={0} pcbX={0} pcbY={12} pcbRotation={0} layer="top" schSheetName="POWER" schWidth={3.4} connections={{
       pin1: "net.DRIVER_ENABLE", pin2: "net.GND",
       pin3: "net.I2C_SCL", pin4: "net.I2C_SDA", pin5: "net.GND",
       pin6: "net.DRIVER_FSW", pin7: "net.VBUS_QUALIFIED",
@@ -65,7 +65,7 @@ export function AdjustablePowerStage() {
       pin18: "net.LOGIC_5V", pin19: "net.DRIVER_BOOT2",
       pin20: "net.DRIVER_BOOT1", pin21: "net.GND",
     }} />
-    <SRP1265A_4R7M name="L_OUT" schX={0} schY={6} schRotation={0} pcbX={0} pcbY={22.5} pcbRotation={0} layer="top" schSheetName="POWER" connections={{
+    <SRP1265A_4R7M name="L_OUT" schX={0} schY={6} schRotation={0} pcbX={0} pcbY={22.4} pcbRotation={0} layer="top" schSheetName="POWER" connections={{
       pin1: "net.DRIVER_SW1", pin2: "net.DRIVER_SW2",
     }} />
     <RLM25FEER010 name="R_SENSE" schX={15.3} schY={2.5} schRotation={0} pcbX={20} pcbY={15} pcbRotation={0} layer="top" schSheetName="POWER" connections={{

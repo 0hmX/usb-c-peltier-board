@@ -16,6 +16,6 @@ export function FanRouting() {
     <trace name={"FAN_ROUTE_12"} from={".R_FAN_FB_TOP > .pin2"} to={".R_FAN_FB_BOTTOM > .pin1"} width={0.2} maxLength={undefined} />
     <trace name={"FAN_ROUTE_13"} from={".R_FAN_FB_BOTTOM > .pin2"} to={".U_FAN > .pin2"} width={0.3} maxLength={undefined} />
     <trace name={"FAN_ROUTE_14"} from={".R_FAN_FB_TOP > .pin1"} to={".C_FAN_OUT1 > .pin1"} width={0.2} maxLength={undefined} />
-    <trace name={"FAN_ROUTE_15"} from={".C_FAN_OUT2 > .pin1"} to={".J_FAN > .pin2"} width={1} maxLength={undefined} />
+    <trace name="FAN_ROUTE_15" from=".C_FAN_OUT2 > .pin1" to=".F_FAN > .pin1" width={0.6} />
   </>
 }
