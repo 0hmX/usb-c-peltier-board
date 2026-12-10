@@ -21,15 +21,18 @@ export function PdContractInterface() {
       connections={{ pin1: "net.PD_3V3", pin2: "net.PD_ISNK_COARSE" }} />
     <Resistor0603 {...strap} name="R_PD_ISNK_COARSE_BOTTOM" pcbX={-16.2} pcbY={18.45} schX={-3} schY={0}
       connections={{ pin1: "net.PD_ISNK_COARSE", pin2: "net.GND" }} />
-    {/* PD_3V3 powers this sub-microamp switch. Its powered-off isolation
-        disconnects the programming-powered I2C pull-ups when PD is absent. */}
+    {/* LOGIC_5V powers the switch. PD_3V3 drives only the high-impedance
+        enables, so the HPI is isolated when only PROGRAM is connected. */}
     <TS5A23166DCUR name="U_PD_HPI_SWITCH" pcbX={-21.2} pcbY={24.3} pcbRotation={90} layer="bottom"
       schX={5} schY={1.5} schWidth={1.79} schHeight={1.3} schSheetName={sheet}
       schPinArrangement={{ leftSide: [1, 5], rightSide: [2, 6], topSide: [8, 7, 3], bottomSide: [4] }}
       connections={{ pin1: "net.PD_HPI_SDA", pin2: "net.I2C_SDA", pin3: "net.PD_3V3", pin4: "net.GND",
-        pin5: "net.PD_HPI_SCL", pin6: "net.I2C_SCL", pin7: "net.PD_3V3", pin8: "net.PD_3V3" }} />
+        pin5: "net.PD_HPI_SCL", pin6: "net.I2C_SCL", pin7: "net.PD_3V3", pin8: "net.LOGIC_5V" }} />
+    <group schSheetName={sheet}>
+      <netlabel net="PD_3V3" connection=".U_PD_HPI_SWITCH > .pin7" schX={5.65} schY={3.3} anchorSide="bottom" />
+    </group>
     <Capacitor100nF name="C_PD_HPI_SWITCH" maxVoltageRating="50V" pcbX={-18.2} pcbY={26.5} pcbRotation={180} layer="bottom"
       schX={10} schY={1.5} schRotation={270} schSheetName={sheet}
-      connections={{ pin1: "net.PD_3V3", pin2: "net.GND" }} />
+      connections={{ pin1: "net.LOGIC_5V", pin2: "net.GND" }} />
   </>
 }

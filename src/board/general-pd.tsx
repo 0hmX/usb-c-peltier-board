@@ -138,6 +138,7 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
       <schematictext text="Back-to-back P-FETs" schX={7.5} schY={8.5} fontSize={0.25} anchor="left" />
       <schematictext text="MIN = 15 V, MAX = 20 V, COARSE = 3 A, FINE = 0 A" schX={-10} schY={-3.8} fontSize={0.22} anchor="left" />
       <schematictext text="PD FAULT disables the load converter" schX={-10} schY={-5} fontSize={0.25} anchor="left" />
+      <netlabel net="PD_ISNK_COARSE" connection=".U_PD > .pin5" schX={-0.65} schY={7.05} anchorSide="bottom" />
       <netlabel net="PD_VBUS_MIN" connection=".U_PD > .pin1" schX={-3.7} schY={5.64} anchorSide="bottom" />
       <netlabel net="PD_3V3" connection=".U_PD > .pin2" schX={1.25} schY={6.6} anchorSide="bottom" />
       <netlabel net="GND" connection=".J_USB > .pin2" schX={-10.3} schY={1.4} anchorSide="top" />
