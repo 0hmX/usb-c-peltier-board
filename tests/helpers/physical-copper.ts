@@ -325,12 +325,32 @@ export function analyzePhysicalCopper(json: AnyCircuitElement[], expected = sour
           a.shape.distanceTo(b.shape)[0] < gap - EPS
       })
   }
-  const metricsForNet = (name: string) => {
+  const copperForNet = (name: string) => {
     const group = expected.groups.find(group => group.nets.includes(name))
     const roots = new Set(group?.ports.flatMap(port => (portNodes.get(port) ?? []).map(id => union.root(id))))
-    const ids = new Set(nodes.filter((_, i) => roots.has(union.root(String(i)))).map(node => node.id))
-    return { traceLengthMm: [...ids].reduce((sum, id) => sum + (segmentLengths.get(id) ?? 0), 0),
+    return nodes.filter((_, i) => roots.has(union.root(String(i))))
+      .map(node => ({ ...node, lengthMm: segmentLengths.get(node.id) ?? 0 }))
+  }
+  const metricsForNet = (name: string) => {
+    const copper = copperForNet(name), ids = new Set(copper.map(node => node.id))
+    return { traceLengthMm: copper.reduce((sum, node) => sum + node.lengthMm, 0),
       viaCount: [...ids].filter(id => viaIds.has(id)).length }
+  }
+  /** Smallest same-layer copper gap between two nets, or Infinity when they never share a layer. */
+  const gapBetweenNets = (a: string, b: string, layer?: string) => {
+    const others = copperForNet(b).filter(node => !layer || node.layer === layer)
+    return copperForNet(a).filter(node => !layer || node.layer === layer).reduce((gap, x) => others.reduce((inner, y) =>
+      y.layer !== x.layer ? inner : touches(x.shape, y.shape) ? 0 : Math.min(inner, x.shape.distanceTo(y.shape)[0]), gap), Infinity)
+  }
+  const bottomSmdToPthGaps = (minimum: number) => {
+    const bottom = nodes.filter(node => node.layer === "bottom")
+    const lands = bottom.filter(node => node.type === "pcb_plated_hole")
+    return bottom.filter(node => node.type === "pcb_smtpad").flatMap(pad => lands.flatMap(land => {
+      const actual = touches(pad.shape, land.shape) ? 0 : pad.shape.distanceTo(land.shape)[0]
+      return actual < minimum - EPS
+        ? [{ smd: pad.port ?? pad.id, pth: land.port ?? land.id, gapMm: Number(actual.toFixed(3)) }]
+        : []
+    }))
   }
   const unanchoredCopper = [...new Set(nodes.filter((_, i) => !physicalGroups.has(union.root(String(i)))).map(node => node.id))]
   const { width, height, center } = board
@@ -342,5 +362,5 @@ export function analyzePhysicalCopper(json: AnyCircuitElement[], expected = sour
   return { requiredPortCount, ignoredNcPortCount, groups, disconnected, shorts, invalid, unanchoredCopper,
     clearanceViolations, minimumCopperEdgeClearance,
     missingPorts: [...expected.ports.keys()].filter(port => !portNodes.has(port)),
-    sourceSignature: current.signature, metricsForNet, hasForeignCopperWithin }
+    sourceSignature: current.signature, metricsForNet, copperForNet, gapBetweenNets, bottomSmdToPthGaps, hasForeignCopperWithin }
 }

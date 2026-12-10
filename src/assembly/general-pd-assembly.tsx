@@ -22,11 +22,11 @@ export function GeneralPdDriverAssembly({ schematicDisabled = false }: { schemat
       cadModel={{ jscad: usbProgramCable.model,
         positionOffset: { x: usbProgramCable.boardPoint[0], y: usbProgramCable.boardPoint[1], z: usbProgramCable.boardPoint[2] },
         modelOriginPosition: { x: 0, y: 0, z: 0 }, modelUnitToMmScale: 1 }} />
-    <assembly.part name="TEC_POS_LEAD" displayName="TEC positive lead · red · path illustration"
+    <assembly.part name="TEC_POS_LEAD" displayName={tecPositiveLead.displayName}
       cadModel={{ jscad: tecPositiveLead.model,
         positionOffset: { x: tecPositiveLead.boardPoint[0], y: tecPositiveLead.boardPoint[1], z: tecPositiveLead.boardPoint[2] },
         modelOriginPosition: { x: 0, y: 0, z: 0 }, modelUnitToMmScale: 1 }} />
-    <assembly.part name="TEC_NEG_LEAD" displayName="TEC negative lead · black · path illustration"
+    <assembly.part name="TEC_NEG_LEAD" displayName={tecNegativeLead.displayName}
       cadModel={{ jscad: tecNegativeLead.model,
         positionOffset: { x: tecNegativeLead.boardPoint[0], y: tecNegativeLead.boardPoint[1], z: tecNegativeLead.boardPoint[2] },
         modelOriginPosition: { x: 0, y: 0, z: 0 }, modelUnitToMmScale: 1 }} />

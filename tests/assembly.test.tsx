@@ -86,13 +86,13 @@ describe("native Peltier assembly", () => {
       for (const axis of ["x", "y", "z"] as const)
         expect(mesh.boundingBox.max[axis] - mesh.boundingBox.min[axis]).toBeGreaterThan(0)
     }
-  })
+  }, FIXTURE_RENDER_TIMEOUT)
 
   test("the mechanical assembly preserves the entire physical PCB and its electrical connections", () => {
     expect(device.db.pcb_board.list()).toHaveLength(1)
     expect(placedComponents(device).filter(part => !part.do_not_place)).toHaveLength(
       placedComponents(board).filter(part => !part.do_not_place).length)
-    expect(placedComponents(device).filter(part => !part.do_not_place)).toHaveLength(184)
+    expect(placedComponents(device).filter(part => !part.do_not_place)).toHaveLength(197)
     expect(placedComponents(device).filter(part => part.do_not_place)).toHaveLength(9)
     expect(physicalSignature(device)).toEqual(physicalSignature(board))
     expect(electricalSignature(device)).toEqual(electricalSignature(board))

@@ -23,14 +23,14 @@ beforeAll(async () => {
 }, FIXTURE_RENDER_TIMEOUT)
 
 describe("complete PCB routing", () => {
-  test("routing preserves the named pins, NC pins and electrical net partition with hardware interlock, EN readback and fan tach", () => {
+  test("routing preserves the named pins, NC pins and electrical net partition with the round 5b protection and interlock", () => {
     // Canonical {net names, component.pin groups} excludes placement and copper.
-    const originalNetlist = "81b725c69ee8aeff817425b8a539a597e08d7757df4555d143aed68aaeea9536"
+    const protectionNetlist = "39d24aad72920f4139da5c90c6ac3786f416e05b14e04e64ed937586ffbafdcf"
     expect(createHash("sha256").update(sourceConnectivity(circuit.getCircuitJson()).signature).digest("hex"))
-      .toBe(originalNetlist)
-    expect(physical.requiredPortCount).toBe(553)
-    expect(physical.groups).toHaveLength(106)
-    expect(physical.ignoredNcPortCount).toBe(53)
+      .toBe(protectionNetlist)
+    expect(physical.requiredPortCount).toBe(588)
+    expect(physical.groups).toHaveLength(112)
+    expect(physical.ignoredNcPortCount).toBe(50)
     // Physical package metal is limited to the original connector shells and
     // verified USBLC6 flow-through conductors; it cannot stand in for PCB wires.
     const packageMetal = [
@@ -51,6 +51,13 @@ describe("complete PCB routing", () => {
     expect(physical.minimumCopperEdgeClearance!).toBeGreaterThanOrEqual(1 - 1e-6)
     const ground = circuit.db.source_net.list().find(net => net.name === "GND")!
     expect(circuit.db.pcb_copper_pour.list().some(pour => pour.source_net_id === ground.source_net_id)).toBe(true)
+  })
+
+  test("the PD fault readback and STOP return use no signal vias", () => {
+    for (const name of ["PD_FAULT_SENSE", "INTERLOCK_RETURN"]) {
+      const net = circuit.db.source_net.list().find(net => net.name === name)!
+      expect(circuit.db.pcb_via.list().filter(via => via.source_net_id === net.source_net_id)).toEqual([])
+    }
   })
 
   test("saved copper renders with finite coordinates, legal widths and physical through vias", () => {
@@ -135,7 +142,7 @@ describe("complete PCB routing", () => {
     const thermal = inspectThermalVias(json)
     expect(thermal.missing).toEqual([])
     expect(thermal.invalid).toEqual([])
-    expect(thermal.allowedErrorIds.size).toBe(13)
+    expect(thermal.allowedErrorIds.size).toBe(17)
     expect(drillSmtClearanceViolations(json, thermal.allowedErrorIds)).toEqual([])
     // Keep original diagnostics intact. Native rechecks identify exact pad/via
     // pairs; core renumbers embedded duplicates, so match only their exact text.
