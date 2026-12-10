@@ -42,8 +42,6 @@ def configure_commands(voltage, current, run=False, *, mode=None, target=None, g
         raise ValueError("Voltage must be 2.1–15 V in 0.1 V steps")
     if not 500 <= current <= 6000 or current % 50:
         raise ValueError("Current must be 0.5–6 A in 0.05 A steps")
-    if voltage * current > 72_000_000:
-        raise ValueError("Voltage × current must not exceed 72 W")
     result = ["STOP", f"SET {voltage} {current}"]
     if mode is not None:
         if mode not in ("fixed", "temp"):
@@ -123,9 +121,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", help="Serial port; detected automatically when exactly one driver is connected")
     commands = parser.add_subparsers(dest="action", required=True)
-    configure = commands.add_parser("configure", help="Save a profile for subsequent explicit USB RUN commands")
+    configure = commands.add_parser("configure", help="Save a profile for subsequent explicit USB RUN commands",
+                                    description="Set independent voltage and current ceilings. The firmware applies "
+                                                "a separate power budget (about 64.6 W at 20 V input).")
     configure.add_argument("voltage", type=mill_units, help="Volts, e.g. 12.0")
-    configure.add_argument("current", type=mill_units, help="Amperes, e.g. 5.5")
+    configure.add_argument("current", type=mill_units, help="Amperes, e.g. 3.0")
     configure.add_argument("--run", action="store_true", help="Start now when power and required probes are ready")
     configure.add_argument("--mode", choices=("fixed", "temp"))
     configure.add_argument("--target", help="Cold-side target in Celsius")

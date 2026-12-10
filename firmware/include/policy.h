@@ -3,12 +3,12 @@
 #include <stdbool.h>
 #include <stdint.h>
 #define PD_MIN_MV 2100u
+#define PD_MIN_REF_MV 802u /* First DAC step at or above 0.8 V, rounded up to mV. */
 #define PD_MAX_MV 15000u
 #define PD_MIN_MA 500u
 #define PD_MAX_MA 6000u
-#define PD_MAX_MW 72000u
 #define PD_DEFAULT_MV 12000u
-#define PD_DEFAULT_MA 4000u
+#define PD_DEFAULT_MA 3000u
 #ifndef PD_HOT_LIMIT_SIXTEENTHS_C
 #define PD_HOT_LIMIT_SIXTEENTHS_C (55 * 16)
 #endif
@@ -32,6 +32,7 @@
 #define TPS_FATAL_STATUS 0xA0u
 
 typedef enum { PD_MODE_FIXED, PD_MODE_TEMP } pd_mode;
+typedef struct { uint16_t mv, ma; } pd_drive;
 typedef struct {
   uint16_t voltage_mv, current_ma;
   pd_mode mode;
@@ -43,6 +44,8 @@ void pd_defaults(pd_settings *settings);
 bool pd_valid(const pd_settings *settings);
 bool pd_set(pd_settings *settings, uint16_t voltage_mv, uint16_t current_ma);
 uint16_t pd_reference_code(uint16_t voltage_mv);
+uint16_t pd_reference_mv(uint16_t code);
 uint16_t pd_input_current_limit(uint16_t input_mv, uint16_t output_mv);
+pd_drive pd_budget_drive(uint16_t input_mv, pd_drive ceilings, uint16_t load_mohm);
 uint8_t pd_current_code(uint16_t current_ma);
 #endif

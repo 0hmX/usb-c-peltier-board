@@ -89,6 +89,7 @@ static struct {
   thermal_point anchor, pilot_low, hot_peak, history[64];
   uint64_t energy_mj;
   uint32_t powered_ms, checked_at, hot_sampled_at, cold_sampled_at, pilot_adjusted_at, verified_at;
+  uint16_t load_mohm;
   unsigned next, count;
   bool started, verified;
 } response;
@@ -109,7 +110,9 @@ static pd_session session;
 static pd_temperature hot_sensor, cold_sensor;
 static pd_thermal_control thermal;
 static bool active, running, constant_current, measurement_ok, saved_valid, usb_started, usb_attached, flash_valid;
-static uint16_t measured_mv, measured_ma, input_mv, program_mv, programmed_ma;
+static uint16_t measured_mv, measured_ma, input_mv, program_mv, programmed_ma, programmed_ref;
+static uint16_t settling_ref;
+static uint32_t ref_changed_at;
 static uint32_t thermal_sampled_at;
 static uint32_t permission_changed_at, output_changed_at, output_checked_at, output_bad_ms, output_last_bad_at;
 static bool permission, pd_qualified, input_fault_seen;
@@ -397,11 +400,40 @@ static bool driver_write_verified(uint8_t reg, uint8_t value) {
          driver_read(reg, &observed) && observed == value;
 }
 static bool program_current(uint16_t ma) {
-  /* TPS55289 §7.6.2: the live target and its enable bit share one register.
-   * Leave REF unchanged at runtime (§7.6.1 requires LSB before MSB). */
+  /* TPS55289 §7.6.2: update the target and enable bit together. */
   if (!driver_write_verified(TPS_IOUT_LIMIT, pd_current_code(ma))) return false;
   programmed_ma = ma;
   return true;
+}
+static bool program_reference(uint16_t ref) {
+  uint8_t low = (uint8_t)ref, high = (uint8_t)(ref >> 8);
+  /* TPS55289 §7.6.1 orders 00h then 01h. When crossing downward
+   * with a larger LSB, stage the lower MSB using the old LSB so no
+   * intermediate register value can exceed both endpoints. */
+  if (running && high < programmed_ref >> 8 && low > (uint8_t)programmed_ref &&
+      (!driver_write_verified(0, (uint8_t)programmed_ref) || !driver_write_verified(1, high))) return false;
+  if (!driver_write_verified(0, low) || !driver_write_verified(1, high)) return false;
+  if (running && programmed_ref > settling_ref) settling_ref = programmed_ref;
+  programmed_ref = ref;
+  ref_changed_at = milliseconds();
+  return true;
+}
+static bool apply_drive(pd_drive drive, uint32_t now) {
+  uint16_t ref = pd_reference_code(drive.mv);
+  /* Keep the prior higher voltage in the current budget while the output
+   * slews down. Check the terminal (plus the shunt drop) before releasing it. */
+  if (now - ref_changed_at >= READBACK_SETTLE_MS &&
+      measured_mv + measured_ma / 100u <= pd_reference_mv(programmed_ref) + 100u)
+    settling_ref = 0;
+  uint16_t ceiling_ref = ref > programmed_ref ? ref : programmed_ref;
+  if (settling_ref > ceiling_ref) ceiling_ref = settling_ref;
+  uint16_t safe_ma = pd_input_current_limit(input_mv, pd_reference_mv(ceiling_ref));
+
+  /* Remove current before raising REF and lower REF before adding current. */
+  uint16_t ma = drive.ma < safe_ma ? drive.ma : safe_ma;
+  if (ma < programmed_ma && !program_current(ma)) return false;
+  if (ref != programmed_ref && !program_reference(ref)) return false;
+  return ma <= programmed_ma || program_current(ma);
 }
 static bool enable_output(bool enable) {
   if (!driver_write_verified(TPS_MODE_REG, enable ? TPS_MODE_ON : TPS_MODE_OFF)) return false;
@@ -500,7 +532,7 @@ static bool test_interlock(void) {
   if (!opened || !closed) { fail(FAULT_INTERLOCK_SELFTEST, true); return false; }
   return true;
 }
-static bool start_drive(uint16_t ma) {
+static bool start_drive(pd_drive drive) {
   if (check_interlock()) return false;
   fault_code reason = readback_fault(false);
   if (reason != FAULT_NONE) { fail(reason, true); return false; }
@@ -515,10 +547,8 @@ static bool start_drive(uint16_t ma) {
   reason = readback_fault(true);
   if (reason != FAULT_NONE) { fail(reason, true); return false; }
 
-  uint16_t ref = pd_reference_code(output_settings.voltage_mv);
   if (!driver_write_verified(TPS_MODE_REG, TPS_MODE_OFF) || !driver_write_verified(4, TPS_INTERNAL_FB) ||
-      !driver_write_verified(0, (uint8_t)ref) || !driver_write_verified(1, (uint8_t)(ref >> 8)) ||
-      !program_current(ma) || !driver_write_verified(3, 0x00) ||
+      !program_reference(pd_reference_code(drive.mv)) || !program_current(drive.ma) || !driver_write_verified(3, 0x00) ||
       !driver_write_verified(5, TPS_CDC_FAULTS)) { fail(FAULT_BUS, true); return false; }
 
   uint8_t status;
@@ -534,8 +564,9 @@ static bool start_drive(uint16_t ma) {
   reason = readback_fault(true);
   if (reason != FAULT_NONE) { fail(reason, true); return false; }
   /* The input can droop while permissions and registers come up. */
-  uint16_t available = available_current();
-  if (ma > available && !program_current(available)) { fail(FAULT_BUS, true); return false; }
+  uint16_t available = pd_input_current_limit(input_mv, drive.mv);
+  if (drive.ma > available && !program_current(available)) { fail(FAULT_BUS, true); return false; }
+  settling_ref = 0;
   if (!enable_output(true)) {
     fail(interlock_edge != driver_interlock_edge ? FAULT_INTERLOCK : FAULT_BUS, true); return false;
   }
@@ -550,7 +581,7 @@ aborted:
 }
 static bool start_pilot(void) {
   thermal_point initial = {.hot = hot_sensor.sixteenths_c, .cold = cold_sensor.sixteenths_c};
-  if (!start_drive(pilot_start_current())) return false;
+  if (!start_drive((pd_drive){output_settings.voltage_mv, pilot_start_current()})) return false;
   initial.at = response.checked_at = response.pilot_adjusted_at = milliseconds();
   response.anchor = response.pilot_low = initial;
   response.hot_sampled_at = hot_sensor.sampled_at;
@@ -621,24 +652,39 @@ static void check_limits(void) {
   /* Compare each window's mean against the limit without rounding. */
   unsigned current_margin = programmed_ma / 10u;
   if (current_margin < 175u) current_margin = 175u;
-  bool excessive = limit_mv_sum > LIMIT_WINDOW_SAMPLES * (output_settings.voltage_mv + 600u) ||
+  bool excessive = limit_mv_sum > LIMIT_WINDOW_SAMPLES * (pd_reference_mv(programmed_ref) + 600u) ||
                    limit_ma_sum > LIMIT_WINDOW_SAMPLES * (programmed_ma + current_margin);
   limit_samples = 0;
   limit_mv_sum = limit_ma_sum = 0;
   excessive_windows = excessive ? excessive_windows + 1 : 0;
   if (excessive_windows >= 2) fail(FAULT_LIMIT, true);
 }
-static void update_thermal(uint32_t now) {
-  if (cold_sensor.sampled_at == thermal_sampled_at) return;
-  thermal_sampled_at = cold_sensor.sampled_at;
-  pd_settings limits = output_settings;
-  limits.current_ma = available_current();
-  uint16_t ma = pd_thermal_step(&thermal, &limits, cold_sensor.sixteenths_c, now);
-  if (running && ma && ma != programmed_ma && !program_current(ma)) { fail(FAULT_BUS, true); return; }
-  if (running != (ma != 0)) {
-    if (!(ma ? start_drive(ma) : stop_drive())) thermal.drive_ma = 0;
-    thermal.switched_at = milliseconds();
+static void regulate_drive(uint32_t now) {
+  pd_drive drive = {output_settings.voltage_mv, output_settings.current_ma};
+  drive = pd_budget_drive(input_mv, drive, response.load_mohm);
+  if (output_settings.mode == PD_MODE_TEMP) {
+    if (cold_sensor.sampled_at != thermal_sampled_at) {
+      thermal_sampled_at = cold_sensor.sampled_at;
+      pd_thermal_step(&thermal, &output_settings, drive.ma, cold_sensor.sixteenths_c, now);
+    }
+    if (thermal.demand_ma <= 0) {
+      if (running) stop_drive();
+      return;
+    }
+    uint16_t ma = (uint16_t)thermal.demand_ma / 50u * 50u;
+    if (ma < PD_MIN_MA) {
+      /* Use the pilot's effective load resistance. Stay conservative when
+       * no usable measurement exists. The converter cannot regulate below 0.8 V. */
+      uint32_t floor_mv = response.load_mohm ? response.load_mohm * PD_MIN_MA / 1000u : PD_MIN_MV;
+      if (floor_mv > drive.mv) floor_mv = drive.mv;
+      uint16_t mv = (uint16_t)(floor_mv * thermal.demand_ma / PD_MIN_MA);
+      drive = (pd_drive){mv < PD_MIN_REF_MV ? PD_MIN_REF_MV : mv, PD_MIN_MA};
+    } else {
+      drive = pd_budget_drive(input_mv, (pd_drive){output_settings.voltage_mv, ma}, response.load_mohm);
+    }
   }
+  if (!running) start_drive(drive);
+  else if (!apply_drive(drive, now)) fail(FAULT_BUS, true);
 }
 static bool check_delivery(uint32_t now) {
   if (now - permission_changed_at >= READBACK_SETTLE_MS) {
@@ -653,10 +699,12 @@ static bool check_delivery(uint32_t now) {
     return true;
   }
 
-  /* A real load must have current and credible voltage. In CV, voltage is
-   * near the reference. In CC, loaded voltage can legitimately be lower. */
+  /* Use the applied REF and scale the CV window at low voltage. Retain
+   * the minimum current and voltage checks for open and shorted loads. */
+  unsigned ref_mv = pd_reference_mv(programmed_ref);
+  unsigned cv_margin = ref_mv < 3000u ? ref_mv / 5u : 600u;
   bool delivered = measured_ma >= 50u && measured_mv >= 100u &&
-                   (measured_mv + 600u >= output_settings.voltage_mv ||
+                   (measured_mv + cv_margin >= ref_mv ||
                     measured_ma + programmed_ma / 5u + 50u >= programmed_ma);
   bool bad = running ? !delivered : output_present();
   uint32_t elapsed = now - output_checked_at;
@@ -711,7 +759,7 @@ static fault_code check_thermal_response(uint32_t now) {
     return FAULT_NONE;
   }
 
-  /* The anchor catches slow reversal even across TEMP dwell. Require the
+  /* The anchor catches slow reversal even across zero demand. Require the
    * temperature ordering to reverse before declaring a warm run inverted. */
   if (running && gap < -16 && reversed(response.anchor, point)) return FAULT_POLARITY_OR_PROBE_SWAP;
 
@@ -729,7 +777,7 @@ static fault_code check_thermal_response(uint32_t now) {
     }
   }
 
-  /* Cooling with a drop in power or during off dwell is expected. */
+  /* Cooling with a drop in power is expected. */
   for (unsigned i = 0; i < response.count && running; ++i) {
     thermal_point old = response.history[i];
     uint32_t age = now - old.at;
@@ -806,33 +854,34 @@ static void check_output(void) {
   if (running) {
     check_limits();
     if (!active) return;
-    uint16_t available = available_current();
-    uint16_t limit = response.verified ? available : pilot_current(available, now);
-    if (programmed_ma > limit || (!response.verified && programmed_ma < limit)) {
-      if (!program_current(limit)) { fail(FAULT_BUS, true); return; }
-      response.pilot_adjusted_at = now;
+    if (measured_mv >= 2000u && measured_mv <= pd_reference_mv(programmed_ref) + 100u &&
+        measured_ma >= PD_MIN_MA && measured_ma <= programmed_ma * 105u / 100u &&
+        now - ref_changed_at >= OUTPUT_SETTLE_MS)
+      response.load_mohm = (uint16_t)((uint32_t)measured_mv * 1000u / measured_ma + 10u); /* Include shunt. */
+    if (!response.verified) {
+      uint16_t limit = pilot_current(available_current(), now);
+      if (programmed_ma != limit) {
+        if (!program_current(limit)) { fail(FAULT_BUS, true); return; }
+        response.pilot_adjusted_at = now;
+      }
     }
   }
 
   bool was_verified = response.verified;
   fault_code reason = check_thermal_response(now);
   if (reason != FAULT_NONE) { fail(reason, true); return; }
-  if (output_settings.mode == PD_MODE_FIXED) {
-    if (response.verified && programmed_ma != available_current() && !program_current(available_current()))
-      fail(FAULT_BUS, true);
-  } else if (!response.verified) {
+  if (response.verified) {
+    if (!was_verified && output_settings.mode == PD_MODE_TEMP) {
+      pd_thermal_reset(&thermal, now);
+      thermal_sampled_at = cold_sensor.sampled_at;
+      if (cooling_needed()) thermal.demand_ma = PD_MIN_MA;
+    }
+    regulate_drive(now);
+  } else if (output_settings.mode == PD_MODE_TEMP) {
     if (!response.started && cooling_needed()) start_pilot();
     else if (running && cold_sensor.sixteenths_c <= PD_COLD_FLOOR_SIXTEENTHS_C) {
       if (stop_drive()) response.started = false;
     }
-  } else {
-    if (!was_verified) {
-      /* Start the PI controller from its normal off dwell after the pilot. */
-      if (!stop_drive()) return;
-      pd_thermal_reset(&thermal, milliseconds());
-      thermal_sampled_at = cold_sensor.sampled_at;
-    }
-    update_thermal(now);
   }
 }
 static bool save_profile(void) {

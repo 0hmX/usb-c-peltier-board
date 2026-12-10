@@ -8,9 +8,10 @@ class HostControlTests(unittest.TestCase):
         self.assertEqual(configure_commands(mill_units("12"), mill_units("5.5")),
                          ["STOP", "SET 12000 5500", "SAVE", "STATUS"])
         self.assertEqual(configure_commands(15000, 4800, True)[-2:], ["RUN", "STATUS"])
+        self.assertEqual(configure_commands(15000, 6000), ["STOP", "SET 15000 6000", "SAVE", "STATUS"])
 
     def test_invalid_profile_never_produces_commands(self):
-        for mv, ma in ((2000, 500), (12001, 5500), (12000, 5510), (15000, 6000), (12000, 0)):
+        for mv, ma in ((2000, 500), (12001, 5500), (12000, 5510), (15000, 6050), (12000, 0)):
             with self.subTest(mv=mv, ma=ma), self.assertRaises(ValueError):
                 configure_commands(mv, ma)
         for value in ("NaN", "Infinity", "1.0001", "bad"):
@@ -58,7 +59,7 @@ class HostControlTests(unittest.TestCase):
                 parse_status(json.dumps(status | changes))
         with self.assertRaises(ValueError):
             parse_status('{"set_mv":12000}')
-        status.update(mode="TEMP", active=1, target_c=-5.25, kp=300, ki=5, drive_ma=0, demand_ma=250, duty_pct=50)
+        status.update(mode="TEMP", active=1, target_c=-5.25, kp=300, ki=5, drive_ma=500, demand_ma=250, duty_pct=50)
         self.assertEqual(parse_status(json.dumps(status)), status)
         for changes in ({"mode": "PID"}, {"target_c": 126}, {"kp": []}, {"ki": 0}, {"duty_pct": 101}):
             with self.subTest(changes=changes), self.assertRaises(ValueError):

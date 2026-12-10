@@ -15,8 +15,7 @@ static bool passed, manual_output;
 static void follow_output(void);
 static unsigned applied_current(void);
 static unsigned applied_voltage(void) {
-  unsigned code = converter_registers[0] | converter_registers[1] << 8;
-  return (450000u + code * 5645u + 751u) / 752u;
+  return pd_reference_mv((uint16_t)(converter_registers[0] | converter_registers[1] << 8));
 }
 static void begin_trace(float hot, float cold);
 static void trace_second(float hot, float cold);
@@ -56,6 +55,7 @@ static void reset_fixture(void) {
   gpio_init_safe();
   memset(converter_registers, 0, sizeof converter_registers);
   memset(live_writes, 0, sizeof live_writes);
+  peak_live_ref_product = 0;
   i2c_ok = true;
   corrupt_live_current_readback = false;
   adc_values[0] = adc_values[1] = 0;
@@ -206,6 +206,8 @@ static void sustained_adc_excess(void) {
   run_cool();
   safety_seconds(3, 37, 25, true);
   CHECK(applied_current() == pd_input_current_limit(input_mv, 12000));
+  limit_samples = 0;
+  limit_mv_sum = limit_ma_sum = 0;
   for (unsigned i = 0; i < LIMIT_WINDOW_SAMPLES; ++i) current_sample(sustained_current);
   CHECK(running);
   for (unsigned i = 0; i < LIMIT_WINDOW_SAMPLES; ++i) current_sample(1365);
@@ -341,7 +343,7 @@ static void thermal_second(float cold) {
   hot_sample((applied_current() ? 37 : 35) * 16);
   cold_sample(cold);
   measured_ma = (uint16_t)applied_current();
-  measured_mv = measured_ma ? output_settings.voltage_mv : 0;
+  measured_mv = measured_ma ? (uint16_t)applied_voltage() : 0;
   check_output();
 }
 
@@ -366,16 +368,16 @@ static void thermal_control(void) {
   /* Verify the pilot, then hold COLD far above target to saturate the PI. */
   thermal_second(42);
   thermal_second(42);
-  CHECK(!running && active);
-  unsigned previous = 0;
+  CHECK(running && active && response.verified);
+  unsigned previous = applied_current();
   const uint16_t voltage = (uint16_t)(converter_registers[0] | converter_registers[1] << 8);
   CHECK(voltage == pd_reference_code(15000));
   for (unsigned second = 0; second < 300; ++second) {
     thermal_second(45);
     unsigned ma = applied_current();
-    CHECK(ma <= 4800 && 15000u * ma <= 72000000u);
-    if (previous && ma) CHECK(ma <= previous + 100 && previous <= ma + 100);
-    if (!previous && ma) CHECK(ma == 500);
+    CHECK(ma >= 500 && ma <= 4800);
+    CHECK(100ull * applied_voltage() * ma <= 85ull * (4100u * input_mv - 6000000u));
+    CHECK(ma <= previous + 100 && previous <= ma + 100);
     previous = ma;
   }
   CHECK(previous == pd_input_current_limit(input_mv, 15000) && live_writes[2] > 0 && live_writes[0] == 0 && live_writes[1] == 0);
@@ -388,31 +390,6 @@ static void thermal_control(void) {
   }
   CHECK(lowest >= 14.6f && cold >= 14.8f && cold <= 15.2f);
   CHECK(applied_current() >= 1100 && applied_current() <= 1400);
-}
-
-static void thermal_dwell(void) {
-  if (!select_temperature("TARGET 20")) return;
-  CHECK(strcmp(send("SET 2100 500"), "OK SET\r\n") == 0);
-  cold_sample(20.5f);
-  run_cool();
-  float cold = 20.5f;
-  for (unsigned s = 0; s < 12; ++s) thermal_second(19.8f);
-  CHECK(active && !running);
-  bool was_on = false;
-  unsigned changed_at = 0, switches = 0;
-  for (unsigned second = 1; second <= 1200; ++second) {
-    cold = plant_second(cold, 20.5f);
-    unsigned ma = applied_current();
-    CHECK(ma == 0 || ma == 500);
-    if ((ma != 0) == was_on) continue;
-    CHECK(second - changed_at >= 10);
-    was_on = ma != 0;
-    changed_at = second;
-    ++switches;
-  }
-  CHECK(switches >= 4 && cold > 19 && cold < 21);
-  CHECK(strcmp(send("STOP"), "OK STOP\r\n") == 0);
-  CHECK(!gpio_state[PD_PERMISSION_PIN] && applied_current() == 0);
 }
 
 static void thermal_cold_fault(void) {
@@ -764,7 +741,7 @@ static void status_fits(void) {
 static void follow_output(void) {
   uint16_t ma = (uint16_t)applied_current();
   adc_values[0] = (uint16_t)((ma * 4095u + 16499u) / 16500u);
-  adc_values[1] = ma ? (uint16_t)((output_settings.voltage_mv * 53235u + 372899u) / 372900u) : 0;
+  adc_values[1] = ma ? (uint16_t)((applied_voltage() * 53235u + 372899u) / 372900u) : 0;
 }
 static void trace_second(float hot, float cold) {
   hot_sample((int16_t)(hot * 16.0f + 0.5f));
@@ -798,8 +775,8 @@ static void flat_bench_probes(void) {
   for (unsigned s = 0; s < 120 && active; ++s) trace_second(25, 25);
   expect_trip("PROBE_DETACHED");
 }
-static void flat_bench_probes_72w(void) {
-  adc_values[2] = 3333; /* About 21 V, with headroom for a 72 W request. */
+static void flat_bench_probes_high_power(void) {
+  adc_values[2] = 3333; /* About 21 V. */
   begin_trace(25, 25);
   for (unsigned s = 0; s < 120 && active; ++s) trace_second(25, 25);
   expect_trip("PROBE_DETACHED");
@@ -955,7 +932,7 @@ static void missing_en_during_run(void) {
   trace_second(26, 24);
   expect_trip("DRIVER_EN_SENSE");
 }
-static void reversal_across_temperature_pulses(void) {
+static void reversal_across_zero_demand(void) {
   CHECK(strcmp(send("MODE TEMP"), "OK MODE\r\n") == 0);
   CHECK(strcmp(send("TARGET 10"), "OK TARGET\r\n") == 0);
   CHECK(strcmp(send("SET 5000 500"), "OK SET\r\n") == 0);
@@ -1008,6 +985,27 @@ static void input_budget_uses_loaded_voltage(void) {
 static void accepts_independent_ceilings(void) {
   CHECK(strcmp(send("SET 15000 6000"), "OK SET\r\n") == 0);
 }
+static void live_drive_writes_stay_within_budget(void) {
+  adc_values[2] = 3175; /* About 20 V. */
+  CHECK(strcmp(send("SET 15000 6000"), "OK SET\r\n") == 0);
+  begin_trace(25, 25);
+  const pd_drive high_voltage = {14100, 4550}, high_current = {10750, 6000};
+  CHECK(apply_drive(high_voltage, now_ms));
+  measured_mv = 14050;
+  measured_ma = 4300;
+  now_ms += READBACK_SETTLE_MS;
+  CHECK(apply_drive(high_voltage, now_ms) && applied_current() == 4550);
+
+  /* Lower REF across an MSB boundary with a larger LSB, holding ILIM
+   * until the output drops. The stub observes every live byte write. */
+  CHECK(apply_drive(high_current, now_ms) && applied_current() == 4550);
+  now_ms += READBACK_SETTLE_MS;
+  CHECK(apply_drive(high_current, now_ms) && applied_current() == 4550);
+  measured_mv = 10650;
+  CHECK(apply_drive(high_current, now_ms) && applied_current() == 6000);
+  CHECK(apply_drive(high_voltage, now_ms) && applied_current() == 4550);
+  CHECK(peak_live_ref_product * 100ull <= 752ull * 85u * (4100u * input_mv - 6000000u));
+}
 static void reserve_allows_645w_at_20v(void) {
   CHECK(pd_input_current_limit(20000, 15000) == 4300);
 }
@@ -1016,7 +1014,7 @@ static void continuous_low_drive(void) {
   CHECK(strcmp(send("SET 2100 500"), "OK SET\r\n") == 0);
   cold_sample(21);
   run_cool();
-  for (unsigned i = 0; i < 6; ++i) thermal_second(20.5f);
+  for (unsigned i = 0; i < 20; ++i) thermal_second(20.875f);
   CHECK(response.verified && running && applied_current() == 500);
   unsigned higher_mv = applied_voltage();
   thermal_second(20.0625f);
@@ -1033,6 +1031,10 @@ static void continuous_low_drive(void) {
     if (!running) break;
   }
   CHECK(active && running && fault == FAULT_NONE && applied_current() == 500);
+  measured_ma = 0; /* Voltage alone must not pass delivery at the floor. */
+  now_ms += OUTPUT_BAD_MS;
+  check_output();
+  expect_trip("OUTPUT_LOST");
 }
 static void derated_defaults(void) {
   pd_settings defaults;
@@ -1278,7 +1280,6 @@ int main(void) {
     {"sustained excess trips both ADC windows", sustained_adc_excess},
     {"watchdog reset retains the fault reason", retained_fault_reason},
     {"temperature PI converges after saturation and respects slew and power ceilings", thermal_control},
-    {"sub-floor demand cycles with a ten-second minimum on and off time", thermal_dwell},
     {"temperature mode latches invalid and stale COLD readings", thermal_cold_fault},
     {"live current readback mismatch latches the BUS fault", thermal_live_readback},
     {"v1 profile loads in FIXED and saves as v3", legacy_profile_loads_fixed},
@@ -1311,7 +1312,7 @@ int main(void) {
     {"subambient opt-in requires SAVE and survives a power cycle", cold_floor_opt_in_requires_save},
     {"Gemini CASE1 detached HOT warms in exhaust", detached_warming_in_exhaust},
     {"Gemini CASE2 flat desk probes at 66 W request", flat_bench_probes},
-    {"Codex flat desk probes at 72 W request", flat_bench_probes_72w},
+    {"Codex flat desk probes with a high-power profile", flat_bench_probes_high_power},
     {"Gemini CASE3 detached HOT and slow COLD plate", detached_with_slow_cold_plate},
     {"Gemini CASE4 detached HOT cools with 60 s time constant", slow_mid_run_detach},
     {"Gemini CASE5 slow reversal", slow_reversed_tec},
@@ -1327,10 +1328,11 @@ int main(void) {
     {"OFF accepts passive TEC voltage and detects excess", passive_tec_voltage_in_off},
     {"stuck-high converter EN blocks RUN", stuck_en_off_command},
     {"missing converter EN during RUN latches", missing_en_during_run},
-    {"thermal reversal is tracked across TEMP off intervals", reversal_across_temperature_pulses},
+    {"thermal reversal is tracked across zero TEMP demand", reversal_across_zero_demand},
     {"input voltage droop derates the applied current limit", input_budget_tracks_pd_voltage},
     {"valid loaded voltage allows a lower REF and higher ILIM within budget", input_budget_uses_loaded_voltage},
     {"SET accepts independent 15 V and 6 A ceilings", accepts_independent_ceilings},
+    {"each live REF and ILIM write stays within the power budget", live_drive_writes_stay_within_budget},
     {"fan and logic reserve leaves at least 64.5 W at 20 V", reserve_allows_645w_at_20v},
     {"positive sub-floor demand tapers REF with output continuously enabled", continuous_low_drive},
     {"blank profile defaults to 36 W and 55 C HOT", derated_defaults},
@@ -1339,7 +1341,7 @@ int main(void) {
     {"600 RPM accepts one edge of quantization", fan_minimum_with_edge_quantization},
     {"20 Hz narrow injected tach cannot qualify", narrow_injected_fan_tach},
     {"tach pulses bunched into bursts cannot qualify", burst_injected_fan_tach},
-    {"interlock self-test runs before each arm including TEMP dwell", interlock_selftest_each_arm},
+    {"interlock self-test runs before each arm including zero TEMP demand", interlock_selftest_each_arm},
     {"interlock self-test must open the loop", interlock_selftest_must_open},
     {"interlock self-test must see the loop close again", interlock_selftest_must_reclose},
     {"interlock self-test refuses an EN clamp failure", interlock_selftest_must_clamp_en},

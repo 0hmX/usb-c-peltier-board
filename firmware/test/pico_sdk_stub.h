@@ -43,6 +43,7 @@ static uint32_t flash_erase_ms;
 static int en_override;
 static bool loop_test_opens, loop_test_releases, loop_test_en_stuck;
 static unsigned loop_test_pulses, mode_off_writes;
+static uint64_t peak_live_ref_product;
 static uint32_t en_requested_at, en_rise_delay_ms;
 #define FLASH_VIEW(offset) (flash_data + ((offset) - (PICO_FLASH_SIZE_BYTES - sizeof flash_data)))
 
@@ -94,6 +95,12 @@ static int i2c_write_timeout_us(int bus, uint8_t address, const uint8_t *data, s
   if (size == 2) {
     if (converter_registers[6] & 0x80u) ++live_writes[read_register];
     converter_registers[read_register] = data[1];
+    if ((converter_registers[6] & 0x80u) && read_register <= 2) {
+      unsigned ref = converter_registers[0] | converter_registers[1] << 8;
+      unsigned current_ma = (converter_registers[2] & 0x7fu) * 50u;
+      uint64_t product = (450000u + ref * 5645u) * (uint64_t)current_ma;
+      if (product > peak_live_ref_product) peak_live_ref_product = product;
+    }
   }
   return (int)size;
 }

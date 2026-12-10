@@ -62,7 +62,7 @@ static void profile_tests(void) {
   for (unsigned i = 0; i < sizeof unsupported / sizeof unsupported[0]; ++i)
     rejects_atomically(&unsupported[i]);
   const uint16_t invalid[][2] = {
-    {2000, 500}, {15000, 6000}, {12000, 6050}, {2110, 500}, {12000, 501},
+    {2000, 500}, {15100, 6000}, {12000, 6050}, {2110, 500}, {12000, 501},
   };
   for (unsigned i = 0; i < sizeof invalid / sizeof invalid[0]; ++i) {
     settings.voltage_mv = invalid[i][0];
@@ -70,7 +70,7 @@ static void profile_tests(void) {
     pd_profile_make(&record, &settings);
     rejects_atomically(&record);
   }
-  const uint16_t boundaries[][2] = {{2100, 500}, {15000, 4800}, {12000, 6000}};
+  const uint16_t boundaries[][2] = {{2100, 500}, {15000, 6000}};
   for (unsigned i = 0; i < sizeof boundaries / sizeof boundaries[0]; ++i) {
     assert(pd_set(&settings, boundaries[i][0], boundaries[i][1]));
     pd_profile_make(&record, &settings);
