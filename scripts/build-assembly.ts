@@ -50,7 +50,7 @@ provenance.nativeAssembly = {
 }
 if (!purchasedIds.size || provenance.pcb.components.length !== purchasedIds.size || provenance.pcb.copperTestPads.some((pad: any) => !pad.reference) || provenance.nativeAssembly.components.length !== 12 + enclosureParts.length)
   throw new Error("Expected a complete PCB source inventory and all native accessories")
-for (const reference of ["TP_BOOTSEL", "TP_SWCLK", "TP_RUN", "TP_SWDIO", "TP_GND", "TP_3V3", "TP_5V", "TP_EN", "TP_SCL", "TP_SDA"])
+for (const reference of ["TP_BOOTSEL", "TP_SWCLK", "TP_RUN", "TP_SWDIO", "TP_GND", "TP_3V3", "TP_5V", "TP_SCL", "TP_SDA"])
   if (!provenance.pcb.copperTestPads.some((pad: any) => pad.reference === reference)) throw new Error(`Missing required copper feature ${reference}`)
 for (const part of provenance.pcb.components)
   if (!part.jlcpcb?.some((code: string) => /^C\d+$/.test(code))) throw new Error(`Missing JLCPCB code for ${part.reference}`)

@@ -1,8 +1,5 @@
 import { beforeAll, expect, test } from "bun:test"
-import { mkdtemp, rm } from "node:fs/promises"
-import { tmpdir } from "node:os"
-import { join } from "node:path"
-import { boardFixture, FIXTURE_RENDER_TIMEOUT } from "./fixtures"
+import { boardFixture, FIXTURE_RENDER_TIMEOUT, productionGerberFixture } from "./fixtures"
 import { sourceConnectivity } from "./helpers/physical-copper"
 
 let board: Awaited<ReturnType<typeof boardFixture>>
@@ -107,71 +104,95 @@ function pinNets(pin: string) {
   return sourceConnectivity(board.getCircuitJson()).groups.find(group => group.ports.includes(pin))?.nets ?? []
 }
 
-test("TEC output is separated from the converter sense node by a series disconnect", () => {
-  expect(pinNets("J_TEC.1")).toContain("TEC_POS")
-  expect(pinNets("R_SENSE.2")).not.toContain("TEC_POS")
+test("the enclosure BOM puts one DC-rated STOP pole in TEC+ and the other in the interlock", async () => {
+  const enclosure = await Bun.file(new URL("../docs/enclosure.md", import.meta.url)).text()
+  const stop = enclosure.split("\n").find(line => line.includes("Albright ED125A-27 latching"))
+  expect(stop).toMatch(/2-pole NC STOP.*125 A.*48 V DC.*15 A at 24 V DC/)
+  expect(enclosure).toContain("J_TEC pin 1 (TEC+) ── STOP pole A (main NC) ── HKW9700 NC ── TEC+")
+  expect(enclosure).toContain("J_STOP pins 1–2 ── STOP pole B (auxiliary NC)")
+  expect(enclosure).toMatch(/HKW9700 NC.*70 °C.*8 A at 24 V DC/)
 })
 
-test("GP12 and GP13 connect to the TEC cutoff and converter EN readbacks", () => {
-  expect([pinNets("U_MCU.15"), pinNets("U_MCU.16")]).toEqual([["TEC_PATH_SENSE"], ["DRIVER_EN_SENSE"]])
+test("GP13 reads the converter EN through the 3.3 V threshold buffer and GP12 stays NC", () => {
+  expect(pinNets("U_DRIVER.1")).toEqual(["DRIVER_ENABLE"])
+  expect(pinNets("R_EN_SENSE.1")).toEqual(["DRIVER_ENABLE"])
+  expect(pinNets("R_EN_SENSE.2")).toEqual(["DRIVER_EN_SAMPLE"])
+  expect(sourcePart("U_EN_SENSE").manufacturer_part_number).toBe("TLV3012BIDBVR")
+  expect([1, 2, 3, 4, 5, 6].map(pin => pinNets(`U_EN_SENSE.${pin}`))).toEqual([
+    ["DRIVER_EN_SENSE"], ["GND"], ["DRIVER_EN_SAMPLE"], ["DRIVER_EN_REF"], ["DRIVER_EN_REF"], ["CTRL_3V3"],
+  ])
+  expect(pinNets("U_MCU.16")).toEqual(["DRIVER_EN_SENSE"])
+  expect(pinNets("U_MCU.15")).toEqual([])
 })
 
-test("the input TVS pulse clamp is below the 30 V PD controller and FET absolute maximum", () => {
-  // Littelfuse SMBJ22A has a 35.5 V maximum clamp at its rated 16.9 A, 10/1000 µs pulse.
-  const part = sourcePart("D_VBUS_TVS").manufacturer_part_number
-  const clampVolts = { SMBJ22A: 35.5 }[part as "SMBJ22A"]
-  expect(clampVolts).toBeLessThan(30)
+test("the PD surge shunt is ahead of the eFuse that protects the 30 V loads", () => {
+  // SMBJ22A reaches 35.5 V at 16.9 A. TPS26630 takes up to 60 V in normal
+  // operation. Its OVP reference ranges from 1.176 V to 1.224 V.
+  expect(sourcePart("D_VBUS_TVS").manufacturer_part_number).toBe("SMBJ22A")
+  expect(sourcePart("U_PD_EFUSE").manufacturer_part_number).toBe("TPS26630RGER")
+  expect(pinNets("D_VBUS_TVS.1")).toEqual(pinNets("U_PD_EFUSE.1"))
+  expect(pinNets("U_PD.18")).toEqual(pinNets("U_PD_EFUSE.17"))
+  expect(pinNets("U_PD.18")).not.toEqual(pinNets("D_VBUS_TVS.1"))
+
+  const high = 182_000, low = 10_000
+  expect(sourcePart("R_PD_OVP_HIGH")).toMatchObject({ resistance: high })
+  expect(sourcePart("R_PD_OVP_LOW")).toMatchObject({ resistance: low })
+  expect(1.176 * (1 + high * 0.99 / (low * 1.01))).toBeGreaterThan(21)
+  expect(1.224 * (1 + high * 1.01 / (low * 0.99))).toBeLessThan(30)
 })
 
-test("production placements orient pin 1 over the Gerber copper flash", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "peltier-rotation-"))
-  try {
-    const archive = join(dir, "fab.zip")
-    const exported = Bun.spawnSync(["bun", "run", "scripts/export-fabrication.ts", archive])
-    if (exported.exitCode !== 0) throw new Error(exported.stderr.toString() || exported.stdout.toString())
-    function read(entry: string) {
-      const result = Bun.spawnSync(["unzip", "-p", archive, entry])
-      if (result.exitCode !== 0) throw new Error(result.stderr.toString())
-      return result.stdout.toString()
-    }
-    function flashes(layer: string) {
-      return [...read(layer).matchAll(/^X(-?\d+)Y(-?\d+)D03\*$/gm)]
-        .map(([, x, y]) => ({ x: Number(x) / 1e6, y: Number(y) / 1e6 }))
-    }
-    const copper = { top: flashes("F_Cu.gbr"), bottom: flashes("B_Cu.gbr") }
-    const rows = new Map(read("pick_and_place.csv").trim().split(/\r?\n/).slice(1).map(row => {
-      const [name, x, y, layer, rotation] = row.split(",")
-      return [name!, { x: Number(x), y: Number(y), layer: layer as keyof typeof copper, angle: Number(rotation) }]
-    }))
-    // JLC zero-rotation offsets from the package origin, expressed in the
-    // Gerber board view for the specified assembly side. From the catalog
-    // patterns for C20526, C8545, C99548, C151168, C25819, C158012 and C83467.
-    const pin1Offsets = {
-      Q_INTERLOCK_KILL: [1.01, 0.95],
-      Q_MCU_RELEASE: [1, 0.95],
-      J_STOP: [1.25, 0],
-      J_THERMO: [1.25, 0],
-      F_USB: [-2.33, 0],
-      F_FAN: [-1.8534, 0],
-      R_INTERLOCK_BIAS: [-0.7534, 0],
-      L_FAN: [-3, 0],
-    }
-    for (const [name, [dx, dy]] of Object.entries(pin1Offsets)) {
-      const row = rows.get(name)!
-      const placed = placement(name)
-      expect(placed.layer).toBe(row.layer)
-      const pin1 = [...board.db.pcb_smtpad.list(), ...board.db.pcb_plated_hole.list()]
-        .find(pad => pad.pcb_component_id === placed.pcb_component_id &&
-          pad.port_hints?.some(hint => hint === "pin1" || hint === "1"))!
-      if (!("x" in pin1)) throw new Error(`${name} pin 1 is not a flashed copper land`)
-      const angle = row.angle * Math.PI / 180
-      const x = row.x + dx * Math.cos(angle) - dy * Math.sin(angle)
-      const y = row.y + dx * Math.sin(angle) + dy * Math.cos(angle)
+test("production placements orient pin 1 over the Gerber copper land", async () => {
+  const { read } = await productionGerberFixture()
+  function flashes(layer: string) {
+    return [...read(layer).matchAll(/^X(-?\d+)Y(-?\d+)D03\*$/gm)]
+      .map(([, x, y]) => ({ x: Number(x) / 1e6, y: Number(y) / 1e6 }))
+  }
+  const copper = { top: flashes("F_Cu.gbr"), bottom: flashes("B_Cu.gbr") }
+  const bottomRegions = [...read("B_Cu.gbr").matchAll(/G36\*([\s\S]*?)G37\*/g)].map(([, region]) =>
+    bounds([...region!.matchAll(/X(-?\d+)Y(-?\d+)D0[12]\*/g)]
+      .map(([, x, y]) => ({ x: Number(x) / 1e6, y: Number(y) / 1e6 }))))
+  const rows = new Map(read("pick_and_place.csv").trim().split(/\r?\n/).slice(1).map(row => {
+    const [name, x, y, layer, rotation] = row.split(",")
+    return [name!, { x: Number(x), y: Number(y), layer: layer as keyof typeof copper, angle: Number(rotation) }]
+  }))
+  // JLC zero-rotation offsets from the package origin, expressed in the
+  // Gerber board view for the specified assembly side. From the catalog
+  // patterns for the parts named below. The eFuse pin 1 is a polygon.
+  const pin1Offsets = {
+    Q_INTERLOCK_KILL: [1.01, 0.95],
+    Q_MCU_RELEASE: [1, 0.95],
+    J_STOP: [1.25, 0],
+    J_THERMO: [1.25, 0],
+    F_USB: [-2.33, 0],
+    F_FAN: [-1.8534, 0],
+    R_INTERLOCK_BIAS: [-0.7534, 0],
+    L_FAN: [-3, 0],
+    R_PROGRAM_OVLO_TOP: [0.753364, 0],
+    U_PROGRAM_OVP: [0.9149969, 0.8999982],
+    U_EN_SENSE: [-0.94996, -1.145032],
+  }
+  for (const [name, [dx, dy]] of Object.entries(pin1Offsets)) {
+    const row = rows.get(name)!
+    const placed = placement(name)
+    expect(placed.layer).toBe(row.layer)
+    const pin1 = [...board.db.pcb_smtpad.list(), ...board.db.pcb_plated_hole.list()]
+      .find(pad => pad.pcb_component_id === placed.pcb_component_id &&
+        pad.port_hints?.some(hint => hint === "pin1" || hint === "1"))!
+    const angle = row.angle * Math.PI / 180
+    const x = row.x + dx * Math.cos(angle) - dy * Math.sin(angle)
+    const y = row.y + dx * Math.sin(angle) + dy * Math.cos(angle)
+    if ("x" in pin1) {
       expect(Math.hypot(x - pin1.x, y - pin1.y), name).toBeLessThan(0.002)
       expect(copper[row.layer].some(pad => Math.hypot(pad.x - pin1.x, pad.y - pin1.y) < 0.002), name).toBe(true)
+    } else {
+      expect(row.layer).toBe("bottom")
+      const land = bounds(pin1.points)
+      expect(Math.hypot(x - (land.minX + land.maxX) / 2, y - (land.minY + land.maxY) / 2), name).toBeLessThan(0.002)
+      expect(bottomRegions.some(region => Math.max(
+        Math.abs(region.minX - land.minX), Math.abs(region.maxX - land.maxX),
+        Math.abs(region.minY - land.minY), Math.abs(region.maxY - land.maxY),
+      ) < 0.002), name).toBe(true)
     }
-  } finally {
-    await rm(dir, { recursive: true, force: true })
   }
 }, FIXTURE_RENDER_TIMEOUT)
 
