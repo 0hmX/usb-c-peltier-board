@@ -1,10 +1,7 @@
 import { beforeAll, expect, test } from "bun:test"
 import { lineAlphabet } from "@tscircuit/alphabet"
-import { mkdtemp, rm } from "node:fs/promises"
-import { tmpdir } from "node:os"
-import { join } from "node:path"
 import routingData from "../src/board/routing-data.json"
-import { boardFixture, FIXTURE_RENDER_TIMEOUT } from "./fixtures"
+import { boardFixture, FIXTURE_RENDER_TIMEOUT, productionGerberFixture } from "./fixtures"
 import { analyzePhysicalCopper, sourceConnectivity } from "./helpers/physical-copper"
 
 let circuit: Awaited<ReturnType<typeof boardFixture>>
@@ -73,67 +70,56 @@ test("top silkscreen identifies power, probe wiring and safety controls", () => 
 })
 
 test("the Gerber prints the complete TEC minus and legible operator legends", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "peltier-gerbers-"))
-  try {
-    const output = join(dir, "fab.zip")
-    const exported = Bun.spawnSync(["bun", "run", "scripts/export-fabrication.ts", output])
-    if (exported.exitCode !== 0) throw new Error(exported.stderr.toString())
-    const entries = Bun.spawnSync(["unzip", "-Z1", output])
-    expect(entries.exitCode).toBe(0)
-    expect(entries.stdout.toString().match(/^drill-L\d+-L\d+\.drl$/gm)).toEqual(["drill-L1-L4.drl"])
-    const drill = Bun.spawnSync(["unzip", "-p", output, "drill-L1-L4.drl"]).stdout.toString()
-    let tool = ""
-    const lines = drill.split(/\r?\n/)
-    const roundHits = lines.flatMap((line, index) => {
-      if (/^T\d+$/.test(line)) tool = line
-      return /^X.*Y.*$/.test(line) && !lines[index + 1]?.startsWith("G85") ? [`${tool}:${line}`] : []
-    })
-    expect(roundHits.length).toBeGreaterThan(300)
-    expect(new Set(roundHits).size).toBe(roundHits.length)
-    expect(drill).toContain("G85")
-    const bottom = Bun.spawnSync(["unzip", "-p", output, "B_SilkScreen.gbr"]).stdout.toString()
-    const tvs = pcbPart("D_VBUS_TVS")!
-    const cathodeBar = circuit.db.pcb_silkscreen_path.list().find(path =>
-      path.layer === "bottom" && path.stroke_width === 0.32 &&
-      path.route.every(point => Math.abs(point.x - tvs.center.x) < 2 &&
-        point.y > tvs.center.y - 3.8 && point.y < tvs.center.y - 3.2))
-    expect(cathodeBar?.route).toHaveLength(2)
-    for (const point of cathodeBar!.route) {
-      const [x, y] = [point.x, point.y].map(value =>
-        `${value < 0 ? "-" : "0"}${Math.round(Math.abs(value) * 1e6).toString().padStart(8, "0")}`)
-      expect(bottom).toContain(`X${x}Y${y}D0`)
-    }
-    const extracted = Bun.spawnSync(["unzip", "-p", output, "F_SilkScreen.gbr"])
-    if (extracted.exitCode !== 0) throw new Error(extracted.stderr.toString())
-    const gerber = extracted.stdout.toString()
-    expect(gerber).toContain("%FSLAX46Y46*%")
-    expect(gerber).toContain("%MOMM*%")
-    const widths = new Map([...gerber.matchAll(/%ADD(\d+)C,([\d.]+)\*%/g)]
-      .map(([, aperture, diameter]) => [aperture, Number(diameter)]))
-    const labels = circuit.db.pcb_silkscreen_text.list().filter(label => label.layer === "top")
-    // The exporter writes the vector text last, selecting an aperture for each label.
-    const blocks = gerber.split(/^D(\d+)\*$/m).slice(-2 * labels.length)
-    const defects: string[] = []
-    for (const [index, label] of labels.entries()) {
-      const aperture = widths.get(blocks[2 * index])
-      const strokes = [...blocks[2 * index + 1]!.matchAll(/X(-?\d+)Y(-?\d+)D0([12])\*/g)]
-      const expected = [...label.text.replace("−", "-")].reduce((count, character) =>
-        count + (lineAlphabet[character as keyof typeof lineAlphabet]?.length ?? 0), 0)
-      if (strokes.filter(stroke => stroke[3] === "1").length !== expected) {
-        defects.push(`${label.text}: missing glyph strokes`)
-      }
-      if (aperture === undefined || aperture < 0.153) defects.push(`${label.text}: stroke <0.153 mm`)
-      const radians = (label.ccw_rotation ?? 0) * Math.PI / 180
-      const heightAxis = strokes.map(([, x, y]) =>
-        (-Number(x) * Math.sin(radians) + Number(y) * Math.cos(radians)) / 1e6)
-      if (!heightAxis.length || Math.max(...heightAxis) - Math.min(...heightAxis) < 1) {
-        defects.push(`${label.text}: cap height <1.0 mm`)
-      }
-    }
-    expect(defects).toEqual([])
-  } finally {
-    await rm(dir, { recursive: true, force: true })
+  const { entries, read } = await productionGerberFixture()
+  expect(entries.match(/^drill-L\d+-L\d+\.drl$/gm)).toEqual(["drill-L1-L4.drl"])
+  const drill = read("drill-L1-L4.drl")
+  let tool = ""
+  const lines = drill.split(/\r?\n/)
+  const roundHits = lines.flatMap((line, index) => {
+    if (/^T\d+$/.test(line)) tool = line
+    return /^X.*Y.*$/.test(line) && !lines[index + 1]?.startsWith("G85") ? [`${tool}:${line}`] : []
+  })
+  expect(roundHits.length).toBeGreaterThan(300)
+  expect(new Set(roundHits).size).toBe(roundHits.length)
+  expect(drill).toContain("G85")
+  const bottom = read("B_SilkScreen.gbr")
+  const tvs = pcbPart("D_VBUS_TVS")!
+  const cathodeBar = circuit.db.pcb_silkscreen_path.list().find(path =>
+    path.layer === "bottom" && path.stroke_width === 0.32 &&
+    path.route.every(point => Math.abs(point.x - tvs.center.x) < 2 &&
+      point.y > tvs.center.y - 3.8 && point.y < tvs.center.y - 3.2))
+  expect(cathodeBar?.route).toHaveLength(2)
+  for (const point of cathodeBar!.route) {
+    const [x, y] = [point.x, point.y].map(value =>
+      `${value < 0 ? "-" : "0"}${Math.round(Math.abs(value) * 1e6).toString().padStart(8, "0")}`)
+    expect(bottom).toContain(`X${x}Y${y}D0`)
   }
+  const gerber = read("F_SilkScreen.gbr")
+  expect(gerber).toContain("%FSLAX46Y46*%")
+  expect(gerber).toContain("%MOMM*%")
+  const widths = new Map([...gerber.matchAll(/%ADD(\d+)C,([\d.]+)\*%/g)]
+    .map(([, aperture, diameter]) => [aperture, Number(diameter)]))
+  const labels = circuit.db.pcb_silkscreen_text.list().filter(label => label.layer === "top")
+  // The exporter writes the vector text last, selecting an aperture for each label.
+  const blocks = gerber.split(/^D(\d+)\*$/m).slice(-2 * labels.length)
+  const defects: string[] = []
+  for (const [index, label] of labels.entries()) {
+    const aperture = widths.get(blocks[2 * index])
+    const strokes = [...blocks[2 * index + 1]!.matchAll(/X(-?\d+)Y(-?\d+)D0([12])\*/g)]
+    const expected = [...label.text.replace("−", "-")].reduce((count, character) =>
+      count + (lineAlphabet[character as keyof typeof lineAlphabet]?.length ?? 0), 0)
+    if (strokes.filter(stroke => stroke[3] === "1").length !== expected) {
+      defects.push(`${label.text}: missing glyph strokes`)
+    }
+    if (aperture === undefined || aperture < 0.153) defects.push(`${label.text}: stroke <0.153 mm`)
+    const radians = (label.ccw_rotation ?? 0) * Math.PI / 180
+    const heightAxis = strokes.map(([, x, y]) =>
+      (-Number(x) * Math.sin(radians) + Number(y) * Math.cos(radians)) / 1e6)
+    if (!heightAxis.length || Math.max(...heightAxis) - Math.min(...heightAxis) < 1) {
+      defects.push(`${label.text}: cap height <1.0 mm`)
+    }
+  }
+  expect(defects).toEqual([])
 }, FIXTURE_RENDER_TIMEOUT)
 
 test("the normally closed STOP and thermal contacts form a series hardware interlock", () => {

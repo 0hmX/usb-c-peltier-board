@@ -1,8 +1,5 @@
 import { beforeAll, expect, test } from "bun:test"
-import { mkdtemp, rm } from "node:fs/promises"
-import { tmpdir } from "node:os"
-import { join } from "node:path"
-import { boardFixture, FIXTURE_RENDER_TIMEOUT } from "./fixtures"
+import { boardFixture, FIXTURE_RENDER_TIMEOUT, productionGerberFixture } from "./fixtures"
 import { sourceConnectivity } from "./helpers/physical-copper"
 
 let board: Awaited<ReturnType<typeof boardFixture>>
@@ -145,69 +142,57 @@ test("the PD surge shunt is ahead of the eFuse that protects the 30 V loads", ()
 })
 
 test("production placements orient pin 1 over the Gerber copper land", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "peltier-rotation-"))
-  try {
-    const archive = join(dir, "fab.zip")
-    const exported = Bun.spawnSync(["bun", "run", "scripts/export-fabrication.ts", archive])
-    if (exported.exitCode !== 0) throw new Error(exported.stderr.toString() || exported.stdout.toString())
-    function read(entry: string) {
-      const result = Bun.spawnSync(["unzip", "-p", archive, entry])
-      if (result.exitCode !== 0) throw new Error(result.stderr.toString())
-      return result.stdout.toString()
+  const { read } = await productionGerberFixture()
+  function flashes(layer: string) {
+    return [...read(layer).matchAll(/^X(-?\d+)Y(-?\d+)D03\*$/gm)]
+      .map(([, x, y]) => ({ x: Number(x) / 1e6, y: Number(y) / 1e6 }))
+  }
+  const copper = { top: flashes("F_Cu.gbr"), bottom: flashes("B_Cu.gbr") }
+  const bottomRegions = [...read("B_Cu.gbr").matchAll(/G36\*([\s\S]*?)G37\*/g)].map(([, region]) =>
+    bounds([...region!.matchAll(/X(-?\d+)Y(-?\d+)D0[12]\*/g)]
+      .map(([, x, y]) => ({ x: Number(x) / 1e6, y: Number(y) / 1e6 }))))
+  const rows = new Map(read("pick_and_place.csv").trim().split(/\r?\n/).slice(1).map(row => {
+    const [name, x, y, layer, rotation] = row.split(",")
+    return [name!, { x: Number(x), y: Number(y), layer: layer as keyof typeof copper, angle: Number(rotation) }]
+  }))
+  // JLC zero-rotation offsets from the package origin, expressed in the
+  // Gerber board view for the specified assembly side. From the catalog
+  // patterns for the parts named below. The eFuse pin 1 is a polygon.
+  const pin1Offsets = {
+    Q_INTERLOCK_KILL: [1.01, 0.95],
+    Q_MCU_RELEASE: [1, 0.95],
+    J_STOP: [1.25, 0],
+    J_THERMO: [1.25, 0],
+    F_USB: [-2.33, 0],
+    F_FAN: [-1.8534, 0],
+    R_INTERLOCK_BIAS: [-0.7534, 0],
+    L_FAN: [-3, 0],
+    R_PROGRAM_OVLO_TOP: [0.753364, 0],
+    U_PROGRAM_OVP: [0.9149969, 0.8999982],
+    U_EN_SENSE: [-0.94996, -1.145032],
+  }
+  for (const [name, [dx, dy]] of Object.entries(pin1Offsets)) {
+    const row = rows.get(name)!
+    const placed = placement(name)
+    expect(placed.layer).toBe(row.layer)
+    const pin1 = [...board.db.pcb_smtpad.list(), ...board.db.pcb_plated_hole.list()]
+      .find(pad => pad.pcb_component_id === placed.pcb_component_id &&
+        pad.port_hints?.some(hint => hint === "pin1" || hint === "1"))!
+    const angle = row.angle * Math.PI / 180
+    const x = row.x + dx * Math.cos(angle) - dy * Math.sin(angle)
+    const y = row.y + dx * Math.sin(angle) + dy * Math.cos(angle)
+    if ("x" in pin1) {
+      expect(Math.hypot(x - pin1.x, y - pin1.y), name).toBeLessThan(0.002)
+      expect(copper[row.layer].some(pad => Math.hypot(pad.x - pin1.x, pad.y - pin1.y) < 0.002), name).toBe(true)
+    } else {
+      expect(row.layer).toBe("bottom")
+      const land = bounds(pin1.points)
+      expect(Math.hypot(x - (land.minX + land.maxX) / 2, y - (land.minY + land.maxY) / 2), name).toBeLessThan(0.002)
+      expect(bottomRegions.some(region => Math.max(
+        Math.abs(region.minX - land.minX), Math.abs(region.maxX - land.maxX),
+        Math.abs(region.minY - land.minY), Math.abs(region.maxY - land.maxY),
+      ) < 0.002), name).toBe(true)
     }
-    function flashes(layer: string) {
-      return [...read(layer).matchAll(/^X(-?\d+)Y(-?\d+)D03\*$/gm)]
-        .map(([, x, y]) => ({ x: Number(x) / 1e6, y: Number(y) / 1e6 }))
-    }
-    const copper = { top: flashes("F_Cu.gbr"), bottom: flashes("B_Cu.gbr") }
-    const bottomRegions = [...read("B_Cu.gbr").matchAll(/G36\*([\s\S]*?)G37\*/g)].map(([, region]) =>
-      bounds([...region!.matchAll(/X(-?\d+)Y(-?\d+)D0[12]\*/g)]
-        .map(([, x, y]) => ({ x: Number(x) / 1e6, y: Number(y) / 1e6 }))))
-    const rows = new Map(read("pick_and_place.csv").trim().split(/\r?\n/).slice(1).map(row => {
-      const [name, x, y, layer, rotation] = row.split(",")
-      return [name!, { x: Number(x), y: Number(y), layer: layer as keyof typeof copper, angle: Number(rotation) }]
-    }))
-    // JLC zero-rotation offsets from the package origin, expressed in the
-    // Gerber board view for the specified assembly side. From the catalog
-    // patterns for the parts named below. The eFuse pin 1 is a polygon.
-    const pin1Offsets = {
-      Q_INTERLOCK_KILL: [1.01, 0.95],
-      Q_MCU_RELEASE: [1, 0.95],
-      J_STOP: [1.25, 0],
-      J_THERMO: [1.25, 0],
-      F_USB: [-2.33, 0],
-      F_FAN: [-1.8534, 0],
-      R_INTERLOCK_BIAS: [-0.7534, 0],
-      L_FAN: [-3, 0],
-      R_PROGRAM_OVLO_TOP: [0.753364, 0],
-      U_PROGRAM_OVP: [0.9149969, 0.8999982],
-      U_EN_SENSE: [-0.94996, -1.145032],
-    }
-    for (const [name, [dx, dy]] of Object.entries(pin1Offsets)) {
-      const row = rows.get(name)!
-      const placed = placement(name)
-      expect(placed.layer).toBe(row.layer)
-      const pin1 = [...board.db.pcb_smtpad.list(), ...board.db.pcb_plated_hole.list()]
-        .find(pad => pad.pcb_component_id === placed.pcb_component_id &&
-          pad.port_hints?.some(hint => hint === "pin1" || hint === "1"))!
-      const angle = row.angle * Math.PI / 180
-      const x = row.x + dx * Math.cos(angle) - dy * Math.sin(angle)
-      const y = row.y + dx * Math.sin(angle) + dy * Math.cos(angle)
-      if ("x" in pin1) {
-        expect(Math.hypot(x - pin1.x, y - pin1.y), name).toBeLessThan(0.002)
-        expect(copper[row.layer].some(pad => Math.hypot(pad.x - pin1.x, pad.y - pin1.y) < 0.002), name).toBe(true)
-      } else {
-        expect(row.layer).toBe("bottom")
-        const land = bounds(pin1.points)
-        expect(Math.hypot(x - (land.minX + land.maxX) / 2, y - (land.minY + land.maxY) / 2), name).toBeLessThan(0.002)
-        expect(bottomRegions.some(region => Math.max(
-          Math.abs(region.minX - land.minX), Math.abs(region.maxX - land.maxX),
-          Math.abs(region.minY - land.minY), Math.abs(region.maxY - land.maxY),
-        ) < 0.002), name).toBe(true)
-      }
-    }
-  } finally {
-    await rm(dir, { recursive: true, force: true })
   }
 }, FIXTURE_RENDER_TIMEOUT)
 
