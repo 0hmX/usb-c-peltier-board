@@ -156,7 +156,7 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
       connections={{ pin1: "net.TEC_POS", pin2: "net.GND" }} />
 
     <group name="OPERATOR_LABELS">
-      <silkscreentext pcbX={-14.5} pcbY={-35.35} fontSize={2.2} anchorAlignment="center" text="STOP" />
+      <silkscreentext pcbX={-14.5} pcbY={-35.65} fontSize={2.2} anchorAlignment="center" text="STOP" />
       <silkscreentext pcbX={-4.8} pcbY={-35.35} fontSize={2.2} anchorAlignment="center" text="THERMO" />
       <silkscreentext pcbX={-33.5} pcbY={17.35} fontSize={2.2} anchorAlignment="center" text="PD 20V" />
       <silkscreentext pcbX={-34} pcbY={-27.1} fontSize={2.2} anchorAlignment="center" text="PROG" />
@@ -169,7 +169,7 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
       <silkscreentext pcbX={29} pcbY={16.45} fontSize={2.2} anchorAlignment="center" text="HOT" />
       <silkscreentext pcbX={28.7} pcbY={1.0} fontSize={2.2} anchorAlignment="center" text="COLD" />
       <silkscreentext pcbX={22.45} pcbY={0.65} fontSize={2.2} anchorAlignment="center" text="4 NC" />
-      <silkscreentext pcbX={-13.2} pcbY={-36.83} fontSize={2.2} anchorAlignment="center" text="1 3V3  2 DATA  3 GND" />
+      <silkscreentext pcbX={-13.2} pcbY={-37.25} fontSize={2.2} anchorAlignment="center" text="1 3V3  2 DATA  3 GND" />
       <silkscreentext pcbX={23.7} pcbY={-17.27} fontSize={2.2} anchorAlignment="center" text="PWR" />
       <silkscreentext pcbX={28.2} pcbY={-13.95} fontSize={2.2} anchorAlignment="center" text="RUN" />
       <silkscreentext pcbX={30.3} pcbY={-17.27} fontSize={2.2} anchorAlignment="center" text="FLT" />
