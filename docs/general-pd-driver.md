@@ -10,14 +10,14 @@ The [Hebei reference datasheet](https://www.hebeiltd.com.cn/peltier.datasheet/TE
 
 | Setting | Prototype target |
 | --- | --- |
-| Factory defaults | 12.0 V / 5.50 A, OFF until saved or explicitly started |
+| Commissioning profile | 12.0 V / 4.00 A, round-four firmware default with the matching safety hardware |
 | Saved profile | Starts after qualified PD, healthy tach and fresh probes when restart is permitted |
 | Voltage ceiling | 2.1–15.0 V, 0.1 V steps |
 | Current ceiling | 0.50–6.00 A, 0.05 A steps |
 | Power ceiling | 72 W nominal selected V × I |
 | Power input | Qualified 20 V / 5 A contract; 100 W source and 5 A e-marked cable |
 | Programming input | USB 2.0 data and 5 V logic supply |
-| Fan output | Fixed 12 V, 0.5 A / 6 W continuous budget; qualified PD only |
+| Fan output | Fixed 12 V, 0.30 A / 3.6 W continuous budget at 60 °C PTC ambient; qualified PD only |
 | Temperature ports | Two independent powered DS18B20 inputs on GPIO8 / GPIO9 |
 | Board | 73.4 × 75.4 mm, nominal 1.6 mm, four layers, routed power/signals and ground pours |
 
@@ -39,7 +39,7 @@ For other modules, set ceilings within their allowed operating limits, allowing 
 - **Faults and rearm:** An active-session PD loss, USB STOP, an open interlock or a protective fault latches output OFF. The journal retains restart inhibition across watchdog resets, brownout and power removal. Closing the loop or clearing a diagnostic leaves output OFF. Successful USB RUN with all inputs healthy re-arms it. [Firmware PR #41](https://github.com/0hmX/usb-c-peltier-board/pull/41)
 - **Input faults:** F_USB is a 7 A, 125 V DC fuse. The SMBJ22A shunts transient energy on VBUS_FUSED. Its specified clamp reaches 35.5 V at 16.9 A, above the 30 V absolute maximum of the existing PD controller and PFETs. The 20 V PD source may current-limit below the fuse opening current. Measure the transient and sustained-fault response against those device limits before release.
 
-Internal feedback ratio 0.0752 caps converter DAC full-scale at about 15.96 V. Software selects at most 15 V and enforces V × I ≤72 W. Allow a further 6 W for the fan plus both converters' losses and logic power under the 100 W input budget. This budget is not an independent input-current limit; the PD controller requests current but does not itself measure/enforce it.
+Internal feedback ratio 0.0752 caps converter DAC full-scale at about 15.96 V. Software selects at most 15 V and enforces V × I ≤72 W. Allow a further 3.6 W for the fan plus both converters' losses and logic power under the 100 W input budget. This budget is not an independent input-current limit; the PD controller requests current but does not itself measure/enforce it.
 
 The post-shunt TEC voltage divider uses 100 kΩ / 13 kΩ, so firmware scales the ADC voltage by 113/13. The nominal 3.3 V ADC full scale represents 28.68 V at the TEC terminal. At the converter’s 24.5 V maximum OVP trip point, ADC1 sees 2.82 V nominal or 2.87 V with the ±1% resistor tolerances at their highest-voltage corner. [TPS55289 datasheet §6.5](https://www.ti.com/lit/ds/symlink/tps55289.pdf#page=6)
 
@@ -57,9 +57,9 @@ The [DS18B20 datasheet](https://www.analog.com/media/en/technical-documentation/
 
 In TEMP mode, the firmware uses a slow PI loop to adjust the converter's current limit after each valid COLD conversion. The configured voltage reference stays fixed, and the selected or saved ceilings bound the nominal output to 72 W. At low demand the converter cycles at a 0.50 A limit with at least 10 seconds in each automatic on or off interval. Probe or converter faults take the output offline immediately. Configure the mode, target and gains through USB and save them after STOP. [Firmware commands and telemetry](https://github.com/0hmX/usb-c-peltier-board/blob/ef3e3244506c68f6ad7fd5920c5f3c1fcbd2570a/firmware/README.md#configure-temperature-mode)
 
-A dedicated [TI LMR50410XDBVR](https://www.ti.com/lit/ds/symlink/lmr50410.pdf) buck converts qualified PD to fixed 12 V. Its 1 V feedback reference and 110 kΩ / 10 kΩ divider set nominal 12.0 V. A 33 µH coil and two 22 µF / 25 V output capacitors follow the manufacturer's 12 V reference topology. VIN and EN both use `VBUS_QUALIFIED`, so programming-only power cannot run the fan. The fan stays powered when the TEC output is stopped. The regulator is rated 1 A; the user-facing continuous fan budget is 0.5 A and is not a precision hardware current clamp.
+A dedicated [TI LMR50410XDBVR](https://www.ti.com/lit/ds/symlink/lmr50410.pdf) buck converts qualified PD to fixed 12 V. Its 1 V feedback reference and 110 kΩ / 10 kΩ divider set nominal 12.0 V. A 33 µH coil and two 22 µF / 25 V output capacitors follow the manufacturer's 12 V reference topology. VIN and EN both use `VBUS_QUALIFIED`, so programming-only power cannot run the fan. The fan stays powered when the TEC output is stopped. The regulator is rated 1 A. Use a continuous fan budget of 0.30 A at up to 60 °C local PTC ambient. Littelfuse specifies 0.37 A holding current at 60 °C and 0.50 A at 20 °C for the fitted 1812L050/30PR. [Littelfuse derating table](https://www.littelfuse.com/assetdocs/resettable-ptcs-1812l-datasheet?assetguid=ca5c80cb-504e-4a8a-8e74-0107520a1717#page=3)
 
-The keyed **Molex 47053-1000** header connects **pin 1 = GND, pin 2 = +12 V through a 0.5 A hold PTC, pin 3 = tach, pin 4 = PWM NC**. The connector-side ESD clamp and 10 kΩ / 10 nF filter feed a transistor with a separate 3.3 V pull-up to GP10. Firmware expects two pulses per revolution and checks four successive 500 ms windows within 600–4400 RPM before RUN. Check fan startup and PTC hold current at the intended temperature. [Fan preparation and interlock guide](hardware-interlock.md)
+The keyed **Molex 47053-1000** header connects **pin 1 = GND, pin 2 = +12 V through F_FAN, pin 3 = tach, pin 4 = PWM NC**. The connector-side ESD clamp and 10 kΩ / 10 nF filter feed a transistor with a separate 3.3 V pull-up to GP10. Firmware expects two pulses per revolution and checks four successive 500 ms windows within 600–4400 RPM before RUN. Check fan startup and PTC hold current at the intended temperature. [Fan preparation and interlock guide](hardware-interlock.md)
 
 The selected fan is the **[Noctua NF-A8 PWM, Amazon B00NEMG62M](https://www.amazon.com/dp/B00NEMG62M)**, the standard beige/brown 12 V model. [Noctua's specifications](https://www.noctua.at/en/products/nf-a8-pwm/specifications) give **0.08 A maximum / 0.96 W**, a factory 4-pin plug and 200 mm sleeved cable, **2200 rpm**, **32.67 CFM**, an SSO2 bearing and **six-year warranty**. It plugs directly into the existing header and runs at full speed with PWM unconnected; use the direct cable without the Low-Noise Adaptor. The 80 × 80 × 25 mm frame is 81 × 81 × 27 mm with its anti-vibration pads. Amazon US showed **In Stock**, **$17.95**, **500+ bought in the past month**, **4.9/5 with 2,269 ratings**, sold by **Noctua Cooling Solutions** and shipped by **Amazon**, checked 14 October 2026. [The selection record](fan-sourcing.json) distinguishes US availability from other delivery regions. The fan and cable are external accessories outside the JLCPCB assembly BOM. The assembly shows connectivity and does not specify the hot-side heatsink or establish thermal performance.
 
@@ -90,7 +90,7 @@ The normally closed panel STOP and hot-side thermostat are wired in series from 
 | Reverse-blocking logic mux | TPS2116DRLR, C3235557; [TI datasheet](https://www.ti.com/lit/ds/symlink/tps2116.pdf) |
 | USB data protection | USBLC6-2SC6, C7519; [ST datasheet](https://www.st.com/resource/en/datasheet/cd00050750.pdf) |
 | Auxiliary 5 V / logic 3.3 V | LMR50410Y5FQDBVRQ1, C2871822 / TLV75533PDBVR, C404027; [buck](https://www.ti.com/lit/ds/symlink/lmr50410-q1.pdf), [LDO](https://www.ti.com/lit/ds/symlink/tlv755p.pdf) |
-| Interlock harness | IDEC XA1E-BV304-R mushroom, Sensata 67L060 thermostat and two JST XHP-2 housings |
+| Interlock harness | IDEC XA1E-BV304-R mushroom, Sensata 67L070 thermostat and two JST XHP-2 housings |
 | Keyed TEC output | Female AMASS XT30UPB-F30.G.Y, C108769, pin 1 TEC positive, pin 2 GND. The connector's catalog current exceeds 8 A. Qualify the mated pair, leads and PCB under sustained load. |
 | POWER / RUN / FAULT | Yellow KT-0603Y C2287 / green KT-0603YG C2289 / red KT-0603R C2286 |
 | Both USB cables | [Cable Matters 201440](https://www.cablematters.com/pc-1532-123-usb-c-20-charging-cable-with-240w-power-delivery.aspx), 1 m, 5 A, e-marked, USB 2.0 data |

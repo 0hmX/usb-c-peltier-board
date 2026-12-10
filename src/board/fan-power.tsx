@@ -17,14 +17,14 @@ import { FanRouting } from "./fan-routing"
 // synchronous rectification and 1.8 ms typical soft-start. The 33 uH filter
 // follows TI's 12 V example (datasheet table 9-1); 110k / 10k gives 12 V.
 // https://www.ti.com/lit/ds/symlink/lmr50410.pdf
-// User fan budget: 12 V / 0.5 A continuous. The regulator's 1 A rating and
-// cycle-by-cycle protection do not implement a precision 0.5 A current limit.
+// Fan budget is 0.30 A continuous. The F_FAN derating table gives 0.37 A
+// holding current at 60 °C local ambient.
 export function FanPowerBlock() {
   return <>
     <group name="FAN_NOTES" schSheetName="FAN" schX={0} schY={0}>
       <schematictext text="Qualified 20 V PD → fixed 12 V fan supply" schX={3} schY={4} fontSize={0.3} />
       <schematictext text="700 kHz synchronous buck / 1 A regulator" schX={-0.8} schY={3.1} fontSize={0.25} />
-      <schematictext text="12 V / 0.5 A fan budget" schX={10} schY={3} fontSize={0.25} />
+      <schematictext text="12 V / 0.30 A fan budget" schX={10} schY={3} fontSize={0.25} />
       <schematictext text="1 V × (1 + 110k / 10k) = 12 V" schX={5} schY={-5} fontSize={0.25} />
       <schematictext text="Fan stays powered when TEC is off" schX={0} schY={-5.8} fontSize={0.25} />
       <schematictext text="Open PWM (pin 4) → full speed" schX={10} schY={-2} fontSize={0.25} />

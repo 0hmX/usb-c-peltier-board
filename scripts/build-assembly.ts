@@ -3,6 +3,7 @@ import { resolve } from "node:path"
 import { createHash } from "node:crypto"
 import { convertCircuitJsonTo3D, convertSceneToGLTF } from "circuit-json-to-gltf"
 import { renderGLTFToPNGFromGLB } from "poppygl"
+import { enclosureParts } from "../src/assembly/enclosure-models"
 import { assemblyConnections } from "../src/assembly/models"
 
 // Consume the actual build; do not duplicate board/component geometry here.
@@ -32,7 +33,7 @@ provenance.nativeAssembly = {
   ...provenance.nativeAssembly,
   source: "src/assembly/general-pd-assembly.tsx",
   api: "https://docs.tscircuit.com/elements/assembly-part",
-  geometry: "Native assembly.device + twelve CAD-only assembly.part models. They add no PCB components, electrical ports or JLCPCB BOM entries. The fan uses official NF-A8 family CAD; other peripheral bodies, the insulating mount and cables use documented envelopes. assembly.cable currently cannot attach to generic parts or loose leads; these external connection paths are native geometry.",
+  geometry: "Native assembly.device with CAD-only enclosure, thermal stack, peripherals and cable paths. The fan uses manufacturer NF-A8 family CAD. The enclosure and thermal geometry are prototype envelopes documented in docs/enclosure.md.",
   components: circuit.filter((e: any) => e.type === "source_component" && e.ftype === "subassembly").map((e: any) => {
     const cad = circuit.find((c: any) => c.type === "cad_component" && c.source_component_id === e.source_component_id)
     if (!cad?.model_jscad || cad.pcb_component_id) throw new Error(`Missing native accessory geometry: ${e.name}`)
@@ -47,8 +48,8 @@ provenance.nativeAssembly = {
   })),
   mapping: "Connector attachment points derive from shared connector placements and exact supplier-footprint XY insertion/pin offsets. Fan contacts/locator match the actual Molex47053-1000 footprint. USB Z=2.5 mm, TEC Z=12 mm, probe Z=9 mm and fan mating Z=6.8 mm are illustrative; cable bends, plug envelopes and fan exit location are not fit-qualified.",
 }
-if (!purchasedIds.size || provenance.pcb.components.length !== purchasedIds.size || provenance.pcb.copperTestPads.some((pad: any) => !pad.reference) || provenance.nativeAssembly.components.length !== 12)
-  throw new Error("Expected a complete PCB source inventory and twelve native accessories")
+if (!purchasedIds.size || provenance.pcb.components.length !== purchasedIds.size || provenance.pcb.copperTestPads.some((pad: any) => !pad.reference) || provenance.nativeAssembly.components.length !== 12 + enclosureParts.length)
+  throw new Error("Expected a complete PCB source inventory and all native accessories")
 for (const reference of ["TP_BOOTSEL", "TP_SWCLK", "TP_RUN", "TP_SWDIO", "TP_GND", "TP_3V3", "TP_5V", "TP_EN", "TP_SCL", "TP_SDA"])
   if (!provenance.pcb.copperTestPads.some((pad: any) => pad.reference === reference)) throw new Error(`Missing required copper feature ${reference}`)
 for (const part of provenance.pcb.components)
@@ -70,7 +71,7 @@ for (const node of model.nodes) for (const primitive of model.meshes[node.mesh]?
 }
 const center = min.map((v, i) => (v + max[i]!) / 2)
 const normalize = (v: number[]) => v.map(n => n / Math.hypot(...v))
-const direction = normalize([-0.35, 0.75, 0.7]), right = normalize([direction[2]!, 0, -direction[0]!])
+const direction = normalize([-0.35, 0.8, -0.7]), right = normalize([direction[2]!, 0, -direction[0]!])
 const up = [-direction[1]! * right[2]!, direction[2]! * right[0]! - direction[0]! * right[2]!, direction[1]! * right[0]!]
 const dot = (a: number[], b: number[]) => a.reduce((sum, v, i) => sum + v * b[i]!, 0)
 const tanY = Math.tan(43 * Math.PI / 360), tanX = tanY * 1600 / 900

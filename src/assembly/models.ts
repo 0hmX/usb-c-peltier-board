@@ -1,5 +1,6 @@
 import { boardMounts, boardSize } from "../board/board-outline"
 import type { JscadOperation, JscadPolygon3 } from "jscad-planner"
+import { fanPosition, moduleCenter, thermalWireExits } from "./enclosure-models"
 import fanMesh from "./assets/noctua-nf-a8-pwm.mesh.json"
 import { connectorPlacements, connectorPoint, fanLocatorLocal, fanPinLocal, sensorPinLocal, tecPinLocal, usbFaceLocal, type Point3 } from "./connector-placement"
 
@@ -60,7 +61,6 @@ function wirePolygons(points: Point3[], radius: number, color: Point3): JscadPol
   return polygons
 }
 
-export const moduleCenter: Point3 = [112, 24, 1.8]
 export const moduleModel = colored([0.965, 0.969, 0.965], union([
   cuboid([38.5, 38.5, 2.2], [0, 0, 0]),
   ...[-1.45, 1.45].map(z => cuboid([40, 40, 0.7], [0, 0, z])),
@@ -88,7 +88,7 @@ function tecLead(pin: "pin1" | "pin2", partName: string, offset: number, color: 
   const boardPoint = connectorPoint(connectorPlacements.J_TEC, tecPinLocal[pin])
   const modulePoint: Point3 = [moduleCenter[0] - 20, moduleCenter[1] + offset, moduleCenter[2]]
   const path: Point3[] = [boardPoint, [boardPoint[0], boardPoint[1], 16], [connectorPlacements.J_TEC.pcbX + 15, boardPoint[1], 16],
-    [connectorPlacements.J_TEC.pcbX + 34, moduleCenter[1] + offset, 4], modulePoint]
+    [66, boardPoint[1], 16], [83, moduleCenter[1] + offset, moduleCenter[2]], modulePoint]
   return { partName, boardConnector: "J_TEC", pin, boardPoint, modulePoint, path, position: boardPoint,
     displayName: pin === "pin1" ? "TEC positive lead · red · path illustration" : "TEC negative lead · black · path illustration",
     model: wire(path.map(point => subtract(point, boardPoint)), 0.75, color) }
@@ -105,16 +105,17 @@ const probeBodyLengthMm = 50, probeBodyDiameterMm = 6
 const probeModel: JscadOperation = { type: "rotateY", angle: Math.PI / 2,
   shape: { type: "cylinder", height: probeBodyLengthMm, radius: probeBodyDiameterMm / 2 },
   material: { color: [0.72, 0.75, 0.77], metalness: 0.8, roughness: 0.3 } }
-export const hotProbe = { partName: "HOT_PROBE", position: [112, 50, 9.6] as Point3, model: probeModel,
-  cableEndPoint: [87, 50, 9.6] as Point3, bodyLengthMm: probeBodyLengthMm, bodyDiameterMm: probeBodyDiameterMm }
-export const coldProbe = { partName: "COLD_PROBE", position: [112, -8, -6] as Point3, model: probeModel,
-  cableEndPoint: [87, -8, -6] as Point3, bodyLengthMm: probeBodyLengthMm, bodyDiameterMm: probeBodyDiameterMm }
+export const hotProbe = { partName: "HOT_PROBE", position: [112, 45, 16] as Point3, model: probeModel,
+  cableEndPoint: [87, 45, 16] as Point3, bodyLengthMm: probeBodyLengthMm, bodyDiameterMm: probeBodyDiameterMm }
+export const coldProbe = { partName: "COLD_PROBE", position: [112, 9, 25.5] as Point3, model: probeModel,
+  cableEndPoint: [87, 9, 25.5] as Point3, bodyLengthMm: probeBodyLengthMm, bodyDiameterMm: probeBodyDiameterMm }
 
 function probeCable(boardConnector: "J_HOT_SENSOR" | "J_COLD_SENSOR", partName: string, probePoint: Point3) {
   const placement = connectorPlacements[boardConnector]
   const boardPoint = connectorPoint(placement, sensorPinLocal[boardConnector].pin2)
-  const join: Point3 = [66, placement.pcbY, 8]
-  const path: Point3[] = [join, [77, boardConnector === "J_HOT_SENSOR" ? 42 : -24, boardConnector === "J_HOT_SENSOR" ? 12 : 2], probePoint]
+  const exit = thermalWireExits[boardConnector === "J_HOT_SENSOR" ? 2 : 3]!
+  const join: Point3 = [exit[0] - 1.5, exit[1], exit[2]]
+  const path: Point3[] = [join, [67, exit[1], exit[2]], [80, probePoint[1], probePoint[2]], probePoint]
   const conductors = [
     { pin: "pin1", signal: boardConnector === "J_HOT_SENSOR" ? "HOT_PROBE_3V3" : "COLD_PROBE_3V3", colorName: "red", color: [0.82, 0.06, 0.04] as Point3 },
     { pin: "pin2", signal: boardConnector === "J_HOT_SENSOR" ? "HOT_SENSOR_DATA" : "COLD_SENSOR_DATA", colorName: "yellow", color: [0.95, 0.76, 0.05] as Point3 },
@@ -135,8 +136,8 @@ export const hotProbeCable = probeCable("J_HOT_SENSOR", "HOT_PROBE_CABLE", hotPr
 export const coldProbeCable = probeCable("J_COLD_SENSOR", "COLD_PROBE_CABLE", coldProbe.cableEndPoint)
 // Offline tessellation of Noctua's NF-A8 family public STEP: manufacturer
 // external/mounting geometry, including pads. Noctua modifies internal details.
-export const fan = { partName: "FAN_DEFAULT", position: [112, -92, 20] as Point3,
-  cableEndPoint: [72, -68, 20] as Point3, bodyDimensionsMm: [81, 81, 27], mountingHoleSpacingMm: 71.5,
+export const fan = { partName: "FAN_DEFAULT", position: fanPosition,
+  cableEndPoint: [72, -15, -15] as Point3, bodyDimensionsMm: [81, 81, 27], mountingHoleSpacingMm: 71.5,
   model: { type: "createGeom3", polygons: fanMesh.meshes.flatMap(mesh => mesh.triangles.map(indices => ({
     vertices: indices.map(index => mesh.vertices[index]!) as Point3[], color: mesh.color as Point3,
   }))) } satisfies JscadOperation }
@@ -153,11 +154,9 @@ const fanConductors = fanColors.map(conductor => {
   const boardPoint = connectorPoint(connectorPlacements.J_FAN, fanPinLocal[conductor.pin as keyof typeof fanPinLocal])
   return { ...conductor, boardPoint, path: [boardPoint, [boardPoint[0], boardPoint[1], 11.6], fanJoin] as Point3[] }
 })
-// Approximate slack for the nominal 200 mm factory cable, with no extension or
-// LNA. The shown sleeve plus connector-exit fanout is about 200 mm; the plug's
-// internal leads are separate. Noctua does not specify these bends/exit points.
-const fanPath: Point3[] = [fanJoin, [67, -36, 28], [58, -70, 28],
-  [42, -109, 22], [69, -105, 20], fan.cableEndPoint]
+// Cable centerline through the chassis anchors. Take up surplus length at the dry saddle.
+const fanPath: Point3[] = [fanJoin, [38, -28, 22], [66, -28, 22], [67, -28, -15],
+  [67, -15, -15], fan.cableEndPoint]
 const plugColor: Point3 = [0.77, 0.74, 0.64]
 function boxPolygons(center: Point3, size: Point3): JscadPolygon3[] {
   // These envelopes were authored for the original 90-degree header.
