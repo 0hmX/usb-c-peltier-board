@@ -1387,6 +1387,86 @@ static void runtime_detachment_threshold(void) {
   expect_trip("PROBE_DETACHED");
 }
 
+static void override_electrical_settings(void) {
+  CHECK(strcmp(send("UNLOCK LIMITS"), "OK UNLOCK LIMITS\r\n") == 0);
+  CHECK(strcmp(send("SET 15965 6350"), "OK SET\r\n") == 0);
+  CHECK(settings.voltage_mv == 15965 && settings.current_ma == 6350);
+  CHECK(strcmp(send("SET 900 100"), "OK SET\r\n") == 0);
+  CHECK(settings.voltage_mv == 900 && settings.current_ma == 100);
+  CHECK(strcmp(send("SET 65000 65000"), "OK SET\r\n") == 0);
+  CHECK(settings.voltage_mv == 15965 && settings.current_ma == 6350);
+  CHECK(strcmp(send("SAVE"), "OK SAVE\r\n") == 0);
+  CHECK(saved_settings.voltage_mv == 15965 && saved_settings.current_ma == 6350);
+}
+
+static void override_budget_and_pilot(void) {
+  CHECK(strcmp(send("UNLOCK LIMITS"), "OK UNLOCK LIMITS\r\n") == 0);
+  CHECK(strcmp(send("LIMITS CHECK BUDGET OFF"), "OK LIMITS\r\n") == 0);
+  CHECK(strcmp(send("LIMITS CHECK PILOT OFF"), "OK LIMITS\r\n") == 0);
+  CHECK(strcmp(send("SET 15000 6000"), "OK SET\r\n") == 0);
+  run_cool();
+  CHECK(running && applied_current() == 6000 && applied_voltage() == 15000);
+  CHECK(strstr(send("STATUS"), "\"budget\":0") != NULL);
+}
+
+static void override_pd_and_interlock_test(void) {
+  CHECK(strcmp(send("UNLOCK LIMITS"), "OK UNLOCK LIMITS\r\n") == 0);
+  CHECK(strcmp(send("LIMITS PD 14000 17000"), "OK LIMITS\r\n") == 0);
+  CHECK(strcmp(send("LIMITS CHECK PD-FAULT OFF"), "OK LIMITS\r\n") == 0);
+  CHECK(strcmp(send("LIMITS CHECK INTERLOCK-TEST OFF"), "OK LIMITS\r\n") == 0);
+  adc_values[2] = 2400; /* About 15.1 V. */
+  gpio_put(PD_PD_FAULT_PIN, true);
+  loop_test_opens = false;
+  safety_seconds(4, 30, 25, true);
+  CHECK(strcmp(send("RUN"), "OK RUN\r\n") == 0);
+  CHECK(running && loop_test_pulses == 0);
+  gpio_put(PD_INTERLOCK_PIN, true);
+  safety_seconds(1, 30, 25, true);
+  expect_trip("INTERLOCK_OPEN");
+}
+
+static void override_output_checks(void) {
+  CHECK(strcmp(send("UNLOCK LIMITS"), "OK UNLOCK LIMITS\r\n") == 0);
+  CHECK(strcmp(send("LIMITS CHECK OUTPUT-PRESENT OFF"), "OK LIMITS\r\n") == 0);
+  CHECK(strcmp(send("LIMITS CHECK DELIVERY OFF"), "OK LIMITS\r\n") == 0);
+  CHECK(strcmp(send("LIMITS CHECK DRIVER-FAULT OFF"), "OK LIMITS\r\n") == 0);
+  manual_output = true;
+  adc_values[1] = 800;
+  safety_seconds(4, 30, 25, true);
+  CHECK(fault == FAULT_NONE);
+  CHECK(strcmp(send("RUN"), "OK RUN\r\n") == 0);
+  adc_values[0] = adc_values[1] = 0;
+  gpio_put(PD_DRIVER_FAULT_PIN, false);
+  converter_registers[7] = TPS_FATAL_STATUS;
+  safety_seconds(2, 30, 25, true);
+  CHECK(running && fault == FAULT_NONE);
+}
+
+static void override_thermal_checks(void) {
+  CHECK(strcmp(send("UNLOCK LIMITS"), "OK UNLOCK LIMITS\r\n") == 0);
+  CHECK(strcmp(send("LIMITS CHECK HOT-CUTOFF OFF"), "OK LIMITS\r\n") == 0);
+  CHECK(strcmp(send("LIMITS CHECK COLD-CUTOFF OFF"), "OK LIMITS\r\n") == 0);
+  CHECK(strcmp(send("LIMITS CHECK COLD-FLOOR OFF"), "OK LIMITS\r\n") == 0);
+  CHECK(strcmp(send("LIMITS CHECK PROBES OFF"), "OK LIMITS\r\n") == 0);
+  CHECK(strcmp(send("LIMITS CHECK RESPONSE OFF"), "OK LIMITS\r\n") == 0);
+  spin_up();
+  CHECK(strcmp(send("RUN"), "OK RUN\r\n") == 0); /* Both probes are missing. */
+  safety_seconds(3, 60, 55, true);
+  safety_seconds(3, 60, 5, true);
+  CHECK(running && fault == FAULT_NONE);
+}
+
+static void override_power_on_run(void) {
+  CHECK(strcmp(send("UNLOCK LIMITS"), "OK UNLOCK LIMITS\r\n") == 0);
+  CHECK(strcmp(send("LIMITS CHECK AUTOSTART ON"), "OK LIMITS\r\n") == 0);
+  CHECK(strcmp(send("SAVE"), "OK SAVE\r\n") == 0);
+  power_on_reset();
+  CHECK(pd_profile_read(FLASH_VIEW(PROFILE_OFFSET), &settings));
+  CHECK(!active && !gpio_get(PD_PERMISSION_PIN));
+  safety_seconds(5, 30, 25, true);
+  CHECK(active && running);
+}
+
 int main(void) {
   const struct { const char *name; void (*check)(void); } tests[] = {
     {"STOP reports converter write failure", stop_bus_failure},
@@ -1483,6 +1563,12 @@ int main(void) {
     {"A small pilot power limit reduces REF and honors the configured response", runtime_small_pilot_and_response},
     {"An unresponsive pilot trips at the configured timeout", runtime_response_timeout},
     {"A configured HOT drop trips the powered detachment monitor", runtime_detachment_threshold},
+    {"unlocked SET reaches the TPS55289 register bounds and saves", override_electrical_settings},
+    {"budget and commissioning pilot can be bypassed independently", override_budget_and_pilot},
+    {"PD window and fault gating can change and the interlock proof can be skipped", override_pd_and_interlock_test},
+    {"delivery, converter fault, and off-state voltage checks can be disabled", override_output_checks},
+    {"FIXED can run without probes or software thermal cutoffs", override_thermal_checks},
+    {"a saved profile can opt into RUN after boot qualification", override_power_on_run},
   };
   unsigned failed = 0;
   for (unsigned i = 0; i < count_of(tests); ++i) {
