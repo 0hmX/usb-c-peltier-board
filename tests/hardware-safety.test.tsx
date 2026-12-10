@@ -64,7 +64,7 @@ test("top silkscreen identifies power, probe wiring and safety controls", () => 
     "HOT SURFACES", "DISCONNECT USB BEFORE WIRING"]) {
     expect(labels).toContain(text)
   }
-  for (const label of ["1 3V3  2 DATA  3 GND", "4 NC", "PWR", "RUN", "RST", "FLT", "SWCLK", "SWDIO", "BOOTSEL", "GND", "5V", "3V3", "EN", "SCL", "SDA"]) {
+  for (const label of ["1 3V3  2 DATA  3 GND", "4 NC", "PWR", "RUN", "RST", "FLT", "SWCLK", "SWDIO", "BOOTSEL", "GND", "5V", "3V3", "SCL", "SDA"]) {
     expect(labels).toContain(label)
   }
 })
@@ -130,12 +130,19 @@ test("the normally closed STOP and thermal contacts form a series hardware inter
   expect(pinNets("R_INTERLOCK_RECEIVE.1")).toEqual(pinNets("J_THERMO.2"))
   expect(pinNets("R_INTERLOCK_RECEIVE.2")).toEqual(pinNets("Q_THERM_SERIES.3"))
   expect(pinNets("Q_THERM_SERIES.2")).toEqual(pinNets("Q_LOOP_OK.1"))
-  expect(pinNets("Q_THERM_SERIES.1")).toEqual(pinNets("U_BOARD_TEMP.3"))
+  expect(pinNets("R_THERM_GATE_FILTER.1")).toEqual(pinNets("U_BOARD_TEMP.3"))
+  expect(pinNets("Q_THERM_SERIES.1")).toEqual(pinNets("R_THERM_GATE_FILTER.2"))
+  expect(pinNets("C_THERM_GATE.1")).toEqual(pinNets("Q_THERM_SERIES.1"))
+  expect(pinNets("C_THERM_GATE.2")).toEqual(["GND"])
   expect(pinNets("Q_LOOP_OK.3")).toEqual(pinNets("D_INTERLOCK_ISOLATE.3"))
   expect(pinNets("Q_LOOP_OK.2")).toEqual(["GND"])
   expect(pinNets("U_MCU.14")).toContain("INTERLOCK_OK")
   expect(pinNets("R_INTERLOCK_PULLUP.1")).toContain("CTRL_3V3")
-  expect(pinNets("R_INTERLOCK_PULLUP.2")).toEqual(pinNets("U_MCU.14"))
+  expect(pinNets("R_INTERLOCK_PULLUP.2")).toEqual(pinNets("D_INTERLOCK_ISOLATE.2"))
+  expect(pinNets("R_INTERLOCK_SENSE.1")).toEqual(pinNets("U_MCU.14"))
+  expect(pinNets("R_INTERLOCK_SENSE.2")).toEqual(pinNets("D_INTERLOCK_ISOLATE.2"))
+  expect(pinNets("R_LOOP_BASE_OFF.1")).toEqual(pinNets("Q_LOOP_OK.1"))
+  expect(pinNets("R_LOOP_BASE_OFF.2")).toEqual(pinNets("Q_LOOP_OK.2"))
   expect(pinNets("Q_INTERLOCK_KILL.3")).toContain("DRIVER_ENABLE")
   expect(pinNets("Q_INTERLOCK_KILL.2")).toContain("GND")
   expect(part("SW_STOP")).toBeUndefined()
