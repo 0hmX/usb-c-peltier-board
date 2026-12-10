@@ -100,6 +100,19 @@ test("the actual XH body and mating area clear adjacent top-side parts by 1 mm",
   expect(defects).toEqual([])
 })
 
+test("tach and HOT protection parts have at least 0.1 mm of courtyard clearance", () => {
+  const byOwner = new Map(courtyards().map(item => [item.owner, item.envelope]))
+  for (const [first, second] of [
+    ["J_FAN", "D_FAN_TACH_ESD"],
+    ["J_HOT_SENSOR", "U_HOT_ESD"],
+    ["U_HOT_ESD", "R_HOT_LIMIT"],
+    ["R_EN_REF_TOP", "R_EN_REF_BOTTOM"],
+  ]) {
+    expect(gap(byOwner.get(placement(first!).pcb_component_id)!,
+      byOwner.get(placement(second!).pcb_component_id)!)).toBeGreaterThanOrEqual(0.1)
+  }
+})
+
 function pinNets(pin: string) {
   return sourceConnectivity(board.getCircuitJson()).groups.find(group => group.ports.includes(pin))?.nets ?? []
 }
@@ -108,7 +121,7 @@ test("the enclosure BOM puts one DC-rated STOP pole in TEC+ and the other in the
   const enclosure = await Bun.file(new URL("../docs/enclosure.md", import.meta.url)).text()
   const stop = enclosure.split("\n").find(line => line.includes("Albright ED125A-27 latching"))
   expect(stop).toMatch(/2-pole NC STOP.*125 A.*48 V DC.*15 A at 24 V DC/)
-  expect(enclosure).toContain("J_TEC pin 1 (TEC+) ── STOP pole A (main NC) ── HKW9700 NC ── TEC+")
+  expect(enclosure).toContain("J_TEC pin 1 (TEC+) ── STOP pole A (main NC) ── HKW9700 NC ── Y2F ── TEC+")
   expect(enclosure).toContain("J_STOP pins 1–2 ── STOP pole B (auxiliary NC)")
   expect(enclosure).toMatch(/HKW9700 NC.*70 °C.*8 A at 24 V DC/)
 })
@@ -119,8 +132,14 @@ test("GP13 reads the converter EN through the 3.3 V threshold buffer and GP12 st
   expect(pinNets("R_EN_SENSE.2")).toEqual(["DRIVER_EN_SAMPLE"])
   expect(sourcePart("U_EN_SENSE").manufacturer_part_number).toBe("TLV3012BIDBVR")
   expect([1, 2, 3, 4, 5, 6].map(pin => pinNets(`U_EN_SENSE.${pin}`))).toEqual([
-    ["DRIVER_EN_SENSE"], ["GND"], ["DRIVER_EN_SAMPLE"], ["DRIVER_EN_REF"], ["DRIVER_EN_REF"], ["CTRL_3V3"],
+    ["DRIVER_EN_SENSE"], ["GND"], ["DRIVER_EN_SAMPLE"], ["DRIVER_EN_THRESHOLD"], ["DRIVER_EN_REF"], ["CTRL_3V3"],
   ])
+  expect(pinNets("R_EN_REF_TOP.1")).toEqual(["DRIVER_EN_REF"])
+  expect(pinNets("R_EN_REF_TOP.2")).toEqual(["DRIVER_EN_THRESHOLD"])
+  expect(pinNets("R_EN_REF_BOTTOM.1")).toEqual(["DRIVER_EN_THRESHOLD"])
+  expect(pinNets("R_EN_REF_BOTTOM.2")).toEqual(["GND"])
+  expect(sourcePart("R_EN_REF_TOP")).toMatchObject({ resistance: 100_000 })
+  expect(sourcePart("R_EN_REF_BOTTOM")).toMatchObject({ resistance: 240_000 })
   expect(pinNets("U_MCU.16")).toEqual(["DRIVER_EN_SENSE"])
   expect(pinNets("U_MCU.15")).toEqual([])
 })

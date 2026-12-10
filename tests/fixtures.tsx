@@ -50,7 +50,7 @@ async function exportProductionGerbers() {
     }
     const entries = unzip("-Z1", archive)
     const files = new Map(["drill-L1-L4.drl", "F_SilkScreen.gbr", "B_SilkScreen.gbr",
-      "F_Cu.gbr", "B_Cu.gbr", "pick_and_place.csv"].map(name => [name, unzip("-p", archive, name)]))
+      "F_Cu.gbr", "B_Cu.gbr", "F_Mask.gbr", "B_Mask.gbr", "pick_and_place.csv"].map(name => [name, unzip("-p", archive, name)]))
     return {
       entries,
       read(name: string) {
