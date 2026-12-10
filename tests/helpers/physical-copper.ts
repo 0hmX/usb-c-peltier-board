@@ -327,7 +327,14 @@ export function analyzePhysicalCopper(json: AnyCircuitElement[], expected = sour
       viaCount: [...ids].filter(id => viaIds.has(id)).length }
   }
   const unanchoredCopper = [...new Set(nodes.filter((_, i) => !physicalGroups.has(union.root(String(i)))).map(node => node.id))]
-  return { requiredPortCount, ignoredNcPortCount, groups, disconnected, shorts, invalid, unanchoredCopper, clearanceViolations,
+  const { width, height, center } = board
+  const minimumCopperEdgeClearance = width && height ? nodes.reduce((clearance, { shape }) => {
+    const { xmin, ymin, xmax, ymax } = shape.box
+    return Math.min(clearance, xmin - (center.x - width / 2), center.x + width / 2 - xmax,
+      ymin - (center.y - height / 2), center.y + height / 2 - ymax)
+  }, Infinity) : undefined
+  return { requiredPortCount, ignoredNcPortCount, groups, disconnected, shorts, invalid, unanchoredCopper,
+    clearanceViolations, minimumCopperEdgeClearance,
     missingPorts: [...expected.ports.keys()].filter(port => !portNodes.has(port)),
     sourceSignature: current.signature, metricsForNet, hasForeignCopperWithin }
 }

@@ -48,6 +48,7 @@ describe("complete PCB routing", () => {
     expect(physical.invalid).toEqual([])
     expect(physical.unanchoredCopper).toEqual([])
     expect(physical.clearanceViolations).toEqual([])
+    expect(physical.minimumCopperEdgeClearance!).toBeGreaterThanOrEqual(1 - 1e-6)
     const ground = circuit.db.source_net.list().find(net => net.name === "GND")!
     expect(circuit.db.pcb_copper_pour.list().some(pour => pour.source_net_id === ground.source_net_id)).toBe(true)
   })

@@ -17,9 +17,9 @@ function cylinder(radius: number, height: number, center: Point3, axis: "x" | "y
 }
 
 const stopPanelY = -126
-export const moduleCenter: Point3 = [127, 24, 18.8]
-export const fanPosition: Point3 = [127, 24, -23.4]
-export const thermalWireExits: Point3[] = [[53, 20.5, 16], [53, 25.5, 16], [53, 11, 14], [53, -6.75, 14], [53, -28, 22]]
+export const moduleCenter: Point3 = [112, 24, 18.8]
+export const fanPosition: Point3 = [112, 24, -23.4]
+export const thermalWireExits: Point3[] = [[38, 20, 16], [38, 25, 16], [38, 11, 14], [38, -6.75, 14], [38, -28, 22]]
 const usbFaces = [connectorPlacements.J_USB, connectorPlacements.J_PROGRAM]
   .map(placement => connectorPoint(placement, usbFaceLocal))
 const centerX = -1.5
@@ -27,10 +27,10 @@ const floorZ = -12.1
 const lidZ = 37
 
 const tray = paint(plastic, cut(
-  block([117, 86, 49.1], [centerX, 0, 11.85]),
-  block([112, 81, 49], [centerX, 0, 14]),
-  ...usbFaces.map(([, y, z]) => block([8, 13.6, 9], [-57, y, z])),
-  ...thermalWireExits.map(([, y, z], i) => cylinder(i < 2 ? 2.3 : 3, 8, [54.6, y, z], "x")),
+  block([87, 86, 49.1], [centerX, 0, 11.85]),
+  block([82, 81, 49], [centerX, 0, 14]),
+  ...usbFaces.map(([, y, z]) => block([8, 13.6, 9], [-42, y, z])),
+  ...thermalWireExits.map(([, y, z], i) => cylinder(i < 2 ? 2.3 : 3, 8, [39.6, y, z], "x")),
   ...boardMounts.map(([x, y]) => cylinder(1.7, 6, [x, y, floorZ])),
 ))
 
@@ -39,8 +39,8 @@ const bezels = paint(frame, join(usbFaces.map(([x, y, z]) =>
     block([6, 11, 6], [x - 1.5, y, z]),
     block([1.2, 12.4, 7.2], [x - 2.7, y, z])))))
 
-const lid = paint(frame, cut(block([117, 86, 3], [centerX, 0, lidZ + 0.9]),
-  ...[[-56.6, -39], [-56.6, 39], [53.6, -39], [53.6, 39]].map(([x, y]) =>
+const lid = paint(frame, cut(block([87, 86, 3], [centerX, 0, lidZ + 0.9]),
+  ...[[-41.6, -39], [-41.6, 39], [38.6, -39], [38.6, 39]].map(([x, y]) =>
     cylinder(1.6, 5, [x!, y!, lidZ])),
   ...[23.7, 26.5, 29.3].map(x => cylinder(0.9, 5, [x, -16, lidZ]))))
 
@@ -116,23 +116,20 @@ const grille = paint([0.32, 0.36, 0.39], cut(join([
   block([80, 2.5, 2], [112, 24, grilleZ]),
 ]), ...[76.25, 147.75].flatMap(x => [-11.75, 59.75].map(y => cylinder(2.2, 4, [x, y, grilleZ])))))
 
-const moveThermalPart = (shape: JscadOperation): JscadOperation =>
-  ({ type: "translate", vector: [15, 0, 0], shape })
-
 export const enclosureParts = [
-  { name: "ENCLOSURE_TRAY", displayName: "Insulating electronics tray · 117 × 86 × 49.1 mm", model: tray },
+  { name: "ENCLOSURE_TRAY", displayName: "Insulating electronics tray · 87 × 86 × 49.1 mm", model: tray },
   { name: "USB_BEZELS", displayName: "Two removable USB shell-support bezels", model: bezels },
   { name: "ENCLOSURE_LID", displayName: "3 mm tool-fastened lid with three light-pipe openings", model: lid },
   { name: "STOP_PANEL", displayName: "Insulating Albright ED125A-27 STOP enclosure envelope", model: stopPanel },
   { name: "STOP_HEAD", displayName: "Ø58 mm red STOP mushroom envelope", model: stopHead },
   { name: "STOP_CONTACTS", displayName: "Albright ED125A-27 contact and terminal envelope", model: stopBody },
-  { name: "CABLE_CLAMPS", displayName: "Five harness strain-relief saddles", model: moveThermalPart(clamps) },
-  { name: "SADDLE_RAILS", displayName: "Chassis rails and strain-relief saddle anchors", model: moveThermalPart(saddleRails) },
-  { name: "DRIP_PARTITION", displayName: "3 mm insulating drip partition with sealed harness passages", model: moveThermalPart(partition) },
-  { name: "CONDENSATE_TRAY", displayName: "Cold-side drip tray with Ø6 mm drain", model: moveThermalPart(condensateTray) },
-  { name: "CONDENSATE_DRAIN", displayName: "Ø6 mm condensate drain spigot", model: moveThermalPart(drain) },
-  { name: "HOT_HEATSINK", displayName: "80 × 80 × 26 mm parametric fin and hot-spreader envelope", model: moveThermalPart(sink) },
-  { name: "TEC_CLAMP", displayName: "54 × 54 mm cold spreader and four clamp positions", model: moveThermalPart(clampingHardware) },
-  { name: "HOT_SIDE_GUARD", displayName: "Ventilated hot-side chassis guard", model: moveThermalPart(guard) },
-  { name: "FAN_GRILLE", displayName: "80 mm fan finger grille with 71.5 mm mounting centers", model: moveThermalPart(grille) },
+  { name: "CABLE_CLAMPS", displayName: "Five harness strain-relief saddles", model: clamps },
+  { name: "SADDLE_RAILS", displayName: "Chassis rails and strain-relief saddle anchors", model: saddleRails },
+  { name: "DRIP_PARTITION", displayName: "3 mm insulating drip partition with sealed harness passages", model: partition },
+  { name: "CONDENSATE_TRAY", displayName: "Cold-side drip tray with Ø6 mm drain", model: condensateTray },
+  { name: "CONDENSATE_DRAIN", displayName: "Ø6 mm condensate drain spigot", model: drain },
+  { name: "HOT_HEATSINK", displayName: "80 × 80 × 26 mm parametric fin and hot-spreader envelope", model: sink },
+  { name: "TEC_CLAMP", displayName: "54 × 54 mm cold spreader and four clamp positions", model: clampingHardware },
+  { name: "HOT_SIDE_GUARD", displayName: "Ventilated hot-side chassis guard", model: guard },
+  { name: "FAN_GRILLE", displayName: "80 mm fan finger grille with 71.5 mm mounting centers", model: grille },
 ] as const
