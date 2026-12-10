@@ -100,7 +100,7 @@ describe("general USB-C PD Peltier driver", () => {
       .toEqual([
         "C_PD_EFUSE_SLEW", "C_PD_SURGE_IN", "C_PROGRAM_RAW", "C_THERM_GATE", "D_PROGRAM_OVP_EN",
         "D_VBUS_TVS", "F_FAN", "Q_INTERLOCK_KILL", "Q_LOOP_OK", "Q_MCU_RELEASE",
-        "Q_THERM_SERIES", "R_INTERLOCK_BIAS", "R_INTERLOCK_KILL_OFF", "R_INTERLOCK_RECEIVE", "R_PD_ILIM",
+        "Q_THERM_SERIES", "R_EN_REF_BOTTOM", "R_EN_REF_TOP", "R_INTERLOCK_BIAS", "R_INTERLOCK_KILL_OFF", "R_INTERLOCK_RECEIVE", "R_PD_ILIM",
         "R_PD_OVP_HIGH", "R_PD_OVP_LOW", "R_PROGRAM_ILIM", "R_PROGRAM_OVLO_BOTTOM", "R_PROGRAM_OVLO_TOP",
         "R_PROGRAM_OVP_EN", "R_THERM_GATE_FILTER", "R_THERM_GATE_OFF", "U_PD_EFUSE", "U_PROGRAM_OVP",
       ])
@@ -405,6 +405,7 @@ describe("general USB-C PD Peltier driver", () => {
   test("the open interlock independently biases the enable clamp on and reports high at GPIO11", () => {
     expect(pinNet("U_MCU", 14)).toBe("INTERLOCK_OK")
     expect(resistance("R_INTERLOCK_PULLUP")).toBe(10_000)
+    expect(resistance("R_LOOP_BASE_OFF")).toBe(2_200)
     expect(pinNet("D_INTERLOCK_ESD", 1)).toBe("INTERLOCK_LOOP")
     expect(pinNet("D_INTERLOCK_ESD", 2)).toBe("INTERLOCK_RETURN")
     expect(pinNet("D_INTERLOCK_ESD", 3)).toBe("GND")

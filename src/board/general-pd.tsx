@@ -63,7 +63,7 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
         pin2: "net.GND", pin8: "net.GND", pin9: "net.GND", pin16: "net.GND", pin17: "net.GND",
         pin3: "net.VBUS_RAW", pin7: "net.VBUS_RAW", pin10: "net.VBUS_RAW", pin15: "net.VBUS_RAW" }}
       noConnect={["pin4", "pin5", "pin6", "pin11", "pin12", "pin13"]} />
-    <A_0451007_MRL name="F_USB" pcbX={-33.15} pcbY={22.65} pcbRotation={90}
+    <A_0451007_MRL name="F_USB" pcbX={-35.25} pcbY={22.65} pcbRotation={90}
       schX={-8} schY={3.5} schSheetName="PD"
       connections={{ pin1: "net.VBUS_RAW", pin2: "net.PD_SURGE_IN" }} />
     <SMBJ22A name="D_VBUS_TVS" pcbX={-28.75} pcbY={28.2} pcbRotation={270} layer="bottom"
@@ -184,7 +184,7 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
       <silkscreentext pcbX={7.5} pcbY={-36.52} fontSize={2.2} anchorAlignment="center" text="BOOTSEL" />
       <silkscreentext pcbX={10.5} pcbY={-32.15} fontSize={2.2} anchorAlignment="center" text="GND" />
       <silkscreentext pcbX={-22.2} pcbY={-21.15} fontSize={2.2} anchorAlignment="center" text="5V" />
-      <silkscreentext pcbX={-7.45} pcbY={-21.7} fontSize={2.2} anchorAlignment="center" text="3V3" />
+      <silkscreentext pcbX={-5.95} pcbY={-21.45} fontSize={2.2} anchorAlignment="center" text="3V3" />
       <silkscreentext pcbX={-11} pcbY={-5.8} fontSize={2.2} anchorAlignment="center" text="SCL" />
       <silkscreentext pcbX={-10.25} pcbY={-14.3} fontSize={2.2} anchorAlignment="center" text="SDA" />
     </group>

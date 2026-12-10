@@ -1,3 +1,4 @@
+import { Fragment } from "react"
 import type { ChipProps } from "@tscircuit/props"
 
 const pinLabels = {
@@ -69,9 +70,9 @@ export const TPS26630RGER = (props: ChipProps<typeof pinLabels>) => {
 <smtpad portHints={["pin3"]} pcbX="-1.911604mm" pcbY="0.249936mm" width="0.6329934mm" height="0.2800096mm" shape="rect" />
 <smtpad portHints={["pin2"]} pcbX="-1.911604mm" pcbY="0.750062mm" width="0.6329934mm" height="0.2800096mm" shape="rect" />
 <smtpad portHints={["pin1"]} pcbX="-1.911604mm" pcbY="1.249934mm" width="0.6329934mm" height="0.2800096mm" shape="rect" />
-{[-1, 1].flatMap(x => [-1, 1].map(y => <silkscreenpath key={`${x},${y}`} route={[
+{[-1, 1].flatMap(x => [-1, 1].map(y => <Fragment key={`${x},${y}`}><silkscreenpath route={[
   { x: x * 1.73, y: y * 2.13 }, { x: x * 2.13, y: y * 2.13 }, { x: x * 2.13, y: y * 1.73 },
-]} />))}
+]} /></Fragment>))}
 <silkscreencircle pcbX="-2.350008mm" pcbY="1.649984mm" radius="0.07493mm" />
 <silkscreentext text="{NAME}" pcbX="-0.094488mm" pcbY="3.228596mm" anchorAlignment="center" fontSize="1mm" />
 <fabricationnotepath route={[{"x":-1.5803879999999708,"y":2.0761960000000954},{"x":-2.0760943999998744,"y":2.0761960000000954},{"x":-2.0760943999998744,"y":1.6999966000000768},{"x":-1.5803879999999708,"y":2.0761960000000954}]} strokeWidth="0mm" isFilled hasStroke={false} />
