@@ -404,6 +404,10 @@ describe("general USB-C PD Peltier driver", () => {
     expect(pinNet("D_INTERLOCK_ISOLATE", 2)).toBe("INTERLOCK_SENSE")
     expect(pinNet("R_INTERLOCK_SENSE", 1)).toBe("INTERLOCK_OK")
     expect(pinNet("R_INTERLOCK_SENSE", 2)).toBe("INTERLOCK_SENSE")
+    expect(capacitance("C_INTERLOCK_SENSE")).toBeCloseTo(100e-9, 12)
+    expect(pinNet("C_INTERLOCK_SENSE", 1)).toBe("INTERLOCK_OK")
+    expect(pinNet("C_INTERLOCK_SENSE", 2)).toBe("GND")
+    expect(circuit.db.source_component.list().some(part => part.name === "TP_EN")).toBe(false)
     expect(pinNet("R_INTERLOCK_BIAS", 1)).toBe("VBUS_QUALIFIED")
     expect(pinNet("R_INTERLOCK_BIAS", 2)).toBe("INTERLOCK_BASE")
     expect(pinNet("Q_INTERLOCK_KILL", 1)).toBe("INTERLOCK_BASE")
@@ -583,7 +587,7 @@ describe("general USB-C PD Peltier driver", () => {
     const probes = {
       TP_SWDIO: "SWDIO", TP_SWCLK: "SWCLK", TP_BOOTSEL: "BOOTSEL_PAD", TP_RUN: "MCU_RUN",
       TP_3V3: "CTRL_3V3", TP_GND: "GND",
-      TP_5V: "LOGIC_5V", TP_EN: "DRIVER_ENABLE",
+      TP_5V: "LOGIC_5V",
       TP_SCL: "I2C_SCL", TP_SDA: "I2C_SDA",
     }
     for (const [name, net] of Object.entries(probes)) {

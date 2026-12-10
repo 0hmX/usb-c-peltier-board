@@ -2,6 +2,7 @@ import { A_0603WAF1001T5E as Resistor0603 } from "../../imports/A_0603WAF1001T5E
 import { B2B_XH_A_LF__SN_ as InterlockHeader } from "../../imports/B2B_XH_A_LF__SN_"
 import { BAT54C_215 } from "../../imports/BAT54C_215"
 import { PESD5V0S2BT_215 } from "../../imports/PESD5V0S2BT_215"
+import { CC0603KRX7R9BB104 as Capacitor100nF } from "../parts/C14663"
 import { MMBT3904_RANGE_100_300_ } from "../parts/C20526"
 
 export function SafetyInputs() {
@@ -39,6 +40,9 @@ export function SafetyInputs() {
     <Resistor0603 name="R_INTERLOCK_SENSE" resistance="1k" pcbX={1.25} pcbY={-31.25} pcbRotation={180}
       schX={2} schY={-2} schRotation={180} schSheetName="SAFETY"
       connections={{ pin1: "net.INTERLOCK_OK", pin2: "net.INTERLOCK_SENSE" }} />
+    <Capacitor100nF name="C_INTERLOCK_SENSE" maxVoltageRating="50V" pcbX={-3.4} pcbY={-21} pcbRotation={270}
+      schX={11.5} schY={-4} schRotation={270} schSheetName="SAFETY"
+      connections={{ pin1: "net.INTERLOCK_OK", pin2: "net.GND" }} />
     <Resistor0603 name="R_INTERLOCK_PULLUP" resistance="10k" pcbX={-7.6} pcbY={-25.45}
       schX={7.8} schY={-0.5} schRotation={270} schSheetName="SAFETY"
       manufacturerPartNumber="0603WAF1002T5E" supplierPartNumbers={{ jlcpcb: ["C25804"] }}
