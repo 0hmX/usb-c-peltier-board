@@ -32,7 +32,7 @@ uint8_t pd_current_code(uint16_t current_ma) {
 uint16_t pd_input_current_limit(uint16_t input_mv, uint16_t output_mv) {
   /* Reserve 8 W at the PD input for the fan converter and logic.
    * Budget the TEC converter at 85% efficiency and round down to a DAC step. */
-  uint32_t input_uw = 4500u * input_mv;
+  uint32_t input_uw = 4100u * input_mv; /* Below the minimum TPS26630 ILIM. */
   if (input_uw <= 8000000u || output_mv < PD_MIN_MV) return 0;
   uint32_t output_uw = (input_uw - 8000000u) / 100u * 85u;
   uint32_t ma = output_uw / output_mv;

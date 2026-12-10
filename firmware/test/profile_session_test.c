@@ -36,6 +36,9 @@ static void profile_tests(void) {
   const pd_profile v2 = {0x50445031u, 2, 12000, 5500, 3, -525, 375, 7, 0, 0x236DAEFAu};
   assert(pd_profile_read(&v2, &restored));
   assert(restored.mode == PD_MODE_TEMP && restored.target_centi_c == 1000 && !restored.allow_subambient);
+  const pd_profile v3_hot_target = {0x50445031u, 3, 12000, 5500, 7, 12500, 375, 7, 0, 0xDA970A15u};
+  assert(pd_profile_read(&v3_hot_target, &restored));
+  assert(restored.mode == PD_MODE_TEMP && restored.target_centi_c == 5000 && restored.allow_subambient);
 
   for (unsigned byte = 0; byte < sizeof record; ++byte) {
     for (unsigned bit = 0; bit < 8; ++bit) {

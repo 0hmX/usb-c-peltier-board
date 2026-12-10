@@ -33,14 +33,16 @@ static void reset_fixture(void) {
   gpio_state[PD_DRIVER_FAULT_PIN] = true;
   gpio_state[TEST_EFUSE_FLT_PIN] = true;
   loop_test_opens = loop_test_releases = true;
-  loop_test_pulses = mode_off_writes = 0;
+  interlock_edge = driver_interlock_edge = 0;
+  loop_test_en_stuck = false;
+  en_rise_delay_ms = loop_test_pulses = mode_off_writes = 0;
   gpio_state[PD_FAN_TACH_PIN] = true;
   tach_pulses = tach_raw_edges = tach_fall_us = tach_rise_us = tach_gaps = 0;
   tach_has_fall = tach_has_rise = tach_valid_fall = false;
   fan.sampling = interlock_high = interlock_tripped = interlock_reported = false;
   fan.good_windows = 0;
   output_checked_at = output_changed_at = permission_changed_at = output_bad_ms = output_last_bad_at = 0;
-  permission = manual_output = false;
+  permission = manual_output = pd_qualified = input_fault_seen = false;
   flash_valid = true;
   memset(flash_data, 0xFF, sizeof flash_data);
   flash_programs = flash_erases = flash_erase_ms = 0;
@@ -188,10 +190,10 @@ static void current_sample(uint16_t raw) {
 static void adc_noise(void) {
   run_cool();
   safety_seconds(3, 37, 25, true);
-  CHECK(applied_current() == 6000);
-  for (unsigned i = 0; i < 8; ++i) current_sample(1489); /* About 6000 mA. */
+  CHECK(applied_current() == pd_input_current_limit(input_mv, 12000));
+  for (unsigned i = 0; i < 8; ++i) current_sample(1365); /* About 5500 mA. */
   for (unsigned i = 0; i < 3; ++i) current_sample(1651); /* About 6652 mA. */
-  for (unsigned i = 0; i < 8; ++i) current_sample(1489);
+  for (unsigned i = 0; i < 8; ++i) current_sample(1365);
   CHECK(running && !session.safety_latched);
 }
 
@@ -199,10 +201,10 @@ static void sustained_adc_excess(void) {
   const uint16_t sustained_current = 1700; /* About 6850 mA. */
   run_cool();
   safety_seconds(3, 37, 25, true);
-  CHECK(applied_current() == 6000);
+  CHECK(applied_current() == pd_input_current_limit(input_mv, 12000));
   for (unsigned i = 0; i < LIMIT_WINDOW_SAMPLES; ++i) current_sample(sustained_current);
   CHECK(running);
-  for (unsigned i = 0; i < LIMIT_WINDOW_SAMPLES; ++i) current_sample(1489);
+  for (unsigned i = 0; i < LIMIT_WINDOW_SAMPLES; ++i) current_sample(1365);
   for (unsigned i = 0; i < LIMIT_WINDOW_SAMPLES; ++i) current_sample(sustained_current);
   CHECK(running);
   for (unsigned i = 0; i < LIMIT_WINDOW_SAMPLES; ++i) current_sample(sustained_current);
@@ -255,7 +257,7 @@ static void pilot_requires_measured_energy(void) {
   CHECK(running && applied_current() <= 1500);
   manual_output = false;
   safety_seconds(4, 27, 23, true);
-  CHECK(running && applied_current() == 6000);
+  CHECK(running && applied_current() == pd_input_current_limit(input_mv, 12000));
 }
 
 static void cold_overtemperature(void) {
@@ -372,7 +374,7 @@ static void thermal_control(void) {
     if (!previous && ma) CHECK(ma == 500);
     previous = ma;
   }
-  CHECK(previous == 4800 && live_writes[2] > 0 && live_writes[0] == 0 && live_writes[1] == 0);
+  CHECK(previous == pd_input_current_limit(input_mv, 15000) && live_writes[2] > 0 && live_writes[0] == 0 && live_writes[1] == 0);
 
   /* Release saturation into a plant with a reachable 15 C equilibrium. */
   float cold = 25, lowest = cold;
@@ -495,7 +497,7 @@ static void saved_temperature_profile(void) {
   CHECK((converter_registers[0] | converter_registers[1] << 8) == pd_reference_code(10000));
   for (unsigned second = 0; second < 60; ++second) thermal_second(45);
   CHECK(applied_current() == 2000);
-  CHECK(strcmp(send("TARGET 65"), "OK TARGET\r\n") == 0);
+  CHECK(strcmp(send("TARGET 50"), "OK TARGET\r\n") == 0);
   for (unsigned second = 0; second < 60; ++second) thermal_second(45);
   CHECK(active && !running && applied_current() == 0);
 }
@@ -736,7 +738,8 @@ static void cold_floor_opt_in_requires_save(void) {
 static void status_fits(void) {
   pd_set(&settings, 15000, 4800);
   settings.mode = PD_MODE_TEMP;
-  settings.target_centi_c = PD_TARGET_MIN_CC;
+  settings.target_centi_c = PD_TARGET_MAX_CC;
+  settings.allow_subambient = true;
   settings.kp_ma_per_c = PD_MAX_KP;
   settings.ki_ma_per_c_s = PD_MAX_KI;
   active = running = true;
@@ -850,7 +853,7 @@ static void reduced_power_restart(void) {
     hot = 33 + (hot - 33) * 0.988950f; /* tau = 90 s. */
     cold = 18 + (cold - 18) * 0.882497f; /* tau = 8 s. */
   }
-  CHECK(active && running && !session.safety_latched && applied_current() == 1500);
+  CHECK(active && running && !session.safety_latched && applied_current() == 2000);
   for (unsigned s = 0; s < 8; ++s) trace_second(hot + 0.25f * s, cold - 0.125f * s);
   CHECK(active && applied_current() == 2000);
 }
@@ -888,7 +891,7 @@ static void no_response_on_warm_start(void) {
 static void probes_freeze_after_commissioning(void) {
   begin_trace(23, 26);
   for (unsigned s = 0; s < 4; ++s) trace_second(25, 25);
-  CHECK(active && applied_current() == 6000);
+  CHECK(active && applied_current() == pd_input_current_limit(input_mv, 12000));
   for (unsigned s = 0; s < 45 && active; ++s) trace_second(25, 25);
   expect_trip("PROBE_DETACHED");
 }
@@ -971,7 +974,7 @@ static void input_budget_tracks_pd_voltage(void) {
   adc_values[2] = 3333; /* About 21 V. */
   begin_trace(25, 25);
   for (unsigned s = 1; s <= 12; ++s) trace_second(25 + 0.18f * s, 25 - 0.2f * s);
-  CHECK(applied_current() == 6000);
+  CHECK(applied_current() == pd_input_current_limit(input_mv, 12000));
   adc_values[2] = 2880; /* About 18.14 V. */
   trace_second(27, 23);
   unsigned ma = applied_current();
@@ -1050,11 +1053,12 @@ static void interlock_bounce_resets_driver(void) {
   CHECK(converter_registers[6] == 0x20);
   now_ms += 2;
   gpio_put(PD_INTERLOCK_PIN, false);
-  safety_tick(true);
+  safety_seconds(1, 31, 24, true);
   expect_trip("INTERLOCK_OPEN");
 }
 
 static void interlock_selftest_each_arm(void) {
+  en_rise_delay_ms = 15;
   begin_trace(30, 25);
   CHECK(loop_test_pulses == 1 && !gpio_state[TEST_LOOP_TEST_PIN]);
   CHECK(strcmp(send("STOP"), "OK STOP\r\n") == 0);
@@ -1080,6 +1084,15 @@ static void interlock_selftest_must_reclose(void) {
   CHECK(!gpio_state[TEST_LOOP_TEST_PIN]);
   expect_trip("INTERLOCK_SELFTEST");
   safety_tick(true);
+  expect_trip("INTERLOCK_SELFTEST");
+}
+
+static void interlock_selftest_must_clamp_en(void) {
+  loop_test_en_stuck = true;
+  safety_seconds(4, 30, 25, true);
+  uint32_t started_at = now_ms;
+  CHECK(strcmp(send("RUN"), "ERR RUN_CHECK_STATUS\r\n") == 0);
+  CHECK(now_ms - started_at <= 60 && !gpio_state[TEST_LOOP_TEST_PIN]);
   expect_trip("INTERLOCK_SELFTEST");
 }
 
@@ -1185,6 +1198,13 @@ static void low_power_commissioning(void) {
   CHECK(active && response.verified && applied_current() == 500);
 }
 
+static void low_power_flat_probes(void) {
+  pd_set(&settings, 2100, 500);
+  begin_trace(25, 25);
+  safety_seconds(46, 25, 25, true);
+  expect_trip("PROBE_DETACHED");
+}
+
 static void status_and_target_limits(void) {
   CHECK(strstr(send("STATUS"), "\"allow_subambient\":0") != NULL);
   CHECK(strcmp(send("ALLOW-SUBAMBIENT ON"), "OK ALLOW-SUBAMBIENT\r\n") == 0);
@@ -1265,6 +1285,7 @@ int main(void) {
     {"interlock self-test runs before each arm including TEMP dwell", interlock_selftest_each_arm},
     {"interlock self-test must open the loop", interlock_selftest_must_open},
     {"interlock self-test must see the loop close again", interlock_selftest_must_reclose},
+    {"interlock self-test refuses an EN clamp failure", interlock_selftest_must_clamp_en},
     {"eFuse fault latches from qualified PD even when the rail drops", efuse_fault_while_qualified},
     {"P1 HOT detachment at the pilot-to-full-power transition", hot_detaches_at_pilot_transition},
     {"P2 slow HOT detachment toward warm ambient", slow_detach_in_warm_enclosure},
@@ -1273,6 +1294,7 @@ int main(void) {
     {"P5 2 ms loop bounce resets the converter and reports an interlock", interlock_bounce_resets_driver},
     {"P6 thermal fault attempts to clear OE over I2C", fault_clears_oe_on_i2c},
     {"P7 minimum-power profile commissions with small directional changes", low_power_commissioning},
+    {"minimum-power profile rejects flat probe readings", low_power_flat_probes},
     {"STATUS exposes the floor override and TARGET caps at 50 C", status_and_target_limits},
   };
   unsigned failed = 0;

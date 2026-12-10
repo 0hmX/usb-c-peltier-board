@@ -51,7 +51,12 @@ bool pd_profile_read(const void *record, pd_settings *settings) {
     next.mode = profile.flags & PROFILE_TEMP ? PD_MODE_TEMP : PD_MODE_FIXED;
     next.allow_subambient = (profile.flags & PROFILE_ALLOW_SUBAMBIENT) != 0;
     if (profile.target_centi_c < PD_TARGET_INPUT_MIN_CC) return false;
-    next.target_centi_c = profile.target_centi_c < PD_TARGET_MIN_CC ? PD_TARGET_MIN_CC : profile.target_centi_c;
+    next.target_centi_c = profile.target_centi_c;
+    if (next.target_centi_c < PD_TARGET_MIN_CC) next.target_centi_c = PD_TARGET_MIN_CC;
+    if (next.target_centi_c > PD_TARGET_MAX_CC) {
+      if (next.target_centi_c > 12500) return false; /* Former maximum for v2/v3 records. */
+      next.target_centi_c = PD_TARGET_MAX_CC;
+    }
     next.kp_ma_per_c = profile.kp_ma_per_c;
     next.ki_ma_per_c_s = profile.ki_ma_per_c_s;
   } else return false;

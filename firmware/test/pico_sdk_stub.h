@@ -41,8 +41,9 @@ static size_t flash_program_bytes;
 static uint32_t flash_erase_ms;
 /* A negative override follows the hardware EN clamps. */
 static int en_override;
-static bool loop_test_opens, loop_test_releases;
+static bool loop_test_opens, loop_test_releases, loop_test_en_stuck;
 static unsigned loop_test_pulses, mode_off_writes;
+static uint32_t en_requested_at, en_rise_delay_ms;
 #define FLASH_VIEW(offset) (flash_data + ((offset) - (PICO_FLASH_SIZE_BYTES - sizeof flash_data)))
 
 static uint32_t get_absolute_time(void) { return now_ms; }
@@ -52,6 +53,7 @@ static void sleep_ms(uint32_t delay) { now_ms += delay; }
 static void gpio_put(unsigned pin, bool value) {
   bool was_high = gpio_state[pin];
   gpio_state[pin] = value;
+  if (pin == PD_PERMISSION_PIN && value && !was_high) en_requested_at = now_ms;
   if (pin == TEST_LOOP_TEST_PIN && was_high != value) {
     if (value) ++loop_test_pulses;
     if (value ? loop_test_opens : loop_test_releases) gpio_put(PD_INTERLOCK_PIN, value);
@@ -74,7 +76,9 @@ static void gpio_set_irq_enabled_with_callback(unsigned pin, uint32_t events, bo
 }
 static bool gpio_get(unsigned pin) {
   if (pin == PD_DRIVER_EN_SENSE_PIN) {
-    return en_override < 0 ? gpio_state[PD_PERMISSION_PIN] && !gpio_state[PD_INTERLOCK_PIN] : en_override != 0;
+    if (en_override >= 0) return en_override != 0;
+    bool clamped = gpio_state[PD_INTERLOCK_PIN] && !(loop_test_en_stuck && gpio_state[TEST_LOOP_TEST_PIN]);
+    return gpio_state[PD_PERMISSION_PIN] && !clamped && now_ms - en_requested_at >= en_rise_delay_ms;
   }
   return gpio_state[pin];
 }
