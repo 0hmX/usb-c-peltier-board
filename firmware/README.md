@@ -12,7 +12,7 @@ python3 -m venv .venv
 .venv/bin/python host/control.py configure 12.0 3.0
 ```
 
-This sends STOP → SET → SAVE, storing the **12 V / 3.0 A** commissioning profile for the reference assembly. Connect PD, close the interlock, then send `run` once PD, fan and both probes are ready. With PD already qualified, `configure --run` saves and then sends RUN. Unplugging PROGRAM leaves an operating output running on PD.
+This sends STOP → SET → SAVE, storing the **12 V / 3.0 A** commissioning profile for the reference assembly. Connect PD, close the interlock, then send `run` once PD, the configured tach check and both probes are ready. With PD already qualified, `configure --run` saves and then sends RUN. Unplugging PROGRAM leaves an operating output running on PD.
 
 ```sh
 .venv/bin/python host/control.py configure 12.0 3.0 --run
@@ -27,13 +27,14 @@ The host tool selects a single connected driver and checks its STATUS response b
 |---|---|
 | `SET 12000 5500` | Set requested millivolt and milliamp ceilings atomically after STOP |
 | `MODE FIXED` / `MODE TEMP` | Select fixed CC/CV or closed-loop cooling after STOP |
-| `TARGET 18.25` | Set the COLD target in 0.01 °C steps. Inputs from −55 to below 10 °C return `OK TARGET CLAMPED 10.00`. The maximum is 50 °C. Changes take effect on the next TEMP sample |
+| `TARGET 18.25` | Set the COLD target in 0.01 °C steps. Accepts −55 to 85 °C and reports `OK TARGET CLAMPED <C>` for values outside the selected TEMP range, which defaults to 10–50 °C. Changes take effect on the next TEMP sample |
 | `GAINS 300 5` | Set integer Kp (0–2000 mA/°C) and Ki (1–200 mA/(°C·s)) after STOP |
-| `ALLOW-SUBAMBIENT ON` / `OFF` | Stage the FIXED-mode override of the 10 °C COLD floor while OFF. ON takes effect only after SAVE |
+| `LIMITS …` | Edit setup limits after STOP. See [setup limit commands](#setup-limits) |
+| `UNLOCK LIMITS` / `LOCK LIMITS` | Enable extended setup ranges after STOP, or relock once all values are within the default safe band |
 | `SAVE` | Save the current profile while OFF and acknowledge after flash readback |
-| `RUN` / `START` | Arm with the interlock closed and PD, fan, probes, readbacks and limits qualified. Commission at limited drive before allowing full output |
+| `RUN` / `START` | Arm with the interlock closed and PD, the selected tach check, probes, readbacks and limits qualified. Commission at limited drive before allowing full output |
 | `STOP` | Disable output and latch it OFF. `ERR STOP_BUS` indicates failed converter write or readback during shutdown, and `ERR STOP_FLASH` indicates failed latch readback. GPIO permission is dropped in both cases |
-| `STATUS` | JSON output state, commissioning state, mode, target, gains, controller demand, floor override, electrical measurements and limits, saved-profile validity, fan readiness, STOP or interlock state in `stopped`, and HOT/COLD telemetry |
+| `STATUS` | JSON output state, commissioning state, mode, target, gains, controller demand, electrical measurements and limits, the active `limits` object with its `unlocked` flag, saved-profile validity, fan readiness, STOP or interlock state in `stopped`, and HOT/COLD telemetry |
 | `CLEAR` | Clear a transient diagnostic while OFF. With a safety latch set, returns `ERR RUN_REQUIRED` |
 | `BOOT` | Disable output, then enter the built-in RP2040 USB BOOTSEL loader |
 
@@ -41,7 +42,7 @@ The independent settings are **2.1–15 V in 0.1 V steps** and **0.50–6.00 A i
 
 The converter's programmed voltage reference times its programmed current limit fits that budget in steady state and during register updates. Commissioning and operation without a usable load sample use the selected voltage ceiling and reduce current to fit. With a valid sample, firmware estimates the loaded voltage from measured V/I with 5% headroom. It selects the highest usable 50 mA step, then caps the voltage reference at the budget divided by that current. For example, at 20 V input a 15 V / 6 A request into an effective 1.6 Ω load can use 6 A with a reference of about 10.76 V. The load estimate selects the split between the limits. Both limits independently constrain the converter.
 
-Loss of qualified PD during an active session, USB STOP, an open interlock and protective faults latch the TEC OFF. The flash latch survives power-on, brownout and watchdog resets. Reconnecting PD or clearing a diagnostic leaves the latch in place. Every power-up requires an explicit USB `RUN` or `START`, including with a saved profile. Before RUN, wait for one second of qualified PD and four healthy tach windows with fresh readings from both probes.
+Loss of qualified PD during an active session, USB STOP, an open interlock and protective faults latch the TEC OFF. The flash latch survives power-on, brownout and watchdog resets. Reconnecting PD or clearing a diagnostic leaves the latch in place. Every power-up requires an explicit USB `RUN` or `START`, including with a saved profile. Before RUN, wait for one second of qualified PD and fresh readings from both probes. Tach modes REQUIRED and ANY also require four healthy windows.
 
 The latching panel **STOP** opens TEC+ in the off-board harness and opens its separate normally closed interlock contact. A nominal **70 °C** hot-side thermostat and an on-board over-temperature switch near the converter also open the interlock. A separate 70 °C thermostat in the TEC harness opens the power lead directly. An open loop clamps converter EN independently of GP2. The fan stays powered while PD remains qualified. GP11 reads HIGH for an open loop. An opening of at least 5 ms latches `INTERLOCK_OPEN`, including a qualifying pulse between polls. A shorter detected interruption also latches `INTERLOCK_OPEN` if it drops EN or resets the TPS55289 MODE register. Reclosing a latched interlock requires USB RUN.
 
@@ -59,11 +60,11 @@ The driver checks presence, ROM family 0x28 and ROM CRC, external power, convers
 
 STATUS reports `hot_c` / `cold_c` in Celsius, `hot_valid` / `cold_valid` as 0 or 1, `hot_age_ms` / `cold_age_ms` since the last successful sample, and `hot_status` / `cold_status`. Invalid temperatures are **null**; age is null until a successful sample exists. A previous good reading stays valid through one failed read and its retry. Two consecutive failures invalidate it immediately. Readings older than two seconds become stale even during retry. Status values include WARMUP, CONVERTING, OK, MISSING, BUS, ROM_CRC, FAMILY, PARASITE, CONVERSION, CRC, DATA, and STALE. The host tool validates these fields and prints them with the rest of the JSON.
 
-The sensor's initial +85 °C register is withheld until a conversion is observed busy and then complete. A sensor brownout or reconnect during conversion can still yield a CRC-valid reset reading. Both modes require fresh HOT and COLD readings. An invalid or stale probe during an active session latches `HOT_SENSOR` or `COLD_SENSOR`, including at zero TEMP demand. A fresh HOT reading above **55 °C** latches `OVERTEMP`, and COLD above **50 °C** latches `COLD_OVERTEMP`. A firmware build can lower the HOT limit to 45–55 °C via `PD_HOT_LIMIT_SIXTEENTHS_C`.
+The sensor's initial +85 °C register is withheld until a conversion is observed busy and then complete. A sensor brownout or reconnect during conversion can still yield a CRC-valid reset reading. Both modes require fresh HOT and COLD readings. An invalid or stale probe during an active session latches `HOT_SENSOR` or `COLD_SENSOR`, including at zero TEMP demand. A fresh reading above the selected HOT or COLD cutoff latches `OVERTEMP` or `COLD_OVERTEMP`. The defaults are **55 °C HOT** and **50 °C COLD**.
 
-Every RUN starts a supervised commissioning cycle before granting normal drive. The pilot starts at up to 1.5 A, within the profile and input budget, then uses measured output voltage × current to adjust the limit up to 2.5 A and 15 W. Commissioning requires at least 10 J of measured output, a 0.75 °C HOT rise and a 1 °C increase in HOT-to-COLD separation. Profiles below 5 W nominal retain the 10 J requirement and use a 0.125 °C HOT rise and a 0.5 °C increase in separation. A warm start can remain at limited power while HOT cools. It qualifies after a fresh rise from its low point. Commissioning times out at 45 seconds, or 75 seconds when HOT initially exceeds COLD by more than 3 °C. TEMP waits to commission until there is demand for cooling.
+Every RUN starts a supervised commissioning cycle before granting normal drive. The pilot starts at up to 1.5 A within the pilot limits, profile and input budget, then uses measured output voltage × current to adjust toward the selected pilot ceilings. The defaults are 2.5 A and 15 W. A low pilot power ceiling can also reduce the initial voltage reference. By default, commissioning requires at least 10 J of measured output, a 0.75 °C HOT rise and a 1 °C increase in HOT-to-COLD separation. Profiles below 5 W nominal retain the 10 J requirement and use a 0.125 °C HOT rise and a 0.5 °C increase in separation. A warm start can remain at limited power while HOT cools. It qualifies after a fresh rise from its low point. The default timeout is 45 seconds, or 75 seconds when HOT initially exceeds COLD by more than 3 °C. TEMP waits to commission until there is demand for cooling.
 
-During normal operation, fresh probe pairs are compared with the RUN anchor and sliding baselines up to 60 seconds old. The monitor checks for reversed temperature trends, loss of HOT separation from its session peak under comparable drive, flat probe readings within 2 °C of each other at sustained high power, and a flat HOT response while COLD falls after a significant power increase. The power-step check starts at the end of the pilot. It carries history across periods of zero TEMP demand and counts only powered energy. An attached and detached probe can produce the same readings under some loads and airflow. Qualify the thermal thresholds with the assembled heatsink, probe mounts and loads.
+During normal operation, fresh probe pairs are compared with the RUN anchor and sliding baselines up to 60 seconds old. The monitor checks for reversed temperature trends, loss of HOT separation from its session peak under comparable drive, flat probe readings close to each other at sustained high power, and a flat HOT response while COLD falls after a significant power increase. The power-step check starts at the end of the pilot. It carries history across periods of zero TEMP demand and counts only powered energy. An attached and detached probe can produce the same readings under some loads and airflow. Qualify the thermal thresholds with the assembled heatsink, probe mounts and loads.
 
 ### Configure temperature mode
 
@@ -72,7 +73,7 @@ During normal operation, fresh probe pairs are compared with the RUN anchor and 
 .venv/bin/python host/control.py target 17.50
 ```
 
-Use `--mode fixed` to save a fixed CC/CV profile. Without `--mode`, `configure` retains the selected mode. The factory mode is FIXED. TEMP defaults to 20 °C, Kp 300 mA/°C, and Ki 5 mA/(°C·s). The gains are starting values for bench tuning. A live target change takes effect without a flash write. To persist it, STOP and then SAVE. TEMP targets range from 10 to 50 °C. FIXED latches `COLD_FLOOR` below 10 °C unless `ALLOW-SUBAMBIENT ON` is saved. The host option `configure --allow-subambient on` saves that opt-in. Set it to `off` to restore the floor. Condensation remains possible above 10 °C when the ambient dew point is higher.
+Use `--mode fixed` to save a fixed CC/CV profile. Without `--mode`, `configure` retains the selected mode. The factory mode is FIXED. TEMP defaults to 20 °C, Kp 300 mA/°C, and Ki 5 mA/(°C·s). The gains are starting values for bench tuning. A live target change takes effect without a flash write. To persist it, STOP and then SAVE. FIXED latches `COLD_FLOOR` below the selected floor, which defaults to 10 °C. TEMP uses the selected target range. Condensation remains possible above 10 °C when the ambient dew point is higher.
 
 The PI controller steps on each successful COLD conversion, roughly once per second. It limits the demand slew to 100 mA/s and limits integration at the slew and current bounds. At 0.50 A demand and above, drive uses CC/CV with the current rounded down in 50 mA steps. With a saved profile present, TEMP uses the lower of the current and saved setting for each electrical ceiling.
 
@@ -80,17 +81,51 @@ The TPS55289 datasheet §7.6.2 puts the current limit and its enable bit in one 
 
 For positive demand below 0.50 A, TEMP keeps the current limit at 0.50 A and tapers the voltage reference using the measured load estimate down to the first DAC step at or above 0.8 V. The minimum delivered current depends on the TEC and its temperature gradient. Zero demand disables output. STOP and faults drop permission. If converter permission was active when a fault occurred, firmware also attempts a bounded MODE_OFF write after dropping permission. TPS55289 current-sense accuracy is specified only from 2 V at ISN. Validate regulation, sensed current and short/open-load behavior on the bench below 2 V. [TI datasheet](https://www.ti.com/lit/ds/symlink/tps55289.pdf)
 
-In STATUS, `active` indicates an armed session, including zero TEMP demand with `run=0`. `commissioning=1` indicates that the RUN session is waiting for a verified thermal response. `mode`, `target_c`, `kp`, `ki`, and `allow_subambient` describe the selected profile. `drive_ma` reports the programmed current limit while OE is on, or zero while off. `demand_ma` reports TEMP demand. The legacy `duty_pct` field reports demand as a percentage of 0.50 A, capped at 100%. The RUN LED follows `run`. STOP ends the session before changing mode, ceilings or gains, or writing flash.
+In STATUS, `active` indicates an armed session, including zero TEMP demand with `run=0`. `commissioning=1` indicates that the RUN session is waiting for a verified thermal response. `mode`, `target_c`, `kp`, `ki`, and `limits` describe the selected profile. `drive_ma` reports the programmed current limit while OE is on, or zero while off. `demand_ma` reports TEMP demand. The legacy `duty_pct` field reports demand as a percentage of 0.50 A, capped at 100%. The RUN LED follows `run`. STOP ends the session before changing mode, ceilings, gains or setup limits, or writing flash.
 
-The fixed **12 V fan output** is powered from qualified PD independently of TEC RUN/STOP. Firmware checks two pulses per revolution in 500 ms windows. Both pulse phases must last at least 1.5 ms, periods must be 6.5–52.5 ms and an edge must be recent. Pulse counts allow one edge of quantization at the 600 RPM floor. RUN requires four consecutive healthy windows in the **600–4400 RPM** range. Raw overspeed and long gaps invalidate the window. A regular 20 Hz signal with fan-like pulse width produces the same tach readings as a 600 RPM fan. Either out-of-range result during an active session latches `FAN_FAULT`. STATUS reports qualification as `fan_ready`. PWM is unwired. The board specifies a continuous fan budget of **3.6 W (12 V / 0.30 A)**. Actual efficiency, cable voltage drop and regulator thermals require bench qualification.
+The fixed **12 V fan output** is powered from qualified PD independently of TEC RUN/STOP. The default REQUIRED mode expects two pulses per revolution and checks four consecutive 500 ms windows in the **600–4400 RPM** range. With the default window, both pulse phases must last at least 1.5 ms and periods must be 6.5–52.5 ms. Pulse counts allow one edge of quantization at the floor. The pulse filter follows changes to the REQUIRED window. ANY requires recurring tach pulses with both phases at least 100 µs and a complete pulse within one second. OFF bypasses tach qualification. Loss of tach qualification in REQUIRED or ANY during an active session latches `FAN_FAULT`. STATUS reports qualification as `fan_ready`; OFF reports it as satisfied. PWM is unwired. The board specifies a continuous fan budget of **3.6 W (12 V / 0.30 A)**.
+
+## Setup limits
+
+Send `STOP` before editing limits or changing the lock state, including when TEMP is armed and demand is zero. Tightening the default protections works while locked. The firmware returns `ERR UNLOCK_LIMITS` for changes outside the default safe band. Send `UNLOCK LIMITS` explicitly to use the extended ranges. Edits and unlock state apply immediately in RAM. `SAVE` persists both. To relock, restore all limits to the default safe band and send `LOCK LIMITS`, then `SAVE` to persist the lock.
+
+| Command and arguments | Default | Allowed values |
+|---|---|---|
+| `LIMITS HOT <cutoff>` | 55 °C | 30–85 °C |
+| `LIMITS COLD <fixed_floor> <cutoff>` | 10 °C / 50 °C | Floor −55–40 °C, cutoff 15–85 °C, floor below cutoff |
+| `LIMITS TEMP <min> <max>` | 10–50 °C | −55–85 °C, with min ≤ max ≤ COLD cutoff |
+| `LIMITS FAN REQUIRED <min_rpm> <max_rpm>` | 600–4400 RPM | 100–12000 RPM with min < max |
+| `LIMITS FAN ANY` / `LIMITS FAN OFF` | REQUIRED | ANY requires tach without an RPM window. OFF allows setups such as liquid cooling |
+| `LIMITS PILOT <ma> <mw>` | 2500 mA / 15000 mW | 500–6000 mA in 50 mA steps, 1500–30000 mW |
+| `LIMITS RESPONSE <hot> <gap> <low_hot> <low_gap> <joules> <timeout_s> <warm_s>` | `12 16 2 8 10 45 75` | HOT rise 1–64, separation rise 1–128, low-power values 1 through the corresponding standard rise, energy 1–100 J, timeouts 10–120 s with timeout ≤ warm timeout |
+| `LIMITS DETACH <hot_drop> <gap_drop> <flat_gap> <flat_motion> <step_hot> <first_hot> <step_cold>` | `128 64 32 8 12 4 48` | HOT and gap drops 16–256, flat gap 1–128, flat motion 1–32, step HOT rise 1–64, first step HOT rise 1 through step HOT rise, step COLD drop 16–128 |
+
+Temperatures in HOT, COLD and TEMP commands use Celsius in 0.01 °C steps. Lower the TEMP maximum first if lowering the COLD cutoff below it. Raise the COLD cutoff first to extend the TEMP range upward. A TEMP range edit clamps the current target to that range. The 30 °C HOT minimum supports low-temperature assemblies. The 85 °C upper bound is the top of the DS18B20's specified ±0.5 °C accuracy band. Choose a cutoff for the module, adhesives and heatsink. The reference assembly also has independent 70 °C hardware protection. [DS18B20 datasheet](https://www.analog.com/media/en/technical-documentation/data-sheets/ds18b20.pdf)
+
+RESPONSE and DETACH temperature deltas use DS18B20 steps of 1/16 °C. RESPONSE sets the minimum HOT rise, widening of HOT-to-COLD separation, delivered energy and the maximum wait during commissioning. DETACH sets the powered monitor's HOT/separation drop, flat-reading bands and the rise/drop thresholds used after a power step. Near the starting temperature the monitor also checks for half of the selected HOT drop. A shorter pilot timeout, larger commissioning signals, smaller detachment drops, wider flat bands, greater step HOT rise or smaller step COLD drop fit within the locked band. The other locked settings permit lower overtemperature cutoffs and pilot ceilings, a higher FIXED floor, and narrower TEMP and REQUIRED fan ranges within their defaults.
+
+STATUS reports these values in `limits`. Fields ending in `_cc` use hundredths of a degree Celsius. RESPONSE and DETACH telemetry use the same units as their commands. `saved` means a valid flash profile exists. Uncommitted edits are reflected in STATUS.
+
+The input budget and electrical ceilings, PD qualification, interlock proof test, delivery and short/open detection, and probe staleness policy apply in every setup. The hardware interlock independently clamps converter EN.
+
+```sh
+.venv/bin/python host/control.py stop
+.venv/bin/python host/control.py unlock-limits
+.venv/bin/python host/control.py limits fan any
+.venv/bin/python host/control.py limits cold -2 50
+.venv/bin/python host/control.py save
+.venv/bin/python host/control.py status
+```
+
+The legacy `ALLOW-SUBAMBIENT ON` command sets the FIXED floor to −55 °C and requires an unlocked profile. `OFF` restores 10 °C. The host's `configure --allow-subambient on/off` option still sends this command and saves the profile.
 
 ## Saved profile and flash safety
 
-SAVE writes a CRC32-checked 24-byte v3 record to the final **4 KiB sector**, offset `0x00FFF000` / XIP address `0x10FFF000`. It stores electrical limits, mode, target, gains and the FIXED floor opt-in. V1 records load in FIXED mode with the default target and gains. V2 and v3 targets outside 10–50 °C that were valid when saved load at the nearest limit. Both legacy formats retain the floor. Runtime JEDEC identification requires **EF 40 18** before loading or saving a profile or enabling output.
+SAVE writes a CRC32-checked 72-byte v4 record to the final **4 KiB sector**, offset `0x00FFF000` / XIP address `0x10FFF000`. It stores electrical limits, mode, target, gains, setup limits and lock state. V1 records load in FIXED mode with the default target and gains. Valid v2 and v3 targets clamp to the default 10–50 °C range. Legacy records use the default setup limits. A saved v3 subambient opt-in migrates to a −55 °C FIXED floor and an unlocked profile. Migration occurs on read and the next SAVE writes v4. Runtime JEDEC identification requires **EF 40 18** before loading or saving a profile or enabling output.
 
 The two preceding sectors hold the safety journal. Records append one 256-byte page at a time, skip identical states and preserve the newest record while erasing the other sector at rollover. Before asserting converter permission, firmware verifies a restart inhibit in the journal. If power fails before a STOP or fault reason finishes writing, the next boot can report `RESET_OR_PROTECTION`. A successful RUN clears the runtime latch and leaves this reboot inhibit in place.
 
-Permission is LOW during writes. Core 1 stays idle, and core 0 masks interrupts while the SDK's RAM-resident flash routines suspend XIP. The application refreshes the 500 ms watchdog around erase/program and verifies readback before acknowledging a save or granting permission. After a write it restarts tach sampling to exclude the interrupt blackout. The next full window revalidates prior fan qualification. Native tests inject synthetic ADC, switch, EN, tach, temperature and flash signals. Bench verification is pending for the revised PCB, sensor response, tach timing, output discharge, power cuts and thermal behavior.
+Permission is LOW during writes. Core 1 stays idle, and core 0 masks interrupts while the SDK's RAM-resident flash routines suspend XIP. The application refreshes the 500 ms watchdog around erase/program and verifies readback before acknowledging a save or granting permission. After a write it restarts tach sampling to exclude the interrupt blackout. The next full window revalidates prior fan qualification, with up to one second allowed for a fresh ANY-mode pulse. Native tests inject synthetic ADC, switch, EN, tach, temperature and flash signals. Bench verification is pending for the revised PCB, sensor response, tach timing, output discharge, power cuts and thermal behavior.
 
 ## Build
 

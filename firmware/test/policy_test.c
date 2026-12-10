@@ -49,13 +49,26 @@ int main(void) {
   assert(pd_parse_command(" GAINS\t375 7 ", &c) && c.kind == CMD_GAINS && c.kp_ma_per_c == 375 && c.ki_ma_per_c_s == 7);
   assert(pd_parse_command("ALLOW-SUBAMBIENT ON", &c) && c.kind == CMD_ALLOW_SUBAMBIENT && c.allow_subambient);
   assert(pd_parse_command("ALLOW-SUBAMBIENT OFF", &c) && c.kind == CMD_ALLOW_SUBAMBIENT && !c.allow_subambient);
+  assert(pd_parse_command("UNLOCK \tLIMITS ", &c) && c.kind == CMD_UNLOCK_LIMITS);
+  assert(pd_parse_command("LOCK LIMITS", &c) && c.kind == CMD_LOCK_LIMITS);
+  assert(pd_parse_command("LIMITS COLD -5.25 52.75", &c) && c.limit == LIMIT_COLD &&
+         c.temperatures[0] == -525 && c.temperatures[1] == 5275);
+  assert(pd_parse_command("LIMITS FAN REQUIRED 600 4400", &c) && c.fan_mode == PD_FAN_REQUIRED &&
+         c.values[0] == 600 && c.values[1] == 4400);
+  assert(pd_parse_command("LIMITS FAN ANY", &c) && c.fan_mode == PD_FAN_ANY);
+  assert(pd_parse_command("LIMITS FAN OFF", &c) && c.fan_mode == PD_FAN_OFF);
+  assert(pd_parse_command("LIMITS RESPONSE 12 16 2 8 10 45 75", &c) && c.limit == LIMIT_RESPONSE &&
+         c.values[6] == 75);
   const char *invalid[] = {"SET 15000 6050","SET 2000 500","SET 12001 5500","SET 12000 5510",
     "SET -12000 5500","SET +12000 5500","SET 999999999999999999999 5500","SET 12000 65536",
     "SET 12000","SET 12000 5500 RUN","SET 12.0 5.5","RUNNOW","STOP 1","", "SET12000 5500",
     "TARGET - 20", "TARGET 20.", "TARGET .25", "TARGET 20.001", "TARGET -55.01",
-    "TARGET 50.01", "TARGET 20 25", "TARGET NAN", "MODE", "MODE PID", "MODE TEMP 1",
+    "TARGET 85.01", "TARGET 20 25", "TARGET NAN", "MODE", "MODE PID", "MODE TEMP 1",
     "GAINS 2001 5", "GAINS 300 0", "GAINS 300 201", "GAINS 300.5 5",
-    "ALLOW-SUBAMBIENT", "ALLOW-SUBAMBIENT YES", "ALLOW-SUBAMBIENT OFF ON"};
+    "ALLOW-SUBAMBIENT", "ALLOW-SUBAMBIENT YES", "ALLOW-SUBAMBIENT OFF ON",
+    "UNLOCK LIMITS NOW", "LOCK LIMIT", "LIMITSHOT 55", "LIMITS HOT 55.001", "LIMITS COLD 10-15",
+    "LIMITS FAN OFF 600 4400", "LIMITS FAN REQUIRED 600", "LIMITS FAN REQUIRED600 4400",
+    "LIMITS RESPONSE 12 16 2 8 10 45", "LIMITS DETACH 128 64 32 8 12 4 48 9"};
   for (unsigned i = 0; i < sizeof invalid / sizeof invalid[0]; ++i) assert(!pd_parse_command(invalid[i], &c));
   puts("Policy and command tests passed: bounds, quantization, atomic SET, malformed inputs.");
   return 0;

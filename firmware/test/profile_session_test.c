@@ -6,7 +6,7 @@
 #include "profile.h"
 #include "session.h"
 
-static void rejects_atomically(const pd_profile *record) {
+static void rejects_atomically(const void *record) {
   pd_settings settings;
   pd_defaults(&settings);
   pd_set(&settings, 2700, 500);
@@ -20,25 +20,50 @@ static void profile_tests(void) {
   pd_defaults(&settings);
   assert(pd_set(&settings, 12000, 5500));
   settings.mode = PD_MODE_TEMP;
-  settings.target_centi_c = 1000;
-  settings.allow_subambient = true;
+  settings.target_centi_c = -500;
+  settings.limits_unlocked = true;
   settings.kp_ma_per_c = 375;
   settings.ki_ma_per_c_s = 7;
+  settings.limits = (pd_setup_limits){
+    .hot_cutoff_cc = 6500, .cold_floor_cc = -1000, .cold_cutoff_cc = 6000,
+    .temp_min_cc = -1000, .temp_max_cc = 5500,
+    .fan_mode = PD_FAN_ANY, .fan_min_rpm = 700, .fan_max_rpm = 4700,
+    .pilot_ma = 3000, .pilot_mw = 20000,
+    .rise_hot = 8, .rise_gap = 12, .rise_low_hot = 1, .rise_low_gap = 6,
+    .response_j = 8, .timeout_s = 50, .warm_timeout_s = 90,
+    .detach_hot = 160, .detach_gap = 80, .flat_gap = 24, .flat_motion = 6,
+    .step_hot = 8, .step_initial_hot = 2, .step_cold = 64,
+  };
   pd_profile record;
   pd_profile_make(&record, &settings);
   /* Golden CRC generated independently by Python zlib over the wire bytes. */
-  assert(sizeof record == 24 && record.version == 3 && record.crc == 0x917EF3E8u);
+  assert(sizeof record == 72 && record.version == 4 && record.crc == 0xF025247Au);
   assert(pd_profile_read(&record, &restored));
   assert(restored.voltage_mv == 12000 && restored.current_ma == 5500);
-  assert(restored.mode == PD_MODE_TEMP && restored.target_centi_c == 1000 && restored.allow_subambient);
+  assert(restored.mode == PD_MODE_TEMP && restored.target_centi_c == -500 && restored.limits_unlocked);
   assert(restored.kp_ma_per_c == 375 && restored.ki_ma_per_c_s == 7);
+  assert(memcmp(&restored.limits, &settings.limits, sizeof settings.limits) == 0);
 
-  const pd_profile v2 = {0x50445031u, 2, 12000, 5500, 3, -525, 375, 7, 0, 0x236DAEFAu};
-  assert(pd_profile_read(&v2, &restored));
-  assert(restored.mode == PD_MODE_TEMP && restored.target_centi_c == 1000 && !restored.allow_subambient);
-  const pd_profile v3_hot_target = {0x50445031u, 3, 12000, 5500, 7, 12500, 375, 7, 0, 0xDA970A15u};
-  assert(pd_profile_read(&v3_hot_target, &restored));
-  assert(restored.mode == PD_MODE_TEMP && restored.target_centi_c == 5000 && restored.allow_subambient);
+  const uint8_t v2[] = {
+    0x31,0x50,0x44,0x50,2,0,0xE0,0x2E,0x7C,0x15,3,0,0xF3,0xFD,0x77,1,7,0,0,0,0xFA,0xAE,0x6D,0x23,
+  };
+  assert(pd_profile_read(v2, &restored));
+  pd_settings defaults;
+  pd_defaults(&defaults);
+  assert(restored.mode == PD_MODE_TEMP && restored.target_centi_c == 1000 && !restored.limits_unlocked);
+  assert(memcmp(&restored.limits, &defaults.limits, sizeof defaults.limits) == 0);
+  const uint8_t v3_locked[] = {
+    0x31,0x50,0x44,0x50,3,0,0xE0,0x2E,0x7C,0x15,3,0,0xE8,3,0x77,1,7,0,0,0,0x92,0x53,0x95,0x98,
+  };
+  assert(pd_profile_read(v3_locked, &restored) && !restored.limits_unlocked);
+  assert(memcmp(&restored.limits, &defaults.limits, sizeof defaults.limits) == 0);
+  const uint8_t v3[] = {
+    0x31,0x50,0x44,0x50,3,0,0xE0,0x2E,0x7C,0x15,7,0,0xD4,0x30,0x77,1,7,0,0,0,0x15,0x0A,0x97,0xDA,
+  };
+  assert(pd_profile_read(v3, &restored));
+  assert(restored.mode == PD_MODE_TEMP && restored.target_centi_c == 5000 && restored.limits_unlocked);
+  defaults.limits.cold_floor_cc = PD_PROBE_MIN_CC;
+  assert(memcmp(&restored.limits, &defaults.limits, sizeof defaults.limits) == 0);
 
   for (unsigned byte = 0; byte < sizeof record; ++byte) {
     for (unsigned bit = 0; bit < 8; ++bit) {
@@ -54,13 +79,22 @@ static void profile_tests(void) {
     rejects_atomically(&interrupted);
   }
   /* These records have valid CRCs, but unsupported identifiers or semantics. */
-  const pd_profile unsupported[] = {
-    {0x50445031u, 4, 12000, 5500, 3, -525, 375, 7, 0, 0x70FCC71Eu},
-    {0x50445031u, 2, 12000, 5500, 3, -5501, 375, 7, 0, 0x2D449D2Au},
-    {0x50445031u, 2, 12000, 5500, 3, -525, 375, 0, 0, 0xBEBA9643u},
+  const uint8_t unsupported[][24] = {
+    {0x31,0x50,0x44,0x50,5,0,0xE0,0x2E,0x7C,0x15,3,0,0xF3,0xFD,0x77,1,7,0,0,0,0x8F,0x56,0x94,0xDE},
+    {0x31,0x50,0x44,0x50,2,0,0xE0,0x2E,0x7C,0x15,3,0,0x83,0xEA,0x77,1,7,0,0,0,0x2A,0x9D,0x44,0x2D},
+    {0x31,0x50,0x44,0x50,2,0,0xE0,0x2E,0x7C,0x15,3,0,0xF3,0xFD,0x77,1,0,0,0,0,0x43,0x96,0xBA,0xBE},
   };
   for (unsigned i = 0; i < sizeof unsupported / sizeof unsupported[0]; ++i)
-    rejects_atomically(&unsupported[i]);
+    rejects_atomically(unsupported[i]);
+
+  pd_settings invalid_setup = settings;
+  invalid_setup.limits_unlocked = false;
+  pd_profile_make(&record, &invalid_setup);
+  rejects_atomically(&record);
+  invalid_setup = settings;
+  invalid_setup.limits.fan_min_rpm = invalid_setup.limits.fan_max_rpm;
+  pd_profile_make(&record, &invalid_setup);
+  rejects_atomically(&record);
   const uint16_t invalid[][2] = {
     {2000, 500}, {15100, 6000}, {12000, 6050}, {2110, 500}, {12000, 501},
   };

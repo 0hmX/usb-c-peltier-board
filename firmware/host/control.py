@@ -8,6 +8,29 @@ import sys
 import time
 
 
+LIMIT_GROUPS = {
+    "hot": ("hot_cutoff_cc",),
+    "cold": ("cold_floor_cc", "cold_cutoff_cc"),
+    "temp": ("temp_min_cc", "temp_max_cc"),
+    "fan": ("fan_min_rpm", "fan_max_rpm"),
+    "pilot": ("pilot_ma", "pilot_mw"),
+    "response": ("rise_hot", "rise_gap", "rise_low_hot", "rise_low_gap", "response_j",
+                 "timeout_s", "warm_timeout_s"),
+    "detach": ("detach_hot", "detach_gap", "flat_gap", "flat_motion", "step_hot",
+               "step_initial_hot", "step_cold"),
+}
+LIMIT_BOUNDS = {
+    "unlocked": (0, 1), "hot_cutoff_cc": (3000, 8500), "cold_floor_cc": (-5500, 4000),
+    "cold_cutoff_cc": (1500, 8500), "temp_min_cc": (-5500, 8500), "temp_max_cc": (-5500, 8500),
+    "fan_min_rpm": (100, 12000), "fan_max_rpm": (100, 12000), "pilot_ma": (500, 6000),
+    "pilot_mw": (1500, 30000), "rise_hot": (1, 64), "rise_gap": (1, 128),
+    "rise_low_hot": (1, 64), "rise_low_gap": (1, 128), "response_j": (1, 100),
+    "timeout_s": (10, 120), "warm_timeout_s": (10, 120), "detach_hot": (16, 256),
+    "detach_gap": (16, 256), "flat_gap": (1, 128), "flat_motion": (1, 32),
+    "step_hot": (1, 64), "step_initial_hot": (1, 64), "step_cold": (16, 128),
+}
+
+
 def mill_units(text):
     try:
         value = Decimal(text) * 1000
@@ -18,16 +41,44 @@ def mill_units(text):
         raise argparse.ArgumentTypeError("Use a finite value with at most three decimal places") from error
 
 
-def target_command(text):
+def temperature_text(text, minimum, maximum):
     try:
         value = Decimal(text)
-        if value.is_finite() and -55 <= value <= 50:
+        if value.is_finite() and minimum <= value <= maximum:
             formatted = f"{value:.2f}"
             if Decimal(formatted) == value:
-                return f"TARGET {formatted}"
+                return formatted
     except InvalidOperation:
         pass
-    raise ValueError("Target must be −55 to 50 °C in 0.01 °C steps")
+    raise ValueError(f"Temperature must be {minimum:g} to {maximum:g} °C in 0.01 °C steps")
+
+
+def target_command(text):
+    return f"TARGET {temperature_text(text, -55, 85)}"
+
+
+def limit_command(group, values):
+    fields = LIMIT_GROUPS[group]
+    prefix = f"LIMITS {group.upper()}"
+    if group == "fan":
+        if len(values) == 1 and values[0].lower() in ("any", "off"):
+            return f"{prefix} {values[0].upper()}"
+        if not values or values[0].lower() != "required":
+            raise ValueError("Use fan required MIN_RPM MAX_RPM, fan any, or fan off")
+        prefix += " REQUIRED"
+        values = values[1:]
+    if len(fields) != len(values):
+        raise ValueError(f"{prefix} needs {len(fields)} values")
+    rendered = []
+    for field, text in zip(fields, values):
+        minimum, maximum = LIMIT_BOUNDS[field]
+        if field.endswith("_cc"):
+            rendered.append(temperature_text(text, minimum / 100, maximum / 100))
+        else:
+            if not text.isascii() or not text.isdecimal() or len(text) > 5 or not minimum <= int(text) <= maximum:
+                raise ValueError(f"{field} must be an integer from {minimum} to {maximum}")
+            rendered.append(str(int(text)))
+    return " ".join((prefix, *rendered))
 
 
 def gains_command(kp, ki):
@@ -114,6 +165,20 @@ def parse_status(text):
             value = result.get(name)
             if type(value) is not int or not minimum <= value <= maximum:
                 raise ValueError(f"Invalid {name} value")
+    if "limits" in result:
+        limits = result["limits"]
+        if not isinstance(limits, dict) or limits.get("fan_mode") not in ("REQUIRED", "ANY", "OFF"):
+            raise ValueError("Invalid setup limits")
+        for name, (minimum, maximum) in LIMIT_BOUNDS.items():
+            value = limits.get(name)
+            if type(value) is not int or not minimum <= value <= maximum:
+                raise ValueError(f"Invalid setup limit {name}")
+        if (not limits["temp_min_cc"] <= limits["temp_max_cc"] <= limits["cold_cutoff_cc"] or
+                limits["cold_floor_cc"] >= limits["cold_cutoff_cc"] or
+                limits["fan_min_rpm"] >= limits["fan_max_rpm"] or limits["pilot_ma"] % 50 or
+                limits["rise_low_hot"] > limits["rise_hot"] or limits["rise_low_gap"] > limits["rise_gap"] or
+                limits["timeout_s"] > limits["warm_timeout_s"] or limits["step_initial_hot"] > limits["step_hot"]):
+            raise ValueError("Inconsistent setup limits")
     return result
 
 
@@ -130,11 +195,17 @@ def main():
     configure.add_argument("--mode", choices=("fixed", "temp"))
     configure.add_argument("--target", help="Cold-side target in Celsius")
     configure.add_argument("--allow-subambient", choices=("on", "off"),
-                           help="Allow FIXED cooling below 10 °C after SAVE")
+                           help="Legacy FIXED floor toggle. ON on current firmware requires unlock-limits first")
     configure.add_argument("--gains", nargs=2, type=int, metavar=("KP", "KI"))
     commands.add_parser("mode").add_argument("mode", choices=("fixed", "temp"))
     commands.add_parser("target").add_argument("target", help="Cold-side target in Celsius")
     commands.add_parser("gains").add_argument("gains", nargs=2, type=int, metavar=("KP", "KI"))
+    limits = commands.add_parser("limits", help="Edit a setup limit while the driver is stopped")
+    limits.add_argument("group", choices=LIMIT_GROUPS)
+    limits.add_argument("values", nargs="+", metavar="VALUE",
+                        help="Values in firmware command order. See firmware/README.md")
+    commands.add_parser("unlock-limits", help="Allow limits outside the default safe band while stopped")
+    commands.add_parser("lock-limits", help="Lock after restoring limits to the safe band")
     for name in ("status", "run", "stop", "save", "clear", "boot"):
         commands.add_parser(name)
     args = parser.parse_args()
@@ -149,6 +220,10 @@ def main():
             selected = [target_command(args.target)]
         elif args.action == "gains":
             selected = [gains_command(*args.gains)]
+        elif args.action == "limits":
+            selected = [limit_command(args.group, args.values)]
+        elif args.action in ("unlock-limits", "lock-limits"):
+            selected = [args.action.replace("-", " ").upper()]
         else:
             selected = [args.action.upper()]
         import serial
@@ -169,6 +244,8 @@ def main():
                 return 0
             if "mode" not in identity and any(cmd.startswith(("MODE ", "TARGET ", "GAINS ")) for cmd in selected):
                 raise ValueError("This firmware lacks temperature control")
+            if args.action in ("limits", "unlock-limits", "lock-limits") and "limits" not in identity:
+                raise ValueError("This firmware lacks runtime setup limits")
             for command in selected:
                 response = exchange(connection, command)
                 print(json.dumps(parse_status(response), indent=2) if response.startswith("{") else response)

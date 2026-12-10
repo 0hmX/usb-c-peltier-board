@@ -6,6 +6,7 @@ typedef struct {
   uint16_t version, voltage_mv, current_ma, flags;
   int16_t target_centi_c;
   uint16_t kp_ma_per_c, ki_ma_per_c_s, reserved;
+  pd_setup_limits limits;
   uint32_t crc;
 } pd_profile;
 #define PD_PROFILE_ADDRESS 0x10FFF000u

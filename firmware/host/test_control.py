@@ -1,6 +1,6 @@
 import unittest
 import json
-from control import configure_commands, gains_command, mill_units, parse_status, target_command
+from control import configure_commands, gains_command, limit_command, mill_units, parse_status, target_command
 
 class HostControlTests(unittest.TestCase):
     def test_decimal_exactness_and_command_order(self):
@@ -24,7 +24,8 @@ class HostControlTests(unittest.TestCase):
                           "SAVE", "RUN", "STATUS"])
         self.assertEqual(target_command("20"), "TARGET 20.00")
         self.assertEqual(target_command("50"), "TARGET 50.00")
-        for value in ("-55.01", "50.01", "20.001", "Infinity", "NaN", "bad"):
+        self.assertEqual(target_command("85"), "TARGET 85.00")
+        for value in ("-55.01", "85.01", "20.001", "Infinity", "NaN", "bad"):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 target_command(value)
         with self.assertRaises(ValueError):
@@ -37,6 +38,28 @@ class HostControlTests(unittest.TestCase):
                          ["ALLOW-SUBAMBIENT OFF", "SAVE", "STATUS"])
         with self.assertRaises(ValueError):
             configure_commands(12000, 5500, allow_subambient=True)
+
+    def test_setup_limit_commands(self):
+        cases = (
+            ("hot", ["72.5"], "LIMITS HOT 72.50"),
+            ("cold", ["-5.25", "47"], "LIMITS COLD -5.25 47.00"),
+            ("temp", ["-5", "60"], "LIMITS TEMP -5.00 60.00"),
+            ("fan", ["required", "400", "10000"], "LIMITS FAN REQUIRED 400 10000"),
+            ("fan", ["any"], "LIMITS FAN ANY"),
+            ("fan", ["off"], "LIMITS FAN OFF"),
+            ("pilot", ["1000", "2000"], "LIMITS PILOT 1000 2000"),
+            ("response", "12 16 2 8 10 45 75".split(), "LIMITS RESPONSE 12 16 2 8 10 45 75"),
+            ("detach", "128 64 32 8 12 4 48".split(), "LIMITS DETACH 128 64 32 8 12 4 48"),
+        )
+        for group, values, expected in cases:
+            with self.subTest(group=group, values=values):
+                self.assertEqual(limit_command(group, values), expected)
+        for group, values in (("hot", ["86"]), ("cold", ["-55.001", "50"]),
+                              ("fan", ["any", "500"]), ("fan", ["required", "0", "600"]),
+                              ("pilot", ["1000", "NaN"]), ("pilot", ["6001", "2000"]),
+                              ("response", "12 16 0 8 10 45 75".split()), ("detach", ["128"])):
+            with self.subTest(group=group, values=values), self.assertRaises(ValueError):
+                limit_command(group, values)
 
     def test_probe_status_validity_and_age(self):
         status = {"set_mv": 12000, "limit_ma": 5500, "input_mv": 20000, "saved": 1, "boot_ready": 1, "fault": "NONE",
@@ -64,6 +87,19 @@ class HostControlTests(unittest.TestCase):
         for changes in ({"mode": "PID"}, {"target_c": 126}, {"kp": []}, {"ki": 0}, {"duty_pct": 101}):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 parse_status(json.dumps(status | changes))
+
+        limits = {"unlocked": 1, "hot_cutoff_cc": 8500, "cold_floor_cc": -5500, "cold_cutoff_cc": 5000,
+                  "temp_min_cc": -1000, "temp_max_cc": 5000, "fan_mode": "OFF", "fan_min_rpm": 450,
+                  "fan_max_rpm": 4400, "pilot_ma": 2500, "pilot_mw": 15000, "rise_hot": 12,
+                  "rise_gap": 16, "rise_low_hot": 2, "rise_low_gap": 8, "response_j": 10,
+                  "timeout_s": 45, "warm_timeout_s": 75, "detach_hot": 128, "detach_gap": 64,
+                  "flat_gap": 32, "flat_motion": 8, "step_hot": 12, "step_initial_hot": 4, "step_cold": 48}
+        self.assertEqual(parse_status(json.dumps(status | {"limits": limits}))["limits"], limits)
+        for changes in ({"unlocked": True}, {"fan_mode": "DISABLED"}, {"hot_cutoff_cc": 8501},
+                        {"cold_cutoff_cc": 4900}, {"fan_min_rpm": 4500}, {"pilot_ma": 2499},
+                        {"rise_low_hot": 13}, {"timeout_s": 76}, {"step_initial_hot": 13}):
+            with self.subTest(limits=changes), self.assertRaises(ValueError):
+                parse_status(json.dumps(status | {"limits": limits | changes}))
 
 if __name__ == "__main__":
     unittest.main()

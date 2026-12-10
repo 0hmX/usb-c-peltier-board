@@ -6,6 +6,7 @@
 #define pico_board_cmake_set(name, value)
 #define pico_board_cmake_set_default(name, value)
 #include "general_pd_rp2040.h"
+#include "tusb_config.h"
 
 #define XIP_BASE 0x10000000u
 #define FLASH_PAGE_SIZE 256u
@@ -34,7 +35,7 @@ static bool i2c_ok;
 static bool corrupt_live_current_readback;
 static unsigned live_writes[8];
 static uint8_t converter_registers[8], read_register;
-static char cdc_reply[512];
+static char cdc_reply[CFG_TUD_CDC_TX_BUFSIZE + 1];
 static uint8_t flash_data[3 * FLASH_SECTOR_SIZE];
 static unsigned flash_programs, flash_erases;
 static size_t flash_program_bytes;
