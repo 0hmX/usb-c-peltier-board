@@ -140,3 +140,31 @@ describe("general USB-C PD Peltier driver", () => {
     expect(pinNet("J_TEC", 2)).toBe("GND")
   })
 })
+
+describe("USB-C charger compatibility", () => {
+  test("U_PD straps accept 15 V and 20 V chargers offering 3 A", () => {
+    expect([
+      pinNet("U_PD", 1), pinNet("U_PD", 2), pinNet("U_PD", 5), pinNet("U_PD", 6),
+    ]).toEqual(["PD_VBUS_MIN", "PD_3V3", "PD_ISNK_COARSE", "GND"])
+    for (const [strap, net] of [["VBUS_MIN", "PD_VBUS_MIN"], ["ISNK_COARSE", "PD_ISNK_COARSE"]]) {
+      // CYPD3177 datasheet tables 2 and 3: 5.1k/5.1k sets 15 V or 3 A.
+      for (const [side, rail] of [["TOP", "PD_3V3"], ["BOTTOM", "GND"]]) {
+        const name = `R_PD_${strap}_${side}`
+        expect(component(name)).toMatchObject({ resistance: 5100 })
+        expect([pinNet(name, 1), pinNet(name, 2)].sort()).toEqual([net, rail].sort())
+      }
+    }
+  })
+
+  test("converter EN releases with voltage margin at the low end of a 15 V contract", () => {
+    const top = component("R_DRIVER_EN_TOP")
+    const bottom = component("R_DRIVER_EN_BOTTOM")
+    if (top.ftype !== "simple_resistor" || bottom.ftype !== "simple_resistor") {
+      throw new Error("Missing converter enable divider")
+    }
+    // Allow at least 0.5 V of path drop at 15 V −5%. The independent
+    // divider must also hold the converter off on a 9 V supply.
+    expect(1.23 * (1 + top.resistance / bottom.resistance)).toBeLessThan(13.75)
+    expect(1.23 * (1 + top.resistance / bottom.resistance)).toBeGreaterThan(9.45)
+  })
+})
