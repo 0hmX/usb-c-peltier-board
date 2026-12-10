@@ -16,6 +16,7 @@
     "snapshot:update": "tsci snapshot --update",
     "start": "tsci dev",
     "typecheck": "tsc --noEmit",
+    "fabrication:export": "bun run scripts/export-fabrication.ts",
     "routing:rebind": "bun run scripts/rebind-routing.tsx",
     "assembly": "bun run build && bun run scripts/build-assembly.ts"
   },
