@@ -1,3 +1,4 @@
+#include <setjmp.h>
 #include <stdio.h>
 #include <string.h>
 #include "pico_sdk_stub.h"
@@ -8,7 +9,8 @@
 #undef main
 
 void pd_onewire_init(unsigned pin) { (void)pin; }
-const pd_temp_bus pd_onewire_bus = {0};
+static pd_temp_status missing_probe(unsigned pin) { (void)pin; return PD_TEMP_MISSING; }
+const pd_temp_bus pd_onewire_bus = {.reset = missing_probe};
 void pd_usb_identity_init(void) {}
 
 static bool passed, manual_output;
@@ -1516,6 +1518,33 @@ static void override_power_on_run(void) {
   CHECK(!active && fault == FAULT_RESET);
 }
 
+static jmp_buf foreground_slice, supervisor_slice;
+
+static void end_firmware_slice(uint32_t delay) {
+  if (delay != 1 && delay != 10) return;
+  if (test_core == 1) longjmp(supervisor_slice, 1);
+  longjmp(foreground_slice, 1);
+}
+
+static void run_core1_slice(void (*entry)(void)) {
+  test_core = 1;
+  if (!setjmp(supervisor_slice)) entry();
+  test_core = 0;
+}
+
+static void usb_and_safety_have_separate_cores(void) {
+  adc_values[3] = 4095; /* PROGRAM connected. */
+  adc_core_mask = usb_core_mask = watchdog_core_mask = 0;
+  launch_core1 = run_core1_slice;
+  on_sleep = end_firmware_slice;
+  if (!setjmp(foreground_slice)) firmware_main();
+  on_sleep = NULL;
+  launch_core1 = NULL;
+  CHECK(adc_core_mask == (1u << 1));
+  CHECK(usb_core_mask == (1u << 0));
+  CHECK(watchdog_core_mask == (1u << 1));
+}
+
 int main(void) {
   const struct { const char *name; void (*check)(void); } tests[] = {
     {"STOP reports converter write failure", stop_bus_failure},
@@ -1620,6 +1649,7 @@ int main(void) {
     {"a saved profile can opt into RUN after boot qualification", override_power_on_run},
     {"a custom budget applies at DAC full scale without bypassing thermal response", override_budget_parameters},
     {"a custom freshness threshold keeps the COLD feedback requirement in TEMP", override_probe_age_keeps_temp_feedback},
+    {"USB is serviced on core0 while ADC and watchdog run on core1", usb_and_safety_have_separate_cores},
   };
   unsigned failed = 0;
   for (unsigned i = 0; i < count_of(tests); ++i) {

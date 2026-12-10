@@ -26,6 +26,10 @@ static struct { uint32_t scratch[8]; } watchdog_regs;
 #define i2c0 0
 
 static uint32_t now_ms;
+static unsigned test_core, adc_core_mask, usb_core_mask, watchdog_core_mask;
+static void (*on_sleep)(uint32_t);
+static void (*launch_core1)(void (*)(void));
+static inline void multicore_launch_core1(void (*entry)(void)) { launch_core1(entry); }
 static bool gpio_state[30];
 static uint32_t irq_events[30];
 static void (*gpio_irq_callback)(unsigned, uint32_t);
@@ -51,7 +55,10 @@ static uint32_t en_requested_at, en_rise_delay_ms;
 static uint32_t get_absolute_time(void) { return now_ms; }
 static uint32_t to_ms_since_boot(uint32_t time) { return time; }
 static uint32_t time_us_32(void) { return now_ms * 1000u; }
-static void sleep_ms(uint32_t delay) { now_ms += delay; }
+static void sleep_ms(uint32_t delay) {
+  now_ms += delay;
+  if (on_sleep) on_sleep(delay);
+}
 static void gpio_put(unsigned pin, bool value) {
   bool was_high = gpio_state[pin];
   gpio_state[pin] = value;
@@ -85,7 +92,10 @@ static bool gpio_get(unsigned pin) {
   return gpio_state[pin];
 }
 static void adc_select_input(unsigned channel) { adc_channel = channel; }
-static uint16_t adc_read(void) { return adc_values[adc_channel]; }
+static uint16_t adc_read(void) {
+  adc_core_mask |= 1u << test_core;
+  return adc_values[adc_channel];
+}
 
 static int i2c_write_timeout_us(int bus, uint8_t address, const uint8_t *data, size_t size,
                                 bool restart, unsigned timeout) {
@@ -143,7 +153,7 @@ static void flash_range_program(uint32_t offset, const uint8_t *data, size_t siz
   uint8_t *page = FLASH_VIEW(offset);
   for (size_t i = 0; i < size && i < flash_program_bytes; ++i) page[i] &= data[i];
 }
-#define watchdog_update() ((void)0)
+#define watchdog_update() ((void)(watchdog_core_mask |= 1u << test_core))
 #define watchdog_enable_caused_reboot() false
 #define watchdog_enable(delay, debug) ((void)(delay), (void)(debug))
 #define watchdog_disable() ((void)0)
@@ -152,7 +162,7 @@ static void flash_range_program(uint32_t offset, const uint8_t *data, size_t siz
 #define tusb_init(port, init) ((void)(port), (void)(init), true)
 #define tud_disconnect() ((void)0)
 #define tud_connect() ((void)0)
-#define tud_task() ((void)0)
+#define tud_task() ((void)(usb_core_mask |= 1u << test_core))
 #define tud_cdc_connected() false
 #define tud_cdc_write_available() 0u
 #define tud_cdc_available() 0u
