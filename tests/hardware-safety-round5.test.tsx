@@ -69,6 +69,29 @@ test("bottom PD input and eFuse output copper maintain 0.5 mm separation", () =>
   expect(copper.gapBetweenNets("VBUS_RAW", "VBUS_FUSED", "bottom")).toBeGreaterThanOrEqual(0.5)
 })
 
+test("the auxiliary supply's inner-layer feed is at least 0.6 mm wide", () => {
+  const vbus = board.db.source_net.list().find(net => net.name === "VBUS_FUSED")
+  expect(vbus).toBeDefined()
+  const ids = new Set(board.db.source_trace.list()
+    .filter(trace => trace.connected_source_net_ids.includes(vbus!.source_net_id))
+    .map(trace => trace.source_trace_id))
+  const feedWidths = board.db.pcb_trace.list()
+    .filter(trace => trace.source_trace_id && ids.has(trace.source_trace_id))
+    .flatMap(trace => trace.route)
+    .filter(point => point.route_type === "wire")
+    .filter(point => point.layer === "inner2")
+    .map(point => point.width)
+  expect(feedWidths.length).toBeGreaterThan(1)
+  expect(Math.min(...feedWidths)).toBeGreaterThanOrEqual(0.6)
+})
+
+test("the programming USB reference layer has one continuous ground region", () => {
+  const ground = board.db.source_net.list().find(net => net.name === "GND")
+  expect(ground).toBeDefined()
+  expect(board.db.pcb_copper_pour.list().filter(pour =>
+    pour.layer === "inner2" && pour.source_net_id === ground!.source_net_id)).toHaveLength(1)
+})
+
 test("bottom SMD lands clear plated through-hole lands by 1 mm", () => {
   expect(copper.bottomSmdToPthGaps(1)).toEqual([])
 })
