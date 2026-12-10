@@ -1,13 +1,13 @@
 import { Fragment } from "react"
 import { connectorPlacements } from "../assembly/connector-placement"
 import { B3B_PH_K_S_LF__SN_ as HotProbeHeader } from "../../imports/B3B_PH_K_S_LF__SN_"
-import { B4B_XH_A_BK_LF__SN_ as ColdProbeHeader } from "../../imports/B4B_XH_A_BK_LF__SN_"
+import { B04B_XASK_1_LF__SN_ as ColdProbeHeader } from "../../imports/B04B_XASK_1_LF__SN_"
 import { PESD3V3S2UT_215 as ProbeClamp } from "../../imports/PESD3V3S2UT_215"
 import { ERJ_UP3F1000V as ProbeSupplyResistor } from "../../imports/ERJ_UP3F1000V"
 import { CC0603KRX7R9BB104 as Capacitor100nF } from "../parts/C14663"
 import { A_0603WAF1001T5E as Resistor0603 } from "../../imports/A_0603WAF1001T5E"
 
-// One externally powered DS18B20 per port. XH position 4 carries no probe wire.
+// One externally powered DS18B20 per port. XA position 4 carries no probe wire.
 export function TemperaturePorts() {
   return <>
     <HotProbeHeader name="J_HOT_SENSOR" {...connectorPlacements.J_HOT_SENSOR}
@@ -17,12 +17,12 @@ export function TemperaturePorts() {
       schX={10} schY={-5} schSheetName="SENSORS" noConnect={["pin4"]}
       connections={{ pin1: "net.COLD_PROBE_3V3", pin2: "net.COLD_SENSOR_DATA", pin3: "net.GND" }} />
     {([
-      { side: "HOT", schY: 4, pullY: 10, seriesY: 6, capX: 19, capY: 3, limitX: 24.6, limitY: 7.55, clampX: 27.8, clampY: 4.8 },
-      { side: "COLD", schY: -5, pullY: -5.3, seriesY: -10.7, capX: 22.4, capY: -2, limitX: 24.6, limitY: -3.9, clampX: 23.6, clampY: -13.2 },
-    ] as const).map(({ side, schY, pullY, seriesY, capX, capY, limitX, limitY, clampX, clampY }) => {
+      { side: "HOT", schY: 4, pullY: 10, seriesY: 6, pullX: 20.65, capX: 19, capY: 3, limitX: 21.3, limitY: 7.85, clampX: 39.66, clampY: 10 },
+      { side: "COLD", schY: -5, pullY: -5.3, seriesY: -10.7, pullX: 22.4, capX: 22.4, capY: -2, limitX: 19.0, limitY: -5.0, clampX: 38.0, clampY: -8.08 },
+    ] as const).map(({ side, schY, pullX, pullY, seriesY, capX, capY, limitX, limitY, clampX, clampY }) => {
       const supply = `net.${side}_PROBE_3V3`, data = `net.${side}_SENSOR_DATA`
       return <Fragment key={side}>
-        <Resistor0603 schSheetName="SENSORS" name={`R_${side}_PULLUP`} resistance="4.7k" pcbX={22.4} pcbY={pullY}
+        <Resistor0603 schSheetName="SENSORS" name={`R_${side}_PULLUP`} resistance="4.7k" pcbX={pullX} pcbY={pullY}
           schX={-1} schY={schY + 0.7} schRotation={270}
           manufacturerPartNumber="0603WAF4701T5E" supplierPartNumbers={{ jlcpcb: ["C23162"] }}
           connections={{ pin1: "net.CTRL_3V3", pin2: data }} />
@@ -37,7 +37,7 @@ export function TemperaturePorts() {
           connections={{ pin1: supply, pin2: "net.GND" }} />
         <ProbeClamp schSheetName="SENSORS" name={`U_${side}_ESD`} pcbX={clampX} pcbY={clampY}
           schX={4} schY={schY - 2}
-          connections={{ pin1: data, pin2: supply, pin3: "net.GND" }} />
+          connections={{ pin1: supply, pin2: data, pin3: "net.GND" }} />
       </Fragment>
     })}
   </>

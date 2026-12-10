@@ -44,7 +44,7 @@ export function StatusAndDebug() {
       connections={{ pin1: "net.SWCLK" }} />
 
     <testpoint name="TP_BOOTSEL" schX={0.75} schY={0} schRotation={0} footprintVariant="pad" padDiameter={1.5} doNotPlace
-      pcbStyle={{ silkscreenTextVisibility: "hidden" }} pcbX={-9.5} pcbY={-5.5} schSheetName="DEBUG"
+      pcbStyle={{ silkscreenTextVisibility: "hidden" }} pcbX={7.5} pcbY={-34.6} schSheetName="DEBUG"
       connections={{ pin1: "net.BOOTSEL_PAD" }} />
 
     <testpoint name="TP_RUN" schX={5.25} schY={0} schRotation={0} footprintVariant="pad" padDiameter={1.5} doNotPlace
@@ -62,10 +62,6 @@ export function StatusAndDebug() {
     <testpoint name="TP_5V" schX={9.75} schY={-3} schRotation={0} footprintVariant="pad" padDiameter={1.5} doNotPlace
       pcbStyle={{ silkscreenTextVisibility: "hidden" }} pcbX={-22} pcbY={-18.699976} schSheetName="DEBUG"
       connections={{ pin1: "net.LOGIC_5V" }} />
-
-    <testpoint name="TP_EN" schX={0.75} schY={-6} schRotation={0} footprintVariant="pad" padDiameter={1.5} doNotPlace
-      pcbStyle={{ silkscreenTextVisibility: "hidden" }} pcbX={8.8} pcbY={-8} schSheetName="DEBUG"
-      connections={{ pin1: "net.DRIVER_ENABLE" }} />
 
     <testpoint name="TP_SCL" schX={-8.25} schY={-9} schRotation={0} footprintVariant="pad" padDiameter={1.5} doNotPlace
       pcbStyle={{ silkscreenTextVisibility: "hidden" }} pcbX={-11} pcbY={-7.8} schSheetName="DEBUG"

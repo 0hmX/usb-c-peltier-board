@@ -1,14 +1,18 @@
 import { assembly } from "tscircuit"
+import { enclosureParts, moduleCenter } from "./enclosure-models"
 import { GeneralPdDriverBoard } from "../board/general-pd"
-import { moduleModel, usbPdCable, usbProgramCable, tecPositiveLead, tecNegativeLead, hotProbe, coldProbe, hotProbeCable, coldProbeCable, fan, fanCable } from "./models"
+import { insulatingMountModel, moduleModel, usbPdCable, usbProgramCable, tecPositiveLead, tecNegativeLead, hotProbe, coldProbe, hotProbeCable, coldProbeCable, fan, fanCable } from "./models"
 
 // CAD-only accessories do not add PCB components, electrical ports or JLC BOM
 // entries. Native assembly.cable cannot attach to generic parts/loose TEC leads.
 export function GeneralPdDriverAssembly({ schematicDisabled = false }: { schematicDisabled?: boolean } = {}) {
   return <assembly.device name="GENERAL_PD_ASSEMBLY">
     <GeneralPdDriverBoard schematicDisabled={schematicDisabled} />
+    <assembly.part name="INSULATING_MOUNT" displayName="Insulating sheet and five 8 mm prototype standoffs"
+      cadModel={{ jscad: insulatingMountModel, positionOffset: { x: 0, y: 0, z: 0 },
+        modelOriginPosition: { x: 0, y: 0, z: 0 }, modelUnitToMmScale: 1 }} />
     <assembly.part name="TEC_DEFAULT" displayName="HiLetgo TEC1-12706 · 40 × 40 × 3.6 mm listing envelope"
-      cadModel={{ jscad: moduleModel, positionOffset: { x: 112, y: 24, z: 1.8 },
+      cadModel={{ jscad: moduleModel, positionOffset: { x: moduleCenter[0], y: moduleCenter[1], z: moduleCenter[2] },
         modelOriginPosition: { x: 0, y: 0, z: 0 }, modelUnitToMmScale: 1 }} />
     <assembly.part name="USB_PD_CABLE" displayName="Cable Matters 201440 · PD power · envelope"
       cadModel={{ jscad: usbPdCable.model,
@@ -47,5 +51,9 @@ export function GeneralPdDriverAssembly({ schematicDisabled = false }: { schemat
       cadModel={{ jscad: fanCable.model,
         positionOffset: { x: fanCable.boardPoint[0], y: fanCable.boardPoint[1], z: fanCable.boardPoint[2] },
         modelOriginPosition: { x: 0, y: 0, z: 0 }, modelUnitToMmScale: 1 }} />
+    {enclosureParts.map(({ name, displayName, model }) =>
+      <assembly.part key={name} name={name} displayName={displayName}
+        cadModel={{ jscad: model, positionOffset: { x: 0, y: 0, z: 0 },
+          modelOriginPosition: { x: 0, y: 0, z: 0 }, modelUnitToMmScale: 1 }} />)}
   </assembly.device>
 }
