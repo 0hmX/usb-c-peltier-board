@@ -129,8 +129,8 @@ export function AdjustablePowerStage() {
       connections={{ pin1: "net.DRIVER_COMP", pin2: "net.GND" }} />
     {/* Independent UVLO rejects 5 V even if the MCU releases its reset clamp.
         PD fault and the reset/watchdog clamp pull DRIVER_ENABLE low. */}
-    <Resistor0603 name="R_DRIVER_EN_TOP" schX={-10} schY={-3.8} schRotation={270} resistance="130k"
-      manufacturerPartNumber="0603WAF1303T5E" supplierPartNumbers={{ jlcpcb: ["C22795"] }} pcbX={4} pcbY={3} pcbRotation={0} layer="top" schSheetName="POWER"
+    <Resistor0603 name="R_DRIVER_EN_TOP" schX={-10} schY={-3.8} schRotation={270} resistance="91k"
+      manufacturerPartNumber="0603WAF9102T5E" supplierPartNumbers={{ jlcpcb: ["C23265"] }} pcbX={4} pcbY={3} pcbRotation={0} layer="top" schSheetName="POWER"
       connections={{ pin1: "net.VBUS_QUALIFIED", pin2: "net.DRIVER_ENABLE" }} />
     <Resistor0603 name="R_DRIVER_EN_BOTTOM" schX={-10} schY={-5.6} schRotation={270} resistance="10k"
       manufacturerPartNumber="0603WAF1002T5E" supplierPartNumbers={{ jlcpcb: ["C25804"] }} pcbX={4} pcbY={1} pcbRotation={0} layer="top" schSheetName="POWER"

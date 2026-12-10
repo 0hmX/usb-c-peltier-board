@@ -18,14 +18,14 @@ beforeAll(async () => {
 }, FIXTURE_RENDER_TIMEOUT)
 
 describe("complete PCB routing", () => {
-  test("routing preserves the named pins, NC pins and electrical net partition with the round 5b protection and interlock", () => {
+  test("routing preserves the named pins, NC pins and electrical net partition with the PD contract interface", () => {
     // Canonical {net names, component.pin groups} excludes placement and copper.
-    const protectionNetlist = "39d24aad72920f4139da5c90c6ac3786f416e05b14e04e64ed937586ffbafdcf"
+    const expectedNetlist = "48f3d6a3e36ee1f456131c1ec478482c5a9ccb8a337d541284e3f6522942688e"
     expect(createHash("sha256").update(sourceConnectivity(circuit.getCircuitJson()).signature).digest("hex"))
-      .toBe(protectionNetlist)
-    expect(physical.requiredPortCount).toBe(588)
-    expect(physical.groups).toHaveLength(112)
-    expect(physical.ignoredNcPortCount).toBe(50)
+      .toBe(expectedNetlist)
+    expect(physical.requiredPortCount).toBe(608)
+    expect(physical.groups).toHaveLength(116)
+    expect(physical.ignoredNcPortCount).toBe(48)
     // Physical package metal is limited to the original connector shells and
     // verified USBLC6 flow-through conductors; it cannot stand in for PCB wires.
     const packageMetal = [

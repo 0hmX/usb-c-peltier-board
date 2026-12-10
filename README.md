@@ -2,7 +2,14 @@
 
 An adjustable **voltage and current limited power driver** for two-wire DC Peltier modules, with two USB-C ports: **PD POWER** for the load and **USB PROGRAM** for firmware and serial configuration. The default module is one **HiLetgo TEC1-12706 from Amazon**, with a **12 V / 3.0 A enclosure commissioning profile**. Control uses an **RP2040** with a 12 MHz crystal and 16 MiB QSPI flash. Two **DS18B20 probe ports** monitor the hot and cold sides, and a keyed PC fan header provides fixed **12 V / 0.30 A** fan power. A latching panel **STOP** and a hot-side thermostat form an interlock that clamps converter enable and reports an open loop on GPIO11.
 
-Nominal settings cover **2.1–15 V**, **0.50–6.00 A**, and **72 W maximum V × I**. Use a **100 W, 20 V / 5 A USB-C PD source** and **5 A electronically marked cable**. The converter's hardware feedback loop limits current. Firmware derates the output using measured PD voltage so estimated total input stays within 4.1 A, including fan and logic power.
+Nominal settings cover **2.1–15 V**, **0.50–6.00 A**, and **72 W maximum V × I**. Use a USB-C PD charger with a **fixed 20 V or 15 V PDO offering at least 3 A**. The board prefers 20 V and requests 3 A. This includes 60–65 W chargers offering 20 V / 3 A on the connected port, plus 15 V / 3 A chargers. Use a cable rated for at least 3 A. Charger wattage alone does not establish PDO compatibility.
+
+| Board contract | Nominal input | Estimated TEC output budget |
+| --- | ---: | ---: |
+| 15 V / 3 A | 45 W | 31.5 W |
+| 20 V / 3 A | 60 W | 44.2 W |
+
+The estimates apply the firmware's 8 W allowance for the fan and logic and 85% converter efficiency, before current-step rounding. The 12 V fan rail requires a higher input than a 9 V charger can supply. The revised board awaits bench validation.
 
 ## Configure and start over USB
 

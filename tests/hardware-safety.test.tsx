@@ -43,7 +43,7 @@ test("five M3 standoffs have 7.5 mm all-layer keepouts and 3 mm edge webs", () =
 test("top silkscreen identifies power, probe wiring and safety controls", () => {
   const labels = circuit.db.pcb_silkscreen_text.list().filter(label => label.layer === "top")
     .map(label => label.text)
-  for (const text of ["TEC+", "TEC-", "HOT", "COLD", "PD 20V", "PROG", "FAN", "1", "STOP", "THERMO",
+  for (const text of ["TEC+", "TEC-", "HOT", "COLD", "PD IN", "PROG", "FAN", "1", "STOP", "THERMO",
     "HOT SURFACES", "DISCONNECT USB BEFORE WIRING"]) {
     expect(labels).toContain(text)
   }

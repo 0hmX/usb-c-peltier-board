@@ -30,11 +30,12 @@ describe("general USB-C PD Peltier driver", () => {
     const nameOf = (id: string) => parts.find(part => part.source_component_id === id)?.name ?? id
     expect(placed.filter(part => part.layer === "bottom").map(part => nameOf(part.source_component_id)).sort())
       .toEqual([
-        "C_PD_EFUSE_SLEW", "C_PD_SURGE_IN", "C_PROGRAM_RAW", "C_THERM_GATE", "D_FUSED_TVS",
+        "C_PD_3V3_HF2", "C_PD_EFUSE_SLEW", "C_PD_HPI_SWITCH", "C_PD_SURGE_IN", "C_PROGRAM_RAW", "C_THERM_GATE", "D_FUSED_TVS",
         "D_PROGRAM_OVP_EN", "D_PROGRAM_TVS", "D_VBUS_TVS", "F_FAN", "Q_INTERLOCK_KILL", "Q_LOOP_OK", "Q_MCU_RELEASE",
         "Q_THERM_SERIES", "R_EFUSE_FLT_PULLUP", "R_EN_REF_BOTTOM", "R_EN_REF_TOP", "R_INTERLOCK_BIAS", "R_INTERLOCK_KILL_OFF", "R_INTERLOCK_RECEIVE", "R_PD_ILIM",
-        "R_PD_OVP_HIGH", "R_PD_OVP_LOW", "R_PROGRAM_ILIM", "R_PROGRAM_OVLO_BOTTOM", "R_PROGRAM_OVLO_TOP",
-        "R_PROGRAM_OVP_EN", "R_THERM_GATE_FILTER", "R_THERM_GATE_OFF", "U_PD_EFUSE", "U_PROGRAM_OVP",
+        "R_PD_ISNK_COARSE_BOTTOM", "R_PD_ISNK_COARSE_TOP", "R_PD_OVP_HIGH", "R_PD_OVP_LOW",
+        "R_PD_VBUS_MIN_BOTTOM", "R_PD_VBUS_MIN_TOP", "R_PROGRAM_ILIM", "R_PROGRAM_OVLO_BOTTOM", "R_PROGRAM_OVLO_TOP",
+        "R_PROGRAM_OVP_EN", "R_THERM_GATE_FILTER", "R_THERM_GATE_OFF", "U_PD_EFUSE", "U_PD_HPI_SWITCH", "U_PROGRAM_OVP",
       ])
     const outOfBounds = placed.filter(part =>
       Math.abs(part.center.x - board.center.x) + part.width / 2 > width / 2 + 0.01 ||
@@ -110,16 +111,20 @@ describe("general USB-C PD Peltier driver", () => {
     }
   })
 
-  test("20 V / 5 A PD qualification is the only input to the load converter", () => {
+  test("PD qualification gates the input to the load converter", () => {
     // Count the complete directly exposed capacitor bank, rather than one
     // designator: USB-C legacy attachment allows at most 10uF on raw VBUS.
     const rawCapacitanceF = directCapacitance("PD_SURGE_IN") + directCapacitance("VBUS_RAW")
     expect(rawCapacitanceF).toBeGreaterThan(0)
     expect(rawCapacitanceF * 1.2).toBeLessThanOrEqual(10e-6)
     expect(component("J_USB").manufacturer_part_number).toBe("USB4085-GF-A")
-    for (const pin of [1, 2, 5, 23]) expect(pinNet("U_PD", pin)).toBe("PD_3V3")
+    for (const pin of [2, 23]) expect(pinNet("U_PD", pin)).toBe("PD_3V3")
     expect(pinNet("U_PD", 6)).toBe("GND")
     expect(pinNet("U_PD", 18)).toBe("VBUS_FUSED")
+    expect(pinNet("U_PD", 12)).toBe("PD_HPI_SDA")
+    expect(pinNet("U_PD", 13)).toBe("PD_HPI_SCL")
+    expect(Array.from({ length: 8 }, (_, pin) => pinNet("U_PD_HPI_SWITCH", pin + 1)))
+      .toEqual(["PD_HPI_SDA", "I2C_SDA", "PD_3V3", "GND", "PD_HPI_SCL", "I2C_SCL", "PD_3V3", "PD_3V3"])
     for (const pin of [16, 17]) expect(pinNet("U_PD", pin)).toBeUndefined()
     expect(pinNet("J_USB", 1)).toBe("CC1")
     expect(pinNet("J_USB", 14)).toBe("CC2")
@@ -164,7 +169,8 @@ describe("USB-C charger compatibility", () => {
     }
     // Allow at least 0.5 V of path drop at 15 V −5%. The independent
     // divider must also hold the converter off on a 9 V supply.
-    expect(1.23 * (1 + top.resistance / bottom.resistance)).toBeLessThan(13.75)
-    expect(1.23 * (1 + top.resistance / bottom.resistance)).toBeGreaterThan(9.45)
+    const ratio = top.resistance / bottom.resistance
+    expect(1.26 * (1 + ratio * 1.01 / 0.99)).toBeLessThan(13.75)
+    expect(1.20 * (1 + ratio * 0.99 / 1.01)).toBeGreaterThan(9.45)
   })
 })
