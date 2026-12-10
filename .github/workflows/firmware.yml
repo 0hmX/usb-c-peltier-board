@@ -1,0 +1,17 @@
+name: Firmware
+
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Host control tests
+        run: python3 -m unittest discover -s firmware/host -p 'test_*.py'
+      - name: Native firmware safety tests
+        if: always()
+        run: sh firmware/test/run-safety-tests.sh

@@ -12,6 +12,8 @@
 #define FLASH_SECTOR_SIZE 4096u
 #define ADC_CS_ERR_BITS (1u << 9)
 #define count_of(array) (sizeof(array) / sizeof((array)[0]))
+#define TEST_EFUSE_FLT_PIN 12u
+#define TEST_LOOP_TEST_PIN 14u
 #define GPIO_IRQ_EDGE_FALL 4u
 #define GPIO_IRQ_EDGE_RISE 8u
 enum { GPIO_IN, GPIO_OUT, GPIO_FUNC_I2C, TUSB_ROLE_DEVICE, TUSB_SPEED_FULL };
@@ -39,6 +41,9 @@ static size_t flash_program_bytes;
 static uint32_t flash_erase_ms;
 /* A negative override follows the hardware EN clamps. */
 static int en_override;
+static bool loop_test_opens, loop_test_releases, loop_test_en_stuck;
+static unsigned loop_test_pulses, mode_off_writes;
+static uint32_t en_requested_at, en_rise_delay_ms;
 #define FLASH_VIEW(offset) (flash_data + ((offset) - (PICO_FLASH_SIZE_BYTES - sizeof flash_data)))
 
 static uint32_t get_absolute_time(void) { return now_ms; }
@@ -48,6 +53,16 @@ static void sleep_ms(uint32_t delay) { now_ms += delay; }
 static void gpio_put(unsigned pin, bool value) {
   bool was_high = gpio_state[pin];
   gpio_state[pin] = value;
+  if (pin == PD_PERMISSION_PIN && value && !was_high) en_requested_at = now_ms;
+  if (pin == TEST_LOOP_TEST_PIN && was_high != value) {
+    if (value) ++loop_test_pulses;
+    if (value ? loop_test_opens : loop_test_releases) gpio_put(PD_INTERLOCK_PIN, value);
+  }
+  if (pin == PD_INTERLOCK_PIN && value && !was_high) {
+    /* EN below 0.4 V resets the TPS55289 registers (§7.3.2, §7.6). */
+    const uint8_t defaults[] = {0xA4, 0x01, 0xE4, 0x01, 0x03, 0xE0, 0x20, 0x03};
+    memcpy(converter_registers, defaults, sizeof defaults);
+  }
   uint32_t event = value ? GPIO_IRQ_EDGE_RISE : GPIO_IRQ_EDGE_FALL;
   if (was_high != value && gpio_irq_callback && (irq_events[pin] & event)) gpio_irq_callback(pin, event);
 }
@@ -61,7 +76,9 @@ static void gpio_set_irq_enabled_with_callback(unsigned pin, uint32_t events, bo
 }
 static bool gpio_get(unsigned pin) {
   if (pin == PD_DRIVER_EN_SENSE_PIN) {
-    return en_override < 0 ? gpio_state[PD_PERMISSION_PIN] && !gpio_state[PD_INTERLOCK_PIN] : en_override != 0;
+    if (en_override >= 0) return en_override != 0;
+    bool clamped = gpio_state[PD_INTERLOCK_PIN] && !(loop_test_en_stuck && gpio_state[TEST_LOOP_TEST_PIN]);
+    return gpio_state[PD_PERMISSION_PIN] && !clamped && now_ms - en_requested_at >= en_rise_delay_ms;
   }
   return gpio_state[pin];
 }
@@ -71,6 +88,7 @@ static uint16_t adc_read(void) { return adc_values[adc_channel]; }
 static int i2c_write_timeout_us(int bus, uint8_t address, const uint8_t *data, size_t size,
                                 bool restart, unsigned timeout) {
   (void)bus; (void)address; (void)restart; (void)timeout;
+  if (size == 2 && data[0] == 6 && data[1] == 0x30) ++mode_off_writes;
   if (!i2c_ok) return -1;
   read_register = data[0];
   if (size == 2) {

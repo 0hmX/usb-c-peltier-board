@@ -19,11 +19,12 @@
 #define PD_TARGET_INPUT_MIN_CC (-5500) /* Legacy command and v2 record range. */
 #define PD_TARGET_MIN_CC 1000
 #define PD_COLD_FLOOR_SIXTEENTHS_C (PD_TARGET_MIN_CC * 16 / 100)
-#define PD_TARGET_MAX_CC 12500
+#define PD_TARGET_MAX_CC (PD_COLD_LIMIT_SIXTEENTHS_C * 100 / 16)
 #define PD_MAX_KP 2000u
 #define PD_MAX_KI 200u
 #define TPS_ADDRESS 0x75u
 #define TPS_IOUT_LIMIT 0x02u
+#define TPS_MODE_REG 0x06u
 #define TPS_MODE_OFF 0x30u
 #define TPS_MODE_ON 0xB0u
 #define TPS_INTERNAL_FB 0x02u

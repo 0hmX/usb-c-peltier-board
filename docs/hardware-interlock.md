@@ -1,6 +1,6 @@
 # STOP and thermal interlock
 
-Use the hardware revision with firmware that implements the active-high open-loop input on GP11, EN readback on GP13 and filtered fan tach on GP10. [Firmware PR #59](https://github.com/0hmX/usb-c-peltier-board/pull/59)
+Use firmware matched to the board revision with filtered tach on GP10, open-loop readback on GP11, input eFuse FLT on GP12, EN readback on GP13 and the loop test output on GP14. [Firmware build and operating instructions](../firmware/README.md)
 
 | Connection | Harness | Normal state |
 | --- | --- | --- |
@@ -19,6 +19,8 @@ With any series element open, Q_INTERLOCK_KILL pulls TPS55289 EN low regardless 
 Bolt the 67L070 mounting tab to a flat hot-side heat spreader close to the TEC. Fill surface irregularities with a thin layer of thermal compound. The selected part opens at 65–75 °C and has a nominal 50 °C reset. Insulate and strain-relieve both terminals. Mount the mushroom on the enclosure panel where the operator can reach it without reaching around any cables, fan or hot surface. [STOP and 8 A DC power thermostat harness](enclosure.md#stop-and-thermostat-harness) · [Sensata thermostat data and mounting drawing](https://www.sensata.com/sites/default/files/a/sensata-6700%20series-subminiature%20bimetal%20disc%20thermostat-datasheet.pdf)
 
 A 2.2 kΩ base-emitter resistor on Q_LOOP_OK keeps the open loop from responding to small leakage currents. The 10 kΩ GPIO11 pull-up sits on the diode side of the 1 kΩ sense resistor. Configure GPIO11 without an internal pull; the external resistor defines the open level and avoids a closed-loop drop across the sense resistor.
+
+At RUN, firmware verifies OE is clear, pulses GP14 HIGH to open the loop, and checks that GP11 goes HIGH and GP13 goes LOW. It drops permission and releases GP14, then checks that GP11 returns LOW. A failed sequence latches `INTERLOCK_SELFTEST`.
 
 Pole A of the mushroom and the separate 70 °C power thermostat open TEC+ in the harness. A series Y2F thermal link permanently opens TEC+ if the power thermostat fails closed and the thermal link reaches its own trip temperature. The ADCs measure on the board side of both contacts. The TLV3012B compares the actual TPS55289 EN node with a nominal 0.877 V threshold derived from its 1.242 V reference through a 100 kΩ / 240 kΩ divider and drives GP13 at 3.3 V logic levels. A 100 kΩ input resistor isolates the existing EN divider from sense-input faults. The TPS26630 FLT output sinks GPIO12 on a fault. An external 10 kΩ pull-up to CTRL_3V3 sets the inactive level. Use J_TEC only with a passive TEC harness. Disconnect both USB sources for service because STOP opens the harness downstream of the board’s J_TEC terminals. [Comparator datasheet](https://www.ti.com/lit/ds/symlink/tlv3012.pdf)
 
