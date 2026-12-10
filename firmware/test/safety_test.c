@@ -41,7 +41,7 @@ static void reset_fixture(void) {
   flash_valid = true;
   memset(flash_data, 0xFF, sizeof flash_data);
   flash_programs = flash_erases = flash_erase_ms = 0;
-  path_override = en_override = -1;
+  en_override = -1;
   flash_program_bytes = FLASH_PAGE_SIZE;
   scan_journal();
   gpio_init_safe();
@@ -303,7 +303,7 @@ static void stalled_fan(void) {
 static void interlock_open_between_polls(void) {
   run_cool();
   gpio_put(PD_INTERLOCK_PIN, true);
-  CHECK(!gpio_get(PD_TEC_PATH_SENSE_PIN) && !gpio_get(PD_DRIVER_EN_SENSE_PIN));
+  CHECK(!gpio_get(PD_DRIVER_EN_SENSE_PIN));
   now_ms += 6;
   gpio_put(PD_INTERLOCK_PIN, false);
   safety_tick(true);
@@ -517,6 +517,14 @@ static void stop_survives_por(void) {
   CHECK(!active && !gpio_state[PD_PERMISSION_PIN]);
   CHECK(strstr(send("STATUS"), "\"stopped\":1") != NULL);
   CHECK(strcmp(send("START"), "OK RUN\r\n") == 0);
+}
+
+static void retired_fault_survives_por(void) {
+  const safety_record record = {1u, 19u, ~1u, ~19u};
+  memcpy(flash_data, &record, sizeof record);
+  power_on_reset();
+  CHECK(session.safety_latched && !gpio_state[PD_PERMISSION_PIN]);
+  CHECK(strstr(send("STATUS"), "\"fault\":\"RESET_OR_PROTECTION\"") != NULL);
 }
 
 static void fault_survives_por(void) {
@@ -922,22 +930,14 @@ static void passive_tec_voltage_in_off(void) {
   safety_seconds(1, 39, 14, true);
   expect_trip("OUTPUT_PRESENT");
 }
-static void stuck_on_sense(int *override, const char *reason) {
+static void stuck_en_off_command(void) {
   adc_values[0] = adc_values[1] = 0;
   spin_up();
   hot_sample(25 * 16);
   cold_sample(25);
-  *override = 1;
+  en_override = 1;
   CHECK(strcmp(send("RUN"), "ERR RUN_CHECK_STATUS\r\n") == 0);
-  expect_trip(reason);
-}
-static void stuck_path_off_command(void) { stuck_on_sense(&path_override, "TEC_PATH_SENSE"); }
-static void stuck_en_off_command(void) { stuck_on_sense(&en_override, "DRIVER_EN_SENSE"); }
-static void missing_path_during_run(void) {
-  begin_trace(25, 25);
-  path_override = 0;
-  trace_second(26, 24);
-  expect_trip("TEC_PATH_SENSE");
+  expect_trip("DRIVER_EN_SENSE");
 }
 static void missing_en_during_run(void) {
   begin_trace(25, 25);
@@ -1081,6 +1081,7 @@ int main(void) {
     {"TARGET reports clamping to the 10 C floor", minimum_target},
     {"USB STOP survives POR with all watchdog scratch cleared", stop_survives_por},
     {"protective fault survives POR, CLEAR and PD reattachment", fault_survives_por},
+    {"retired fault code retains the restart inhibit", retired_fault_survives_por},
     {"NC interlock opening kills immediately and requires USB rearm", open_interlock},
     {"HOT detachment after the initial check is detected", late_hot_detach},
     {"warm restart tolerates modest HOT cooldown", warm_restart},
@@ -1110,9 +1111,7 @@ int main(void) {
     {"collapsed voltage and current trip during RUN", collapsed_output},
     {"energized output while OFF latches and blocks RUN", output_present_while_off},
     {"OFF accepts passive TEC voltage and detects excess", passive_tec_voltage_in_off},
-    {"stuck-on TEC switch blocks RUN", stuck_path_off_command},
     {"stuck-high converter EN blocks RUN", stuck_en_off_command},
-    {"missing TEC switch conduction during RUN latches", missing_path_during_run},
     {"missing converter EN during RUN latches", missing_en_during_run},
     {"thermal reversal is tracked across TEMP off intervals", reversal_across_temperature_pulses},
     {"input voltage droop derates the applied current limit", input_budget_tracks_pd_voltage},

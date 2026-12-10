@@ -6,9 +6,9 @@ Nominal settings cover **2.1–15 V**, **0.50–6.00 A**, and **72 W maximum V �
 
 ## Configure and start over USB
 
-These instructions target the planned board with a separate TEC power switch and converter EN clamp. The firmware reads FAN_TACH on GP10, the filtered NC interlock on GP11, and TEC switch and EN readback on GP12 and GP13.
+These instructions target the board revision with an off-board latching STOP. One contact opens TEC+ in the harness. Its second contact opens the normally closed interlock, which clamps converter EN while the fan stays powered by qualified PD. Firmware reads FAN_TACH on GP10, the filtered interlock on GP11 and converter EN on GP13.
 
-1. Fit the Peltier's hot-side heatsink and connect its two factory leads to `J_TEC`, with the intended cooling polarity.
+1. Fit the Peltier's hot-side heatsink and connect it to `J_TEC` through the STOP harness, with the intended cooling polarity.
 2. Connect a computer to **USB PROGRAM**. Install the host tool's requirements, then run `python3 firmware/host/control.py configure 12.0 4.0` from the repository root.
 3. Connect **PD POWER** and close the interlock loop. After PD and fan qualification, run `python3 firmware/host/control.py run` with fresh HOT and COLD readings. The programming cable can be removed while the output runs.
 

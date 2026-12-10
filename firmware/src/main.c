@@ -59,7 +59,7 @@ typedef enum {
   FAULT_COLD_OVERTEMP = 12, FAULT_POLARITY_OR_PROBE_SWAP = 13,
   FAULT_PROBE_DETACHED = 14, FAULT_FAN = 15, FAULT_STOP = 16,
   FAULT_INTERLOCK = 17, FAULT_COLD_FLOOR = 18,
-  FAULT_TEC_PATH = 19, FAULT_DRIVER_EN = 20, FAULT_OUTPUT_LOST = 21, FAULT_OUTPUT_PRESENT = 22
+  FAULT_RETIRED_TEC_PATH = 19, FAULT_DRIVER_EN = 20, FAULT_OUTPUT_LOST = 21, FAULT_OUTPUT_PRESENT = 22
 } fault_code;
 static const char *const fault_names[] = {
   [FAULT_NONE] = "NONE", [FAULT_ADC] = "ADC", [FAULT_PD] = "PD",
@@ -70,7 +70,7 @@ static const char *const fault_names[] = {
   [FAULT_POLARITY_OR_PROBE_SWAP] = "POLARITY_OR_PROBE_SWAP",
   [FAULT_PROBE_DETACHED] = "PROBE_DETACHED", [FAULT_FAN] = "FAN_FAULT",
   [FAULT_STOP] = "STOP", [FAULT_INTERLOCK] = "INTERLOCK_OPEN", [FAULT_COLD_FLOOR] = "COLD_FLOOR",
-  [FAULT_TEC_PATH] = "TEC_PATH_SENSE", [FAULT_DRIVER_EN] = "DRIVER_EN_SENSE",
+  [FAULT_RETIRED_TEC_PATH] = "RESET_OR_PROTECTION", [FAULT_DRIVER_EN] = "DRIVER_EN_SENSE",
   [FAULT_OUTPUT_LOST] = "OUTPUT_LOST", [FAULT_OUTPUT_PRESENT] = "OUTPUT_PRESENT"
 };
 
@@ -281,10 +281,9 @@ static void gpio_init_safe(void) {
   interlock_open_us = time_us_32();
   interlock_high = gpio_get(PD_INTERLOCK_PIN);
   gpio_set_irq_enabled(PD_INTERLOCK_PIN, GPIO_IRQ_EDGE_RISE | GPIO_IRQ_EDGE_FALL, true);
-  const unsigned readbacks[] = {PD_TEC_PATH_SENSE_PIN, PD_DRIVER_EN_SENSE_PIN};
-  for (unsigned i = 0; i < count_of(readbacks); ++i) {
-    gpio_init(readbacks[i]); gpio_set_dir(readbacks[i], GPIO_IN); gpio_pull_down(readbacks[i]);
-  }
+  gpio_init(PD_DRIVER_EN_SENSE_PIN);
+  gpio_set_dir(PD_DRIVER_EN_SENSE_PIN, GPIO_IN);
+  gpio_pull_down(PD_DRIVER_EN_SENSE_PIN);
   i2c_init(i2c0, 100000);
   gpio_set_function(PD_I2C_SDA_PIN, GPIO_FUNC_I2C); gpio_set_function(PD_I2C_SCL_PIN, GPIO_FUNC_I2C);
   gpio_disable_pulls(PD_I2C_SDA_PIN); gpio_disable_pulls(PD_I2C_SCL_PIN); /* Board has external pull-ups. */
@@ -365,9 +364,7 @@ static bool release_permission(void) {
   return closed;
 }
 static fault_code readback_fault(bool commanded) {
-  if (gpio_get(PD_TEC_PATH_SENSE_PIN) != commanded) return FAULT_TEC_PATH;
-  if (gpio_get(PD_DRIVER_EN_SENSE_PIN) != commanded) return FAULT_DRIVER_EN;
-  return FAULT_NONE;
+  return gpio_get(PD_DRIVER_EN_SENSE_PIN) == commanded ? FAULT_NONE : FAULT_DRIVER_EN;
 }
 static bool driver_read(uint8_t reg, uint8_t *value) {
   return i2c_write_timeout_us(i2c0, TPS_ADDRESS, &reg, 1, true, I2C_TIMEOUT_US) == 1 &&
