@@ -93,7 +93,7 @@ function padShape(e: Element, components: Map<string, Element>) {
   const w = plated ? e.outer_width : e.width, h = plated ? e.outer_height : e.height
   let shape: Polygon
   if (e.shape === "circle") shape = disk(x, y, plated ? e.outer_diameter / 2 : e.radius)
-  else if (["rect", "rotated_rect", "circle_with_rect_pad"].includes(e.shape)) shape = rectangle(x, y, w, h, rotation)
+  else if (["rect", "rotated_rect", "circle_with_rect_pad", "pill_hole_with_rect_pad", "rotated_pill_hole_with_rect_pad"].includes(e.shape)) shape = rectangle(x, y, w, h, rotation)
   else if (["pill", "rotated_pill", "oval"].includes(e.shape)) shape = capsule(x, y, w, h, rotation)
   else if (e.shape === "polygon") {
     shape = new Polygon(e.points.map(point))
