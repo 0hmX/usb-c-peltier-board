@@ -93,9 +93,9 @@ static void conversion_and_telemetry(void) {
   assert(hot.valid && hot.ever_valid && hot.sixteenths_c == 1360 && hot.status == PD_TEMP_OK);
   pd_temp_json(&hot, 875, "hot", text, sizeof text);
   assert(strstr(text, "\"hot_c\":85.0000") && strstr(text, "\"hot_age_ms\":75"));
-  pd_temp_tick(&hot, &bus, 1050); assert(hot.valid && hot.converting);
+  pd_temp_tick(&hot, &bus, 820); assert(hot.valid && hot.converting);
   probes[0].data[8] ^= 1;
-  pd_temp_tick(&hot, &bus, 1850);
+  pd_temp_tick(&hot, &bus, 1620);
   assert(hot.valid && hot.status == PD_TEMP_CRC && hot.sampled_at == 800);
   pd_temp_json(&hot, 1900, "hot", text, sizeof text);
   assert(strstr(text, "\"hot_c\":85.0000") && strstr(text, "\"hot_age_ms\":1100"));

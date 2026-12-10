@@ -82,7 +82,8 @@ def parse_status(text):
     faults = {"NONE", "ADC", "PD", "SETTINGS", "BUS", "LOAD", "LIMIT", "SAVE",
               "OVERTEMP", "HOT_SENSOR", "COLD_SENSOR", "RESET_OR_PROTECTION",
               "COLD_OVERTEMP", "POLARITY_OR_PROBE_SWAP", "PROBE_DETACHED", "FAN_FAULT",
-              "STOP", "INTERLOCK_OPEN", "COLD_FLOOR"}
+              "STOP", "INTERLOCK_OPEN", "COLD_FLOOR", "TEC_PATH_SENSE", "DRIVER_EN_SENSE",
+              "OUTPUT_LOST", "OUTPUT_PRESENT"}
     fault = result["fault"]
     if not isinstance(fault, str) or fault not in faults:
         raise ValueError("Invalid driver fault")
@@ -100,7 +101,7 @@ def parse_status(text):
                 raise ValueError(f"Invalid {name} temperature")
         elif temperature is not None:
             raise ValueError(f"Invalid {name} probe must report null temperature")
-    for name in ("fan_ready", "stopped"):
+    for name in ("fan_ready", "stopped", "commissioning"):
         if name in result and (type(result[name]) is not int or result[name] not in (0, 1)):
             raise ValueError(f"Invalid {name} value")
     thermal_bounds = {"active": (0, 1), "kp": (0, 2000), "ki": (1, 200),
@@ -122,7 +123,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", help="Serial port; detected automatically when exactly one driver is connected")
     commands = parser.add_subparsers(dest="action", required=True)
-    configure = commands.add_parser("configure", help="Set and save an autonomous profile")
+    configure = commands.add_parser("configure", help="Save a profile for subsequent explicit USB RUN commands")
     configure.add_argument("voltage", type=mill_units, help="Volts, e.g. 12.0")
     configure.add_argument("current", type=mill_units, help="Amperes, e.g. 5.5")
     configure.add_argument("--run", action="store_true", help="Start now when power and required probes are ready")

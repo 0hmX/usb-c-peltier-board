@@ -37,9 +37,8 @@ static uint8_t flash_data[3 * FLASH_SECTOR_SIZE];
 static unsigned flash_programs, flash_erases;
 static size_t flash_program_bytes;
 static uint32_t flash_erase_ms;
-/* Round-three PCB contract. A negative override follows the hardware AND. */
-enum { TEC_PATH_SENSE = 12, DRIVER_EN_SENSE = 13 };
-static int path_override, en_override;
+/* A negative override follows the hardware EN clamps. */
+static int en_override;
 #define FLASH_VIEW(offset) (flash_data + ((offset) - (PICO_FLASH_SIZE_BYTES - sizeof flash_data)))
 
 static uint32_t get_absolute_time(void) { return now_ms; }
@@ -61,9 +60,8 @@ static void gpio_set_irq_enabled_with_callback(unsigned pin, uint32_t events, bo
   gpio_irq_callback = callback;
 }
 static bool gpio_get(unsigned pin) {
-  if (pin == TEC_PATH_SENSE || pin == DRIVER_EN_SENSE) {
-    int override = pin == TEC_PATH_SENSE ? path_override : en_override;
-    return override < 0 ? gpio_state[PD_PERMISSION_PIN] && !gpio_state[PD_INTERLOCK_PIN] : override != 0;
+  if (pin == PD_DRIVER_EN_SENSE_PIN) {
+    return en_override < 0 ? gpio_state[PD_PERMISSION_PIN] && !gpio_state[PD_INTERLOCK_PIN] : en_override != 0;
   }
   return gpio_state[pin];
 }
@@ -101,6 +99,7 @@ static void tud_cdc_write_str(const char *text) {
 #define gpio_set_dir(pin, direction) ((void)(pin), (void)(direction))
 #define gpio_set_function(pin, function) ((void)(pin), (void)(function))
 #define gpio_pull_up(pin) ((void)(pin))
+#define gpio_pull_down(pin) ((void)(pin))
 #define gpio_disable_pulls(pin) ((void)(pin))
 #define i2c_init(bus, rate) ((void)(bus), (void)(rate))
 #define adc_init() ((void)0)
