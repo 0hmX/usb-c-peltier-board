@@ -141,7 +141,6 @@ test("GP13 reads the converter EN through the 3.3 V threshold buffer and GP12 st
   expect(sourcePart("R_EN_REF_TOP")).toMatchObject({ resistance: 100_000 })
   expect(sourcePart("R_EN_REF_BOTTOM")).toMatchObject({ resistance: 240_000 })
   expect(pinNets("U_MCU.16")).toEqual(["DRIVER_EN_SENSE"])
-  expect(pinNets("U_MCU.15")).toEqual([])
 })
 
 test("the PD surge shunt is ahead of the eFuse that protects the 30 V loads", () => {

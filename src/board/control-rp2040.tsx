@@ -25,7 +25,7 @@ export function Rp2040Control() {
       <schematictext text="Unused GPIO: intentionally NC" schX={10} schY={-2.7} fontSize={0.32} />
     </group>
     <RP2040 name="U_MCU" noSchematicRepresentation pcbX={0} pcbY={-15} schSheetName="MCU"
-      noConnect={["GPIO5", "GPIO12", "GPIO14", "GPIO15",
+      noConnect={["GPIO5", "GPIO15",
         "GPIO16", "GPIO17", "GPIO18", "GPIO19", "GPIO20", "GPIO21", "GPIO22", "GPIO23", "GPIO24", "GPIO25"]}
       connections={{
         pin1: "net.CTRL_3V3", pin10: "net.CTRL_3V3", pin22: "net.CTRL_3V3",
@@ -35,18 +35,19 @@ export function Rp2040Control() {
         pin2: "net.I2C_SDA", pin3: "net.I2C_SCL", pin4: "net.MCU_DRIVER_PERMISSION",
         pin5: "net.DRIVER_FAULT", pin6: "net.PD_FAULT_SENSE", pin8: "net.LED_RUN_DRIVE", pin9: "net.LED_FAULT_DRIVE",
         pin11: "net.HOT_DATA_MCU", pin12: "net.COLD_DATA_MCU",
-        pin13: "net.FAN_TACH", pin14: "net.INTERLOCK_OK",
+        pin13: "net.FAN_TACH", pin14: "net.INTERLOCK_OK", pin15: "net.EFUSE_FLT", pin17: "net.LOOP_TEST",
         pin20: "net.XIN", pin21: "net.XOUT", pin24: "net.SWCLK", pin25: "net.SWDIO", pin26: "net.MCU_RUN",
         pin38: "net.OUTPUT_CURRENT_ADC", pin39: "net.OUTPUT_VOLTAGE_ADC", pin40: "net.INPUT_VOLTAGE_ADC", pin41: "net.PROGRAM_VBUS_SENSE",
         pin46: "net.RP_USB_DM", pin47: "net.RP_USB_DP", pin51: "net.QSPI_SD3", pin52: "net.QSPI_SCLK",
         pin53: "net.QSPI_SD0", pin54: "net.QSPI_SD2", pin55: "net.QSPI_SD1", pin56: "net.QSPI_SS",
       }} />
-    <schematicbox name="U_MCU_IO" chipRef=".U_MCU" width={3.29} height={2.3} schX={-11} schY={6} schSheetName="MCU"
+    <schematicbox name="U_MCU_IO" chipRef=".U_MCU" width={3.29} height={2.77} schX={-11} schY={6} schSheetName="MCU"
       pinLabels={{ pin2: ["GP0_SDA", "GPIO0"], pin3: ["GP1_SCL", "GPIO1"], pin4: ["GP2_ALLOW", "GPIO2"],
         pin5: ["GP3_FAULT", "GPIO3"], pin6: ["GP4_PD", "GPIO4"], pin8: ["GP6_RUN_LED", "GPIO6"],
         pin9: ["GP7_FAULT_LED", "GPIO7"], pin11: ["GP8_HOT", "GPIO8"], pin12: ["GP9_COLD", "GPIO9"],
-        pin13: ["GP10_TACH", "GPIO10"], pin14: ["GP11_INTERLOCK", "GPIO11"], pin16: ["GP13_EN_SENSE", "GPIO13"] }}
-      schPinArrangement={{ leftSide: [5, 6, 11, 12, 13, 14, 16], rightSide: [2, 3, 4, 8, 9] }}
+        pin13: ["GP10_TACH", "GPIO10"], pin14: ["GP11_INTERLOCK", "GPIO11"], pin15: ["GP12_EFUSE_FLT", "GPIO12"],
+        pin16: ["GP13_EN_SENSE", "GPIO13"], pin17: ["GP14_LOOP_TEST", "GPIO14"] }}
+      schPinArrangement={{ leftSide: [5, 6, 11, 12, 13, 14, 15, 16, 17], rightSide: [2, 3, 4, 8, 9] }}
       schPinStyle={{ pin5: { marginBottom: 0.2 }, pin6: { marginBottom: 0.3 }, pin11: { marginBottom: 0.2 },
         pin2: { marginBottom: 0.2 }, pin3: { marginBottom: 0.2 }, pin4: { marginBottom: 0.3 }, pin8: { marginBottom: 0.2 } }} />
     <schematicbox name="U_MCU_ADC" chipRef=".U_MCU" width={1.955} height={1.8} schX={-11} schY={0} schSheetName="MCU"
@@ -65,12 +66,10 @@ export function Rp2040Control() {
       schPinStyle={{ pin20: { marginBottom: 0.8 }, pin56: { marginBottom: 0.3 }, pin52: { marginBottom: 0.3 },
         pin53: { marginBottom: 0.3 }, pin55: { marginBottom: 0.3 }, pin54: { marginBottom: 0.3 } }} />
     <schematicbox name="U_MCU_NC" chipRef=".U_MCU" width={2.34} height={2.5} schX={10} schY={-5.5} schSheetName="MCU"
-      pinLabels={{ pin7: "GPIO5", pin15: "GPIO12",
-        pin17: "GPIO14", pin18: "GPIO15", pin27: "GPIO16", pin28: "GPIO17", pin29: "GPIO18", pin30: "GPIO19",
+      pinLabels={{ pin7: "GPIO5", pin18: "GPIO15", pin27: "GPIO16", pin28: "GPIO17", pin29: "GPIO18", pin30: "GPIO19",
         pin31: "GPIO20", pin32: "GPIO21", pin34: "GPIO22", pin35: "GPIO23", pin36: "GPIO24", pin37: "GPIO25" }}
-      schPinArrangement={{ leftSide: [7, 15, 17, 18, 27, 28], rightSide: [29, 30, 31, 32, 34, 35, 36, 37] }}
-      schPinStyle={{ pin7: { marginBottom: 0.1 }, pin15: { marginBottom: 0.1 },
-        pin17: { marginBottom: 0.1 }, pin18: { marginBottom: 0.1 }, pin27: { marginBottom: 0.1 },
+      schPinArrangement={{ leftSide: [7, 18, 27, 28], rightSide: [29, 30, 31, 32, 34, 35, 36, 37] }}
+      schPinStyle={{ pin7: { marginBottom: 0.1 }, pin18: { marginBottom: 0.1 }, pin27: { marginBottom: 0.1 },
         pin29: { marginBottom: 0.1 }, pin30: { marginBottom: 0.1 }, pin31: { marginBottom: 0.1 }, pin32: { marginBottom: 0.1 },
         pin34: { marginBottom: 0.1 }, pin35: { marginBottom: 0.1 }, pin36: { marginBottom: 0.1 } }} />
     <schematicbox name="U_MCU_POWER" chipRef=".U_MCU" width={1.89} height={3.2} schX={-9} schY={0} schSheetName="MCU_POWER"
