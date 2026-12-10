@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, test } from "bun:test"
 import { Circuit } from "tscircuit"
 import { computeGapBetweenCopper } from "@tscircuit/circuit-json-util"
 import { boardFixture, FIXTURE_RENDER_TIMEOUT, placedComponents } from "./fixtures"
+import routingData from "../src/board/routing-data.json"
 
 let circuit: InstanceType<typeof Circuit>
 const roots = new Map<string, string>()
@@ -90,13 +91,19 @@ describe("general USB-C PD Peltier driver", () => {
     const board = circuit.db.pcb_board.list()[0]!
     if (!board.width || !board.height) throw new Error("Missing rectangular board dimensions")
     const width = board.width, height = board.height
-    expect([width, height]).toEqual([72.5, 71])
-    expect(board.center.x - width / 2).toBe(-40) // Preserve the original USB mating edge.
+    expect([width, height]).toEqual([103.4, 75.4])
+    expect(board.center.x - width / 2).toBe(-55) // Both USB shells follow the left edge.
     // Copper-only DNP test pads need board area and probe access too.
     const placed = placedComponents(circuit)
     const nameOf = (id: string) => parts.find(part => part.source_component_id === id)?.name ?? id
     expect(placed.filter(part => part.layer === "bottom").map(part => nameOf(part.source_component_id)).sort())
-      .toEqual(["Q_INTERLOCK_KILL", "Q_MCU_RELEASE", "R_INTERLOCK_BIAS"])
+      .toEqual([
+        "C_PD_EFUSE_SLEW", "C_PD_SURGE_IN", "C_PROGRAM_RAW", "D_PROGRAM_OVP_EN", "D_THERMO_ESD",
+        "D_VBUS_TVS", "F_FAN", "F_USB", "Q_INTERLOCK_KILL", "Q_LOOP_OK", "Q_MCU_RELEASE",
+        "Q_THERM_SERIES", "R_INTERLOCK_BIAS", "R_INTERLOCK_KILL_OFF", "R_INTERLOCK_RECEIVE", "R_PD_ILIM",
+        "R_PD_OVP_HIGH", "R_PD_OVP_LOW", "R_PROGRAM_ILIM", "R_PROGRAM_OVLO_BOTTOM", "R_PROGRAM_OVLO_TOP",
+        "R_PROGRAM_OVP_EN", "R_THERM_GATE_OFF", "U_PD_EFUSE", "U_PROGRAM_OVP",
+      ])
     const outOfBounds = placed.filter(part =>
       Math.abs(part.center.x - board.center.x) + part.width / 2 > width / 2 + 0.01 ||
       Math.abs(part.center.y - board.center.y) + part.height / 2 > height / 2 + 0.01)
@@ -139,7 +146,7 @@ describe("general USB-C PD Peltier driver", () => {
       if (name === "J_TEC") {
         expect(gap).toBeGreaterThanOrEqual(2)
         expect(top).toBeLessThanOrEqual(board.center.y + board.height! / 2 - 2)
-        expect(component(name).supplier_part_numbers?.jlcpcb).toEqual(["C428721"])
+        expect(component(name).supplier_part_numbers?.jlcpcb).toEqual(["C108769"])
       }
       // Imported component bounds cover copper, so also check the connector's body envelope.
       expect(placedComponents(circuit).filter(other => other.layer === placed.layer &&
@@ -174,13 +181,13 @@ describe("general USB-C PD Peltier driver", () => {
   test("20 V / 5 A PD qualification is the only input to the load converter", () => {
     // Count the complete directly exposed capacitor bank, rather than one
     // designator: USB-C legacy attachment allows at most 10uF on raw VBUS.
-    const rawCapacitanceF = directCapacitance("VBUS_RAW")
+    const rawCapacitanceF = directCapacitance("PD_SURGE_IN") + directCapacitance("VBUS_RAW")
     expect(rawCapacitanceF).toBeGreaterThan(0)
     expect(rawCapacitanceF * 1.2).toBeLessThanOrEqual(10e-6)
     expect(component("J_USB").manufacturer_part_number).toBe("USB4085-GF-A")
     for (const pin of [1, 2, 5, 23]) expect(pinNet("U_PD", pin)).toBe("PD_3V3")
     expect(pinNet("U_PD", 6)).toBe("GND")
-    expect(pinNet("U_PD", 18)).toBe("VBUS_RAW")
+    expect(pinNet("U_PD", 18)).toBe("VBUS_FUSED")
     for (const pin of [16, 17]) expect(pinNet("U_PD", pin)).toBeUndefined()
     expect(pinNet("J_USB", 1)).toBe("CC1")
     expect(pinNet("J_USB", 14)).toBe("CC2")
@@ -190,15 +197,15 @@ describe("general USB-C PD Peltier driver", () => {
       expect(pinNet(name, 4)).toBe("PD_GATE")
     }
     for (const pin of [5, 6, 7, 8]) {
-      expect(pinNet("Q_INPUT", pin)).toBe("VBUS_RAW")
+      expect(pinNet("Q_INPUT", pin)).toBe("VBUS_FUSED")
       expect(pinNet("Q_REVERSE", pin)).toBe("VBUS_QUALIFIED")
     }
     expect(pinNet("U_DRIVER", 7)).toBe("VBUS_QUALIFIED")
     expect(pinNet("R_DC_SENSE", 1)).toBe("VBUS_QUALIFIED")
     expect(pinNet("R_DC_SENSE", 2)).toBe("PD_VDC_OUT")
     expect(pinNet("U_PD", 11)).toBe("PD_VDC_OUT")
-    expect(pinNet("J_TEC", 1)).toBe("GND")
-    expect(pinNet("J_TEC", 2)).toBe("TEC_POS")
+    expect(pinNet("J_TEC", 1)).toBe("TEC_POS")
+    expect(pinNet("J_TEC", 2)).toBe("GND")
   })
 
   test("the hardware CC loop measures a series shunt and the converter has both bootstrap paths", () => {
@@ -281,7 +288,7 @@ describe("general USB-C PD Peltier driver", () => {
     expect(component("J_FAN").manufacturer_part_number).toBe("470531000")
     expect(component("J_FAN").supplier_part_numbers?.jlcpcb).toEqual(["C240840"])
     expect(pinNet("J_FAN", 1)).toBe("GND")
-    expect(pinNet("J_FAN", 2)).toBe("FAN_12V")
+    expect(pinNet("J_FAN", 2)).toBe("FAN_12V_OUT")
     expect(pinNet("J_FAN", 4)).toBeUndefined()
     expect(sourcePin("J_FAN", 4).do_not_connect).toBe(true)
     // Check actual drilled contacts: the rotated keyed header presents GND,
@@ -315,6 +322,9 @@ describe("general USB-C PD Peltier driver", () => {
     expect(pinNet("C_FAN_TACH_FILTER", 1)).toBe("FAN_TACH_FILTERED")
     expect(pinNet("C_FAN_TACH_FILTER", 2)).toBe("GND")
     expect(pinNet("Q_FAN_TACH", 1)).toBe("FAN_TACH_FILTERED")
+    expect(component("D_FAN_TACH_GATE").supplier_part_numbers?.jlcpcb).toEqual(["C14643"])
+    expect(pinNet("D_FAN_TACH_GATE", 1)).toBe("FAN_TACH_FILTERED")
+    expect(pinNet("D_FAN_TACH_GATE", 2)).toBe("GND")
     expect(pinNet("Q_FAN_TACH", 2)).toBe("GND")
     expect(pinNet("Q_FAN_TACH", 3)).toBe("FAN_TACH")
     expect(pinNet("R_FAN_TACH_DRAIN", 1)).toBe("CTRL_3V3")
@@ -328,7 +338,7 @@ describe("general USB-C PD Peltier driver", () => {
 
   test("each keyed probe has its own current-limited supply and two-channel ESD clamp", () => {
     for (const [side, mcuPin, jlc, count, pitch] of [
-      ["HOT", 11, "C131339", 3, 2], ["COLD", 12, "C566013", 4, 2.5],
+      ["HOT", 11, "C131339", 3, 2], ["COLD", 12, "C264994", 4, 2.5],
     ] as const) {
       const connector = `J_${side}_SENSOR`
       const data = `${side}_SENSOR_DATA`, mcuData = `${side}_DATA_MCU`, supply = `${side}_PROBE_3V3`
@@ -353,8 +363,8 @@ describe("general USB-C PD Peltier driver", () => {
       expect(pinNet(`C_${side}_SENSOR`, 2)).toBe("GND")
       const clamp = `U_${side}_ESD`
       expect(component(clamp).supplier_part_numbers?.jlcpcb).toEqual(["C84276"])
-      expect(pinNet(clamp, 1)).toBe(data)
-      expect(pinNet(clamp, 2)).toBe(supply)
+      expect(pinNet(clamp, 1)).toBe(supply)
+      expect(pinNet(clamp, 2)).toBe(data)
       expect(pinNet(clamp, 3)).toBe("GND")
       const contacts = Array.from({ length: count }, (_, i) => physicalPin(connector, i + 1))
       const holes = circuit.db.pcb_plated_hole.list().filter(hole =>
@@ -366,9 +376,20 @@ describe("general USB-C PD Peltier driver", () => {
         expect(hole.y).toBeCloseTo(contact.y, 6)
         if (i) expect(Math.hypot(contact.x - contacts[i - 1]!.x, contact.y - contacts[i - 1]!.y)).toBeCloseTo(pitch, 3)
       }
-      for (const [connectorPin, clampPin] of [[1, 2], [2, 1]] as const) {
+      for (const [connectorPin, clampPin] of [[1, 1], [2, 2]] as const) {
         const port = physicalPin(connector, connectorPin), guard = physicalPin(clamp, clampPin)
-        expect(Math.hypot(port.x - guard.x, port.y - guard.y)).toBeLessThan(9)
+        const net = connectorPin === 1 ? supply : data
+        const entry = routingData.routes.find(({ route, net: routeNet }) => {
+          const first = route[0], last = route[route.length - 1]
+          return routeNet === net && first && last &&
+            ([first, last].some(point => Math.hypot(point.x - port.x, point.y - port.y) < 0.001) &&
+            [first, last].some(point => Math.hypot(point.x - guard.x, point.y - guard.y) < 0.001))
+        })?.route ?? []
+        expect(entry.length).toBeGreaterThan(1)
+        expect(entry.every(point => point.route_type === "wire" && point.layer === "top")).toBe(true)
+        const length = entry.slice(1).reduce((sum, point, i) =>
+          sum + Math.hypot(point.x - entry[i]!.x, point.y - entry[i]!.y), 0)
+        expect(length).toBeLessThanOrEqual(side === "HOT" ? 3 : 4.75)
       }
     }
     // Read-ROM is valid for one device per port: no direct HOT/COLD bus bridge.
@@ -384,14 +405,21 @@ describe("general USB-C PD Peltier driver", () => {
     expect(pinNet("D_INTERLOCK_ESD", 1)).toBe("INTERLOCK_LOOP")
     expect(pinNet("D_INTERLOCK_ESD", 2)).toBe("INTERLOCK_RETURN")
     expect(pinNet("D_INTERLOCK_ESD", 3)).toBe("GND")
-    expect(pinNet("D_INTERLOCK_ISOLATE", 3)).toBe("INTERLOCK_LOOP")
+    expect(pinNet("D_INTERLOCK_ISOLATE", 3)).toBe("INTERLOCK_CLOSED_N")
     expect(pinNet("D_INTERLOCK_ISOLATE", 1)).toBe("INTERLOCK_BASE")
     expect(pinNet("D_INTERLOCK_ISOLATE", 2)).toBe("INTERLOCK_SENSE")
     expect(pinNet("R_INTERLOCK_SENSE", 1)).toBe("INTERLOCK_OK")
     expect(pinNet("R_INTERLOCK_SENSE", 2)).toBe("INTERLOCK_SENSE")
+    expect(capacitance("C_INTERLOCK_SENSE")).toBeCloseTo(100e-9, 12)
+    expect(pinNet("C_INTERLOCK_SENSE", 1)).toBe("INTERLOCK_OK")
+    expect(pinNet("C_INTERLOCK_SENSE", 2)).toBe("GND")
+    expect(circuit.db.source_component.list().some(part => part.name === "TP_EN")).toBe(false)
     expect(pinNet("R_INTERLOCK_BIAS", 1)).toBe("VBUS_QUALIFIED")
     expect(pinNet("R_INTERLOCK_BIAS", 2)).toBe("INTERLOCK_BASE")
     expect(pinNet("Q_INTERLOCK_KILL", 1)).toBe("INTERLOCK_BASE")
+    expect(resistance("R_INTERLOCK_KILL_OFF")).toBe(100_000)
+    expect(pinNet("R_INTERLOCK_KILL_OFF", 1)).toBe("INTERLOCK_BASE")
+    expect(pinNet("R_INTERLOCK_KILL_OFF", 2)).toBe("GND")
     expect(resistance("R_KILL_RESET")).toBe(4_700)
   })
 
@@ -429,7 +457,7 @@ describe("general USB-C PD Peltier driver", () => {
 
     // A fixed 3.3 V SKU here would not supply the driver's required external bias.
     expect(component("U_AUX").manufacturer_part_number).toBe("LMR50410Y5FQDBVRQ1")
-    expect(pinNet("U_AUX", 5)).toBe("VBUS_RAW")
+    expect(pinNet("U_AUX", 5)).toBe("VBUS_FUSED")
     expect(pinNet("U_AUX", 3)).toBe("AUX_5V")
     expect(pinNet("L_AUX", 2)).toBe("AUX_5V")
     expect(pinNet("U_DRIVER", 18)).toBe("LOGIC_5V")
@@ -479,6 +507,12 @@ describe("general USB-C PD Peltier driver", () => {
   test("programming USB powers logic through a reverse-blocking mux and exposes real recovery pads", () => {
     expect(component("U_MCU").manufacturer_part_number).toBe("RP2040")
     expect(component("U_LOGIC_MUX").manufacturer_part_number).toBe("TPS2116DRLR")
+    expect(component("U_PROGRAM_OVP").manufacturer_part_number).toBe("TPS259474ARPWR")
+    expect(pinNet("U_PROGRAM_OVP", 5)).toBe("PROGRAM_VBUS_RAW")
+    expect(pinNet("U_PROGRAM_OVP", 6)).toBe("PROGRAM_VBUS")
+    const ovloTop = resistance("R_PROGRAM_OVLO_TOP"), ovloBottom = resistance("R_PROGRAM_OVLO_BOTTOM")
+    expect(1.183 * (1 + 0.99 * ovloTop / (1.01 * ovloBottom))).toBeGreaterThan(5.25)
+    expect(1.223 * (1 + 1.01 * ovloTop / (0.99 * ovloBottom))).toBeLessThan(6)
     expect(directCapacitance("PROGRAM_VBUS")).toBeGreaterThan(0)
     expect(directCapacitance("PROGRAM_VBUS") * 1.2).toBeLessThanOrEqual(10e-6)
     for (const [name, net, pin] of [
@@ -489,7 +523,7 @@ describe("general USB-C PD Peltier driver", () => {
       expect(pinNet(name, 2)).toBe("GND")
       expect(pinNet("J_PROGRAM", pin)).toBe(net)
     }
-    for (const pin of [3, 7, 10, 15]) expect(pinNet("J_PROGRAM", pin)).toBe("PROGRAM_VBUS")
+    for (const pin of [3, 7, 10, 15]) expect(pinNet("J_PROGRAM", pin)).toBe("PROGRAM_VBUS_RAW")
     for (const [connectorPins, mcuPin, esdPins, net, series, mcuNet] of [
       [[4, 13], 47, [3, 4], "PROGRAM_USB_DP", "R_USB_DP", "RP_USB_DP"],
       [[5, 12], 46, [1, 6], "PROGRAM_USB_DM", "R_USB_DM", "RP_USB_DM"],
@@ -568,7 +602,7 @@ describe("general USB-C PD Peltier driver", () => {
     const probes = {
       TP_SWDIO: "SWDIO", TP_SWCLK: "SWCLK", TP_BOOTSEL: "BOOTSEL_PAD", TP_RUN: "MCU_RUN",
       TP_3V3: "CTRL_3V3", TP_GND: "GND",
-      TP_5V: "LOGIC_5V", TP_EN: "DRIVER_ENABLE",
+      TP_5V: "LOGIC_5V",
       TP_SCL: "I2C_SCL", TP_SDA: "I2C_SDA",
     }
     for (const [name, net] of Object.entries(probes)) {

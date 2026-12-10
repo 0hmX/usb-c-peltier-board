@@ -1,3 +1,5 @@
+import { TPS259474ARPWR } from "../../imports/TPS259474ARPWR"
+import { BZT52C5V1S } from "../../imports/BZT52C5V1S"
 import { USB4085_GF_A } from "../../imports/USB4085_GF_A"
 import { connectorPlacements } from "../assembly/connector-placement"
 import { USBLC6_2SC6 } from "../../imports/USBLC6_2SC6"
@@ -11,8 +13,45 @@ import { CC0603KRX7R8BB105 as Capacitor1uF } from "../../imports/CC0603KRX7R8BB1
 import { CL21A106KAYNNNE as Capacitor10uF } from "../../imports/CL21A106KAYNNNE"
 import { A_0603WAF1001T5E as Resistor0603 } from "../../imports/A_0603WAF1001T5E"
 
+const programProtectionSheet = "PROGRAM_PROTECTION"
+
+function ProgrammingInputProtection() {
+  return <>
+    <schematicsheet name={programProtectionSheet} displayName="USB PROGRAM input protection" sheetIndex={11} />
+    <TPS259474ARPWR name="U_PROGRAM_OVP" pcbX={-37} pcbY={-14.2} pcbRotation={270} layer="bottom"
+      schX={0} schY={1} schWidth={1.865} schHeight={1.17} schSheetName={programProtectionSheet}
+      schPinArrangement={{ leftSide: [5, 1, 2], rightSide: [6, 9, 3], bottomSide: [4, 8, 7, 10] }}
+      connections={{ pin1: "net.PROGRAM_OVP_EN", pin2: "net.PROGRAM_OVLO", pin4: "net.GND",
+        pin5: "net.PROGRAM_VBUS_RAW", pin6: "net.PROGRAM_VBUS", pin8: "net.GND", pin9: "net.PROGRAM_ILIM" }}
+      noConnect={["pin3", "pin7", "pin10"]} />
+    <Capacitor100nF name="C_PROGRAM_RAW" maxVoltageRating="50V" pcbX={-41.1} pcbY={-17.6} pcbRotation={0} layer="bottom"
+      schX={-9} schY={2} schRotation={270} schSheetName={programProtectionSheet}
+      connections={{ pin1: "net.PROGRAM_VBUS_RAW", pin2: "net.GND" }} />
+    <Resistor0603 name="R_PROGRAM_OVP_EN" resistance="100k" pcbX={-39.5} pcbY={-10.4} pcbRotation={0} layer="bottom"
+      schX={-9} schY={-1} schSheetName={programProtectionSheet}
+      manufacturerPartNumber="0603WAF1003T5E" supplierPartNumbers={{ jlcpcb: ["C25803"] }}
+      connections={{ pin1: "net.PROGRAM_VBUS_RAW", pin2: "net.PROGRAM_OVP_EN" }} />
+    <BZT52C5V1S name="D_PROGRAM_OVP_EN" pcbX={-40} pcbY={-7.4} pcbRotation={90} layer="bottom"
+      schX={-5.8} schY={-2} schRotation={270} schSheetName={programProtectionSheet}
+      connections={{ pin1: "net.PROGRAM_OVP_EN", pin2: "net.GND" }} />
+    <Resistor0603 name="R_PROGRAM_OVLO_TOP" resistance="37.4k" pcbX={-37} pcbY={-10.2} pcbRotation={90} layer="bottom"
+      schX={-7} schY={5} schSheetName={programProtectionSheet}
+      manufacturerPartNumber="RT0603BRD0737K4L" supplierPartNumbers={{ jlcpcb: ["C326727"] }}
+      connections={{ pin1: "net.PROGRAM_VBUS_RAW", pin2: "net.PROGRAM_OVLO" }} />
+    <Resistor0603 name="R_PROGRAM_OVLO_BOTTOM" resistance="10k" pcbX={-34.7} pcbY={-10.2} pcbRotation={270} layer="bottom"
+      schX={-3.8} schY={5} schRotation={270} schSheetName={programProtectionSheet}
+      manufacturerPartNumber="0603WAF1002T5E" supplierPartNumbers={{ jlcpcb: ["C25804"] }}
+      connections={{ pin1: "net.PROGRAM_OVLO", pin2: "net.GND" }} />
+    <Resistor0603 name="R_PROGRAM_ILIM" resistance="5.1k" pcbX={-33} pcbY={-13.9} pcbRotation={180} layer="bottom"
+      schX={5} schY={-1} schRotation={270} schSheetName={programProtectionSheet}
+      manufacturerPartNumber="0603WAF5101T5E" supplierPartNumbers={{ jlcpcb: ["C23186"] }}
+      connections={{ pin1: "net.PROGRAM_ILIM", pin2: "net.GND" }} />
+  </>
+}
+
 export function ProgrammingAndLogicPower() {
   return <>
+    <ProgrammingInputProtection />
     <group name="LOGIC_NOTES" schSheetName="LOGIC" schX={0} schY={0}>
       <schematictext text="USB PROGRAM: data, CC detection and host 5 V" schX={-5} schY={10.2} fontSize={0.35} />
       <schematictext text="Logic supplies: PD 20 V / host 5 V → isolated 5 V → 3.3 V" schX={0} schY={1} fontSize={0.35} />
@@ -24,15 +63,15 @@ export function ProgrammingAndLogicPower() {
       schPinArrangement={{ leftSide: [], rightSide: [3, 7, 10, 15, 1, 14, 4, 13, 5, 12, 2, 8, 9, 16, 17, 6, 11] }}
       connections={{ pin1: "net.PROGRAM_CC1", pin14: "net.PROGRAM_CC2",
         pin2: "net.GND", pin8: "net.GND", pin9: "net.GND", pin16: "net.GND", pin17: "net.GND",
-        pin3: "net.PROGRAM_VBUS", pin7: "net.PROGRAM_VBUS", pin10: "net.PROGRAM_VBUS", pin15: "net.PROGRAM_VBUS",
+        pin3: "net.PROGRAM_VBUS_RAW", pin7: "net.PROGRAM_VBUS_RAW", pin10: "net.PROGRAM_VBUS_RAW", pin15: "net.PROGRAM_VBUS_RAW",
         pin4: "net.PROGRAM_USB_DP", pin13: "net.PROGRAM_USB_DP", pin5: "net.PROGRAM_USB_DM", pin12: "net.PROGRAM_USB_DM" }}
       noConnect={["SBU1", "SBU2"]} />
-    <USBLC6_2SC6 name="U_PROGRAM_ESD" schX={-2} schY={7} schRotation={0} pcbX={-27.7} pcbY={-20} pcbRotation={90} schSheetName="LOGIC"
+    <USBLC6_2SC6 name="U_PROGRAM_ESD" schX={-2} schY={7} schRotation={0} pcbX={-42.7} pcbY={-20} pcbRotation={90} schSheetName="LOGIC"
       schWidth={2.5} schHeight={2}
       schPinArrangement={{ leftSide: [1, 3], rightSide: [6, 4], topSide: [5], bottomSide: [2] }}
       connections={{ pin1: "net.PROGRAM_USB_DM", pin6: "net.PROGRAM_USB_DM", pin3: "net.PROGRAM_USB_DP",
         pin4: "net.PROGRAM_USB_DP", pin2: "net.GND", pin5: "net.LOGIC_5V" }} />
-    <Capacitor100nF name="C_PROGRAM_ESD" schX={2} schY={9} schRotation={270} maxVoltageRating="50V" pcbX={-27.7} pcbY={-23} pcbRotation={0} schSheetName="LOGIC"
+    <Capacitor100nF name="C_PROGRAM_ESD" schX={2} schY={9} schRotation={270} maxVoltageRating="50V" pcbX={-42.7} pcbY={-23} pcbRotation={0} schSheetName="LOGIC"
       connections={{ pin1: "net.LOGIC_5V", pin2: "net.GND" }} />
     {/* Program USB powers only logic. TPS2116 prevents either USB source feeding
         the other, and avoids a Schottky drop on the main converter's VCC supply. */}
@@ -49,14 +88,14 @@ export function ProgrammingAndLogicPower() {
       schWidth={1.675} schHeight={0.875}
       schPinArrangement={{ leftSide: [5, 4], rightSide: [6, 3], topSide: [1], bottomSide: [2] }}
       connections={{ pin1: "net.AUX_BOOT", pin2: "net.GND", pin3: "net.AUX_5V",
-        pin4: "net.VBUS_RAW", pin5: "net.VBUS_RAW", pin6: "net.AUX_SW" }} />
+        pin4: "net.VBUS_FUSED", pin5: "net.VBUS_FUSED", pin6: "net.AUX_SW" }} />
     <SWPA4018S4R7MT name="L_AUX" schX={-5} schY={-4} schRotation={0} pcbX={-15} pcbY={-10.2} pcbRotation={0} schSheetName="LOGIC"
       connections={{ pin1: "net.AUX_SW", pin2: "net.AUX_5V" }} />
     {/* Raw PD capacitance remains below USB-C's 10 uF attachment limit. */}
     <Capacitor2u2F name="C_AUX_IN" schX={-15} schY={-6} schRotation={270} pcbX={-22} pcbY={-13.8} pcbRotation={180} schSheetName="LOGIC"
-      connections={{ pin1: "net.VBUS_RAW", pin2: "net.GND" }} />
+      connections={{ pin1: "net.VBUS_FUSED", pin2: "net.GND" }} />
     <Capacitor100nF name="C_AUX_HF" schX={-13} schY={-6} schRotation={270} maxVoltageRating="50V" pcbX={-21.7} pcbY={-11.9} pcbRotation={180} schSheetName="LOGIC"
-      connections={{ pin1: "net.VBUS_RAW", pin2: "net.GND" }} />
+      connections={{ pin1: "net.VBUS_FUSED", pin2: "net.GND" }} />
     <Capacitor100nF name="C_AUX_BOOT" schX={-8} schY={-1.5} schRotation={0} maxVoltageRating="50V" pcbX={-18.5} pcbY={-9} pcbRotation={270} schSheetName="LOGIC"
       connections={{ pin1: "net.AUX_BOOT", pin2: "net.AUX_SW" }} />
     <Capacitor10uF name="C_AUX_OUT" schX={-2} schY={-6} schRotation={270} maxVoltageRating="25V" pcbX={-13.400054} pcbY={-14.5} pcbRotation={270} schSheetName="LOGIC"
@@ -69,10 +108,10 @@ export function ProgrammingAndLogicPower() {
       connections={{ pin1: "net.LOGIC_5V", pin2: "net.GND" }} />
     <Capacitor1uF name="C_LDO_OUT" schX={15} schY={-7} schRotation={270} maxVoltageRating="25V" pcbX={-10.699901} pcbY={-18} pcbRotation={90} schSheetName="LOGIC"
       connections={{ pin1: "net.CTRL_3V3", pin2: "net.GND" }} />
-    <Resistor0603 name="R_PROGRAM_CC1" schX={-7} schY={6.7} schRotation={270} resistance="5.1k" pcbX={-28} pcbY={-14} pcbRotation={0} schSheetName="LOGIC"
+    <Resistor0603 name="R_PROGRAM_CC1" schX={-7} schY={6.7} schRotation={270} resistance="5.1k" pcbX={-43} pcbY={-14} pcbRotation={0} schSheetName="LOGIC"
       manufacturerPartNumber="0603WAF5101T5E" supplierPartNumbers={{ jlcpcb: ["C23186"] }}
       connections={{ pin1: "net.PROGRAM_CC1", pin2: "net.GND" }} />
-    <Resistor0603 name="R_PROGRAM_CC2" schX={-5} schY={6.7} schRotation={270} resistance="5.1k" pcbX={-28} pcbY={-16.5} pcbRotation={0} schSheetName="LOGIC"
+    <Resistor0603 name="R_PROGRAM_CC2" schX={-5} schY={6.7} schRotation={270} resistance="5.1k" pcbX={-43} pcbY={-16.5} pcbRotation={0} schSheetName="LOGIC"
       manufacturerPartNumber="0603WAF5101T5E" supplierPartNumbers={{ jlcpcb: ["C23186"] }}
       connections={{ pin1: "net.PROGRAM_CC2", pin2: "net.GND" }} />
 
