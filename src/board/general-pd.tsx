@@ -1,4 +1,4 @@
-import { EnableReadback } from "./control-permission-sensing"
+import { EnableReadback } from "./enable-readback"
 import { boardMounts, boardSize } from "./board-outline"
 import { Fragment } from "react"
 import { CYPD3177_24LQXQT } from "../../imports/CYPD3177_24LQXQT"
@@ -15,7 +15,7 @@ import { AdjustablePowerStage } from "./power-stage"
 import { ControlBlock } from "./control"
 import { FanPowerBlock } from "./fan-power"
 import { TemperaturePorts } from "./temperature-ports"
-import { RoutedCopper, type RoutedCopperData } from "./routed-copper"
+import { RoutedCopper, type RoutedCopperProps } from "./routed-copper"
 import routingData from "./routing-data.json"
 import { A_0603WAF1001T5E as Resistor0603 } from "../../imports/A_0603WAF1001T5E"
 import { CC0603KRX7R9BB104 as Capacitor100nF } from "../parts/C14663"
@@ -208,6 +208,6 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
       <silkscreenpath route={[{ x: -0.4, y: -33.25 }, { x: -0.4, y: -32.95 }, { x: -0.03, y: -32.95 }]} strokeWidth={0.18} />
     </group>
 
-    <RoutedCopper {...routingData as RoutedCopperData} />
+    <RoutedCopper {...routingData as RoutedCopperProps} />
   </board>
 }

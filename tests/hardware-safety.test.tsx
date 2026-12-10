@@ -2,39 +2,22 @@ import { beforeAll, expect, test } from "bun:test"
 import { lineAlphabet } from "@tscircuit/alphabet"
 import routingData from "../src/board/routing-data.json"
 import { boardFixture, FIXTURE_RENDER_TIMEOUT, productionGerberFixture } from "./fixtures"
-import { analyzePhysicalCopper, sourceConnectivity } from "./helpers/physical-copper"
+import { analyzePhysicalCopper } from "./helpers/physical-copper"
+import { findSourcePart } from "./helpers/find-source-part"
+import { findPcbPart } from "./helpers/find-pcb-part"
+import { boardEdgeGap } from "./helpers/board-edge-gap"
+import { boardPinNets } from "./helpers/board-pin-nets"
 
 let circuit: Awaited<ReturnType<typeof boardFixture>>
 beforeAll(async () => {
   circuit = await boardFixture()
 }, FIXTURE_RENDER_TIMEOUT)
 
-function part(name: string) {
-  return circuit.db.source_component.list().find(component => component.name === name)
-}
-
-function pcbPart(name: string) {
-  return circuit.db.pcb_component.list().find(component =>
-    component.source_component_id === part(name)?.source_component_id)
-}
-
-function edgeGap(x: number, y: number) {
-  const board = circuit.db.pcb_board.list()[0]!
-  return Math.min(board.width! / 2 - Math.abs(x - board.center.x),
-    board.height! / 2 - Math.abs(y - board.center.y))
-}
-
-function pinNets(pin: string) {
-  return sourceConnectivity(circuit.getCircuitJson()).groups
-    .find(group => group.ports.includes(pin))?.nets ?? []
-}
-
 test("the L_OUT courtyard is at least 1 mm inside the board outline", () => {
   const courtyard = circuit.db.pcb_courtyard_rect.list().find(rect =>
-    rect.pcb_component_id === pcbPart("L_OUT")?.pcb_component_id)!
-  expect(edgeGap(courtyard.center.x + courtyard.width / 2,
-    courtyard.center.y + courtyard.height / 2)).toBeGreaterThanOrEqual(1)
-  expect(circuit.getCircuitJson().filter(element => element.type === "pcb_component_outside_board_error")).toEqual([])
+    rect.pcb_component_id === findPcbPart(circuit, "L_OUT")?.pcb_component_id)!
+  expect(boardEdgeGap(circuit, { x: courtyard.center.x + courtyard.width / 2, y: courtyard.center.y + courtyard.height / 2 })).toBeGreaterThanOrEqual(1)
+  expect(circuit.db.pcb_component_outside_board_error.list()).toEqual([])
 })
 
 test("five M3 standoffs have 7.5 mm all-layer keepouts and 3 mm edge webs", () => {
@@ -45,7 +28,7 @@ test("five M3 standoffs have 7.5 mm all-layer keepouts and 3 mm edge webs", () =
   expect(new Set(holes.map(hole =>
     [hole.x > board.center.x, hole.y > board.center.y].join(","))).size).toBe(4)
   for (const hole of holes) {
-    expect(edgeGap(hole.x, hole.y) - 1.6).toBeGreaterThanOrEqual(3 - 1e-6)
+    expect(boardEdgeGap(circuit, hole) - 1.6).toBeGreaterThanOrEqual(3 - 1e-6)
     const keepout = circuit.db.pcb_keepout.list().find(region =>
       region.shape === "circle" && region.center.x === hole.x && region.center.y === hole.y)
     expect(keepout).toMatchObject({ shape: "circle", radius: 3.75 })
@@ -83,7 +66,7 @@ test("the Gerber prints the complete TEC minus and legible operator legends", as
   expect(new Set(roundHits).size).toBe(roundHits.length)
   expect(drill).toContain("G85")
   const bottom = read("B_SilkScreen.gbr")
-  const tvs = pcbPart("D_VBUS_TVS")!
+  const tvs = findPcbPart(circuit, "D_VBUS_TVS")!
   const cathodeBar = circuit.db.pcb_silkscreen_path.list().find(path =>
     path.layer === "bottom" && path.stroke_width === 0.32 &&
     path.route.every(point => Math.abs(point.x - tvs.center.x) < 2 &&
@@ -123,48 +106,48 @@ test("the Gerber prints the complete TEC minus and legible operator legends", as
 }, FIXTURE_RENDER_TIMEOUT)
 
 test("the normally closed STOP and thermal contacts form a series hardware interlock", () => {
-  expect(pinNets("J_STOP.1")).toContain("INTERLOCK_LOOP")
-  expect(pinNets("J_STOP.2")).toEqual(pinNets("J_THERMO.1"))
-  expect(pinNets("J_STOP.2")).toContain("INTERLOCK_RETURN")
-  expect(pinNets("J_THERMO.2")).toEqual(["INTERLOCK_THERMO_RETURN"])
-  expect(pinNets("R_INTERLOCK_RECEIVE.1")).toEqual(pinNets("J_THERMO.2"))
-  expect(pinNets("R_INTERLOCK_RECEIVE.2")).toEqual(pinNets("Q_THERM_SERIES.3"))
-  expect(pinNets("Q_THERM_SERIES.2")).toEqual(pinNets("Q_LOOP_OK.1"))
-  expect(pinNets("R_THERM_GATE_FILTER.1")).toEqual(pinNets("U_BOARD_TEMP.3"))
-  expect(pinNets("Q_THERM_SERIES.1")).toEqual(pinNets("R_THERM_GATE_FILTER.2"))
-  expect(pinNets("C_THERM_GATE.1")).toEqual(pinNets("Q_THERM_SERIES.1"))
-  expect(pinNets("C_THERM_GATE.2")).toEqual(["GND"])
-  expect(pinNets("Q_LOOP_OK.3")).toEqual(pinNets("D_INTERLOCK_ISOLATE.3"))
-  expect(pinNets("Q_LOOP_OK.2")).toEqual(["GND"])
-  expect(pinNets("U_MCU.14")).toContain("INTERLOCK_OK")
-  expect(pinNets("R_INTERLOCK_PULLUP.1")).toContain("CTRL_3V3")
-  expect(pinNets("R_INTERLOCK_PULLUP.2")).toEqual(pinNets("D_INTERLOCK_ISOLATE.2"))
-  expect(pinNets("R_INTERLOCK_SENSE.1")).toEqual(pinNets("U_MCU.14"))
-  expect(pinNets("R_INTERLOCK_SENSE.2")).toEqual(pinNets("D_INTERLOCK_ISOLATE.2"))
-  expect(pinNets("R_LOOP_BASE_OFF.1")).toEqual(pinNets("Q_LOOP_OK.1"))
-  expect(pinNets("R_LOOP_BASE_OFF.2")).toEqual(pinNets("Q_LOOP_OK.2"))
-  expect(pinNets("Q_INTERLOCK_KILL.3")).toContain("DRIVER_ENABLE")
-  expect(pinNets("Q_INTERLOCK_KILL.2")).toContain("GND")
-  expect(part("SW_STOP")).toBeUndefined()
+  expect(boardPinNets(circuit, "J_STOP.1")).toContain("INTERLOCK_LOOP")
+  expect(boardPinNets(circuit, "J_STOP.2")).toEqual(boardPinNets(circuit, "J_THERMO.1"))
+  expect(boardPinNets(circuit, "J_STOP.2")).toContain("INTERLOCK_RETURN")
+  expect(boardPinNets(circuit, "J_THERMO.2")).toEqual(["INTERLOCK_THERMO_RETURN"])
+  expect(boardPinNets(circuit, "R_INTERLOCK_RECEIVE.1")).toEqual(boardPinNets(circuit, "J_THERMO.2"))
+  expect(boardPinNets(circuit, "R_INTERLOCK_RECEIVE.2")).toEqual(boardPinNets(circuit, "Q_THERM_SERIES.3"))
+  expect(boardPinNets(circuit, "Q_THERM_SERIES.2")).toEqual(boardPinNets(circuit, "Q_LOOP_OK.1"))
+  expect(boardPinNets(circuit, "R_THERM_GATE_FILTER.1")).toEqual(boardPinNets(circuit, "U_BOARD_TEMP.3"))
+  expect(boardPinNets(circuit, "Q_THERM_SERIES.1")).toEqual(boardPinNets(circuit, "R_THERM_GATE_FILTER.2"))
+  expect(boardPinNets(circuit, "C_THERM_GATE.1")).toEqual(boardPinNets(circuit, "Q_THERM_SERIES.1"))
+  expect(boardPinNets(circuit, "C_THERM_GATE.2")).toEqual(["GND"])
+  expect(boardPinNets(circuit, "Q_LOOP_OK.3")).toEqual(boardPinNets(circuit, "D_INTERLOCK_ISOLATE.3"))
+  expect(boardPinNets(circuit, "Q_LOOP_OK.2")).toEqual(["GND"])
+  expect(boardPinNets(circuit, "U_MCU.14")).toContain("INTERLOCK_OK")
+  expect(boardPinNets(circuit, "R_INTERLOCK_PULLUP.1")).toContain("CTRL_3V3")
+  expect(boardPinNets(circuit, "R_INTERLOCK_PULLUP.2")).toEqual(boardPinNets(circuit, "D_INTERLOCK_ISOLATE.2"))
+  expect(boardPinNets(circuit, "R_INTERLOCK_SENSE.1")).toEqual(boardPinNets(circuit, "U_MCU.14"))
+  expect(boardPinNets(circuit, "R_INTERLOCK_SENSE.2")).toEqual(boardPinNets(circuit, "D_INTERLOCK_ISOLATE.2"))
+  expect(boardPinNets(circuit, "R_LOOP_BASE_OFF.1")).toEqual(boardPinNets(circuit, "Q_LOOP_OK.1"))
+  expect(boardPinNets(circuit, "R_LOOP_BASE_OFF.2")).toEqual(boardPinNets(circuit, "Q_LOOP_OK.2"))
+  expect(boardPinNets(circuit, "Q_INTERLOCK_KILL.3")).toContain("DRIVER_ENABLE")
+  expect(boardPinNets(circuit, "Q_INTERLOCK_KILL.2")).toContain("GND")
+  expect(findSourcePart(circuit, "SW_STOP")).toBeUndefined()
 })
 
 test("the PD input has a series fuse and downstream TVS, and the fan feed has a PTC", () => {
-  expect(pinNets("F_USB.1")).toContain("VBUS_RAW")
-  expect(pinNets("F_USB.2")).toContain("PD_SURGE_IN")
-  expect(pinNets("Q_INPUT.5")).toEqual(pinNets("U_PD_EFUSE.17"))
-  expect(pinNets("U_AUX.4")).toEqual(pinNets("U_PD_EFUSE.17"))
-  expect(pinNets("U_PD.18")).toEqual(pinNets("U_PD_EFUSE.17"))
-  expect(pinNets("D_VBUS_TVS.1")).toEqual(pinNets("F_USB.2"))
-  expect(pinNets("D_VBUS_TVS.2")).toContain("GND")
-  expect(pinNets("F_FAN.1")).toContain("FAN_12V")
-  expect(pinNets("F_FAN.2")).toEqual(pinNets("J_FAN.2"))
-  expect(pinNets("J_FAN.2")).not.toContain("FAN_12V")
+  expect(boardPinNets(circuit, "F_USB.1")).toContain("VBUS_RAW")
+  expect(boardPinNets(circuit, "F_USB.2")).toContain("PD_SURGE_IN")
+  expect(boardPinNets(circuit, "Q_INPUT.5")).toEqual(boardPinNets(circuit, "U_PD_EFUSE.17"))
+  expect(boardPinNets(circuit, "U_AUX.4")).toEqual(boardPinNets(circuit, "U_PD_EFUSE.17"))
+  expect(boardPinNets(circuit, "U_PD.18")).toEqual(boardPinNets(circuit, "U_PD_EFUSE.17"))
+  expect(boardPinNets(circuit, "D_VBUS_TVS.1")).toEqual(boardPinNets(circuit, "F_USB.2"))
+  expect(boardPinNets(circuit, "D_VBUS_TVS.2")).toContain("GND")
+  expect(boardPinNets(circuit, "F_FAN.1")).toContain("FAN_12V")
+  expect(boardPinNets(circuit, "F_FAN.2")).toEqual(boardPinNets(circuit, "J_FAN.2"))
+  expect(boardPinNets(circuit, "J_FAN.2")).not.toContain("FAN_12V")
 })
 
 test("female TEC output has the specified polarity and a stitched outer-layer return", () => {
-  expect(part("J_TEC")?.manufacturer_part_number).toBe("XT30UPB-F30.G.Y")
-  expect(pinNets("J_TEC.1")).toContain("TEC_POS")
-  expect(pinNets("J_TEC.2")).toContain("GND")
+  expect(findSourcePart(circuit, "J_TEC")?.manufacturer_part_number).toBe("XT30UPB-F30.G.Y")
+  expect(boardPinNets(circuit, "J_TEC.1")).toContain("TEC_POS")
+  expect(boardPinNets(circuit, "J_TEC.2")).toContain("GND")
   const layers = routingData.pours.filter(pour =>
     ["GND_C_TEC_BULK", "GND_TEC_RETURN_BOTTOM"].includes(pour.name) && pour.connectsTo === "net.GND")
     .map(pour => pour.layer).sort()
@@ -174,7 +157,7 @@ test("female TEC output has the specified polarity and a stitched outer-layer re
 })
 
 test("COLD is inboard and its keyed header has 2.5 mm pitch", () => {
-  const cold = pcbPart("J_COLD_SENSOR")!
+  const cold = findPcbPart(circuit, "J_COLD_SENSOR")!
   const board = circuit.db.pcb_board.list()[0]!
   const right = board.center.x + board.width! / 2
   const courtyard = circuit.db.pcb_courtyard_outline.list().find(outline => outline.pcb_component_id === cold.pcb_component_id)!
@@ -205,7 +188,7 @@ test("top silkscreen identifies the STOP control", () => {
 })
 
 test("HOT and COLD use distinct connector part numbers and contact counts", () => {
-  const hot = part("J_HOT_SENSOR")!, cold = part("J_COLD_SENSOR")!
+  const hot = findSourcePart(circuit, "J_HOT_SENSOR")!, cold = findSourcePart(circuit, "J_COLD_SENSOR")!
   expect(hot.manufacturer_part_number).not.toBe(cold.manufacturer_part_number)
   const pinCount = (id: string) => circuit.db.source_port.list().filter(port => port.source_component_id === id).length
   expect(pinCount(hot.source_component_id)).not.toBe(pinCount(cold.source_component_id))
@@ -221,7 +204,7 @@ test("debug pads are inboard and exposed high-energy pads clear foreign copper",
   for (const pad of circuit.db.pcb_smtpad.list()) {
     const name = pad.pcb_component_id && names.get(pad.pcb_component_id)
     if (!name?.startsWith("TP_") || pad.shape !== "circle") continue
-    if (edgeGap(pad.x, pad.y) - pad.radius < 1.5) problems.push(`${name}: <1.5 mm from edge`)
+    if (boardEdgeGap(circuit, pad) - pad.radius < 1.5) problems.push(`${name}: <1.5 mm from edge`)
     if (highEnergy.has(name) && physical.hasForeignCopperWithin(pad.pcb_smtpad_id, 1)) {
       problems.push(`${name}: <1 mm from foreign copper`)
     }

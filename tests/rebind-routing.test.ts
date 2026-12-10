@@ -1,8 +1,11 @@
+import { cju } from "@tscircuit/circuit-json-util"
 import { expect, test } from "bun:test"
 import type { AnyCircuitElement } from "circuit-json"
 import { checkPcbTraceLengths, checkTracesAreContiguous } from "@tscircuit/checks"
-import type { RoutedCopperData } from "../src/board/routed-copper"
-import { assertStableSourceIds, enrichCopper, formatRoutingData } from "../scripts/helpers/routing"
+import type { RoutedCopperProps } from "../src/board/routed-copper"
+import { assertStableSourceIds } from "../scripts/helpers/assert-stable-source-ids"
+import { enrichCopper } from "../scripts/helpers/enrich-copper"
+import { formatRoutedCopper } from "../scripts/helpers/format-routed-copper"
 import { assertCopperAssociations } from "./helpers/copper-associations"
 import { analyzePhysicalCopper } from "./helpers/physical-copper"
 
@@ -16,27 +19,27 @@ const source = [
     { type: "pcb_smtpad", pcb_smtpad_id: `pad${i}`, pcb_port_id: `p${i}`, shape: "rect", x: i * 5, y: 0, width: 0.6, height: 0.6, layer: "top" },
   ]),
 ] as AnyCircuitElement[]
-const data: RoutedCopperData = { vias: [], routes: [
+const baseCopper: RoutedCopperProps = { vias: [], routes: [
   { net: "N", sourcePort: "IC.pin1", route: [0.25, 1].map(x => ({ route_type: "wire", x, y: 0, width: 0.2, layer: "top" })) },
   { net: "N", route: [2, 3].map(x => ({ route_type: "wire", x, y: 0, width: 0.2, layer: "top" })) },
 ] }
 
 test("rebinding regenerates IDs without changing copper or borrowing branch constraints", () => {
-  const bound = enrichCopper(source, data)
+  const bound = enrichCopper(source, baseCopper)
   expect(bound.routes.map(route => route.sourceTraceId)).toEqual(["t0", "t1"])
   const reordered = source.map(item => item.type === "source_trace" ? { ...item, source_trace_id: item.source_trace_id === "t0" ? "t1" : "t0" } : item)
   expect(() => assertCopperAssociations(reordered, bound)).toThrow()
   const rebound = enrichCopper(reordered, bound)
   expect(rebound.routes.map(route => route.sourceTraceId)).toEqual(["t1", "t0"])
-  expect(rebound.routes.map(route => route.route)).toEqual(data.routes.map(route => route.route))
+  expect(rebound.routes.map(route => route.route)).toEqual(baseCopper.routes.map(route => route.route))
   expect(() => assertCopperAssociations(reordered, rebound)).not.toThrow()
 })
 
 test("a global trunk touching a capacitor does not inherit its local length limit", () => {
-  const copper = structuredClone(data)
+  const copper = structuredClone(baseCopper)
   copper.routes[1]!.route[0]!.x = 0.25
   copper.routes[1]!.route[1]!.x = 20
-  const emitted = (bound: RoutedCopperData) => [...source, ...bound.routes.map((route, i) => ({
+  const emitted = (bound: RoutedCopperProps) => [...source, ...bound.routes.map((route, i) => ({
     type: "pcb_trace", pcb_trace_id: `r${i}`, source_trace_id: route.sourceTraceId, route: route.route,
   }))] as AnyCircuitElement[]
   const bound = enrichCopper(source, copper)
@@ -52,14 +55,14 @@ test("a global trunk touching a capacitor does not inherit its local length limi
 })
 
 test("rebinding rejects lost constraint ownership and ambiguous constrained sources", () => {
-  const bound = enrichCopper(source, data)
+  const bound = enrichCopper(source, baseCopper)
   delete bound.routes[0]!.sourcePort
   expect(() => enrichCopper(source, bound)).toThrow("retain its saved single-pin constraint")
   const ambiguous = [...source, {
     type: "source_trace", source_trace_id: "other", connected_source_port_ids: ["s0"],
     connected_source_net_ids: ["n"], max_via_count: 0,
   }] as AnyCircuitElement[]
-  expect(() => enrichCopper(ambiguous, data)).toThrow("ambiguous constrained")
+  expect(() => enrichCopper(ambiguous, baseCopper)).toThrow("ambiguous constrained")
 })
 
 test("multi-pin constraints require every endpoint and take priority over generic traces", () => {
@@ -67,11 +70,11 @@ test("multi-pin constraints require every endpoint and take priority over generi
     type: "source_trace", source_trace_id: "pair", connected_source_port_ids: ["s0", "s1"],
     connected_source_net_ids: ["n"], max_length: 6,
   }] as AnyCircuitElement[]
-  const copper = structuredClone(data)
+  const copper = structuredClone(baseCopper)
   copper.routes[0]!.route[1]!.x = 5
   delete copper.routes[0]!.sourcePort
   expect(enrichCopper(paired, copper).routes[0]!.sourceTraceId).toBe("pair")
-  expect(() => enrichCopper(paired, data)).toThrow("every endpoint")
+  expect(() => enrichCopper(paired, baseCopper)).toThrow("every endpoint")
 })
 
 test("pour trunks prefer a source pin represented by reachable trace copper", () => {
@@ -80,7 +83,7 @@ test("pour trunks prefer a source pin represented by reachable trace copper", ()
     { type: "pcb_copper_pour", pcb_copper_pour_id: "pour", shape: "rect", layer: "top", source_net_id: "n",
       center: { x: 2.5, y: 0 }, width: 6, height: 1 },
   ] as AnyCircuitElement[]
-  const copper = structuredClone(data)
+  const copper = structuredClone(baseCopper)
   delete copper.routes[0]!.sourcePort
   copper.routes[0]!.route[0]!.x = 5
   copper.routes[0]!.route[1]!.x = 2
@@ -92,7 +95,7 @@ test("pour trunks prefer a source pin represented by reachable trace copper", ()
   }))] as AnyCircuitElement[]
   expect(analyzePhysicalCopper(emitted).disconnected).toEqual([])
   expect(checkTracesAreContiguous(emitted)).toEqual([])
-  const trunk = emitted.find(item => item.type === "pcb_trace" && item.pcb_trace_id === "r1")!
+  const trunk = cju(emitted).pcb_trace.get("r1")!
   if (trunk.type !== "pcb_trace") throw Error("Missing trunk")
   trunk.source_trace_id = "t0"
   expect(checkTracesAreContiguous(emitted)).toMatchObject([{ source_trace_id: "t0" }])
@@ -107,9 +110,9 @@ test("two-phase guard permits net renumbering but rejects changed source pins", 
 })
 
 test("compact serialization keeps exact coordinates and escaped source signatures", () => {
-  const bound = enrichCopper(source, data)
+  const bound = enrichCopper(source, baseCopper)
   bound.routes[0]!.route[0]!.x = 0.12345678901234567
-  const text = formatRoutingData(bound)
+  const text = formatRoutedCopper(bound)
   expect(JSON.parse(text)).toEqual(bound)
   expect(text).toContain('{ "route_type": "wire", "x": 0.12345678901234566,')
   expect(text).toContain(JSON.stringify(bound.routes[0]!.sourceTraceKey))

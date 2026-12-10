@@ -2,6 +2,7 @@ import { beforeAll, expect, test } from "bun:test"
 import { boardFixture, FIXTURE_RENDER_TIMEOUT, productionGerberFixture } from "./fixtures"
 import { readGerber, strokeToOpening } from "./helpers/gerber-legend"
 import { analyzePhysicalCopper, sourceConnectivity } from "./helpers/physical-copper"
+import { pinGroupNets } from "./helpers/pin-group-nets"
 
 let board: Awaited<ReturnType<typeof boardFixture>>
 let copper: ReturnType<typeof analyzePhysicalCopper>
@@ -12,8 +13,6 @@ beforeAll(async () => {
   copper = analyzePhysicalCopper(json)
   nets = sourceConnectivity(json).groups
 }, FIXTURE_RENDER_TIMEOUT)
-
-const pinNet = (pin: string) => nets.find(group => group.ports.includes(pin))?.nets
 
 test("PD input passes the initial 5 V contract and disconnects on overvoltage", () => {
   // TPS2663 §6.5. Grounded UVLO selects the internal 15.1–15.9 V range.
@@ -28,16 +27,16 @@ test("PD input passes the initial 5 V contract and disconnects on overvoltage", 
     1.224 * (1 + high * 1.01 / (low * 0.99)) + 150e-9 * high * 1.01,
   ]
   const input = ["PD_SURGE_IN"], output = ["VBUS_FUSED"]
-  expect(pinNet("U_PD_EFUSE.6"), "UVLO must use its external divider").toEqual(["PD_UVLO_SET"])
-  expect(pinNet("U_PD_EFUSE.5")).toEqual(input)
-  expect(pinNet("U_PD_EFUSE.17")).toEqual(output)
-  expect(pinNet("U_PD.18")).toEqual(output)
+  expect(pinGroupNets(nets, "U_PD_EFUSE.6"), "UVLO must use its external divider").toEqual(["PD_UVLO_SET"])
+  expect(pinGroupNets(nets, "U_PD_EFUSE.5")).toEqual(input)
+  expect(pinGroupNets(nets, "U_PD_EFUSE.17")).toEqual(output)
+  expect(pinGroupNets(nets, "U_PD.18")).toEqual(output)
   for (const threshold of ["UVLO", "OVP"]) {
     const high = `R_PD_${threshold}_HIGH`, low = `R_PD_${threshold}_LOW`, set = [`PD_${threshold}_SET`]
-    expect(pinNet(`${high}.1`)).toEqual(input)
-    expect(pinNet(`${high}.2`)).toEqual(set)
-    expect(pinNet(`${low}.1`)).toEqual(set)
-    expect(pinNet(`${low}.2`)).toEqual(["GND"])
+    expect(pinGroupNets(nets, `${high}.1`)).toEqual(input)
+    expect(pinGroupNets(nets, `${high}.2`)).toEqual(set)
+    expect(pinGroupNets(nets, `${low}.1`)).toEqual(set)
+    expect(pinGroupNets(nets, `${low}.2`)).toEqual(["GND"])
     const upper = resistor(high), lower = resistor(low)
     const [minimum, maximum] = limits(upper, lower)
     if (threshold === "UVLO") {
@@ -48,7 +47,7 @@ test("PD input passes the initial 5 V contract and disconnects on overvoltage", 
     expect(minimum!).toBeGreaterThan(threshold === "UVLO" ? 3.9 : 21)
     expect(maximum!).toBeLessThan(threshold === "UVLO" ? 4.5 : 25)
   }
-  expect(pinNet("U_PD_EFUSE.7")).toEqual(["PD_OVP_SET"])
+  expect(pinGroupNets(nets, "U_PD_EFUSE.7")).toEqual(["PD_OVP_SET"])
 })
 
 test("PROGRAM OVLO passes USB power and trips near 5.5 V", () => {
@@ -66,7 +65,7 @@ test("PROGRAM OVLO passes USB power and trips near 5.5 V", () => {
 })
 
 test("bottom PD input and eFuse output copper maintain 0.5 mm separation", () => {
-  expect(copper.gapBetweenNets("VBUS_RAW", "VBUS_FUSED", "bottom")).toBeGreaterThanOrEqual(0.5)
+  expect(copper.gapBetweenNets({ a: "VBUS_RAW", b: "VBUS_FUSED", layer: "bottom" })).toBeGreaterThanOrEqual(0.5)
 })
 
 test("the auxiliary supply's inner-layer feed is at least 0.6 mm wide", () => {
@@ -103,7 +102,7 @@ test("board overtemperature permission stays off the USB routes and short on out
   const bottomMm = trace.filter(node => node.layer === "bottom").reduce((sum, node) => sum + node.lengthMm, 0)
   const driven = ["PROGRAM_VBUS_RAW", "PROGRAM_VBUS", "VBUS_RAW", "VBUS_FUSED", "VBUS_QUALIFIED",
     "PD_SURGE_IN", "LOGIC_5V", "CTRL_3V3", "DRIVER_ENABLE", "INTERLOCK_SENSE"]
-  const close = driven.map(net => ({ net, gapMm: copper.gapBetweenNets(name, net) })).filter(item => item.gapMm < 0.5)
+  const close = driven.map(net => ({ net, gapMm: copper.gapBetweenNets({ a: name, b: net }) })).filter(item => item.gapMm < 0.5)
   expect({ hasRoute: totalMm > 0, maxLength: totalMm <= 80, maxBottom: bottomMm <= 12, close },
     `${totalMm.toFixed(2)} mm total, ${bottomMm.toFixed(2)} mm on bottom`)
     .toEqual({ hasRoute: true, maxLength: true, maxBottom: true, close: [] })
