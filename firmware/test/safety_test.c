@@ -1268,6 +1268,33 @@ static void status_and_target_limits(void) {
   CHECK(strcmp(send("TARGET 50.01"), "ERR COMMAND_OR_LIMITS\r\n") == 0);
 }
 
+static void runtime_temperature_limits(void) {
+  CHECK(strcmp(send("LIMITS HOT 45"), "OK LIMITS\r\n") == 0);
+  CHECK(strcmp(send("LIMITS TEMP 15 35"), "OK LIMITS\r\n") == 0);
+  CHECK(strcmp(send("LIMITS COLD 12 40"), "OK LIMITS\r\n") == 0);
+  CHECK(strcmp(send("TARGET 10"), "OK TARGET CLAMPED 15.00\r\n") == 0);
+  run_cool();
+  hot_sample(46 * 16);
+  check_output();
+  CHECK(!running && fault == FAULT_OVERTEMP);
+}
+
+static void runtime_fan_requirement(void) {
+  CHECK(strcmp(send("LIMITS FAN OFF"), "ERR UNLOCK_LIMITS\r\n") == 0);
+  CHECK(strcmp(send("UNLOCK LIMITS"), "OK UNLOCK LIMITS\r\n") == 0);
+  CHECK(strcmp(send("LIMITS FAN OFF"), "OK LIMITS\r\n") == 0);
+  safety_seconds(4, 35, 25, false);
+  CHECK(strcmp(send("RUN"), "OK RUN\r\n") == 0);
+  CHECK(running && loop_test_pulses == 1);
+}
+
+static void runtime_pilot_limits(void) {
+  CHECK(strcmp(send("LIMITS PILOT 1000 10000"), "OK LIMITS\r\n") == 0);
+  run_cool();
+  CHECK(programmed_ma <= 1000);
+  CHECK(strcmp(send("LIMITS PILOT 2000 15000"), "ERR STOP_FIRST\r\n") == 0);
+}
+
 int main(void) {
   const struct { const char *name; void (*check)(void); } tests[] = {
     {"STOP reports converter write failure", stop_bus_failure},
@@ -1355,6 +1382,9 @@ int main(void) {
     {"P7 minimum-power profile commissions with small directional changes", low_power_commissioning},
     {"minimum-power profile rejects flat probe readings", low_power_flat_probes},
     {"STATUS exposes the floor override and TARGET caps at 50 C", status_and_target_limits},
+    {"USB temperature limits apply to target clamping and output shutdown", runtime_temperature_limits},
+    {"Fan supervision can be disabled explicitly with the interlock proof test still required", runtime_fan_requirement},
+    {"Commissioning obeys runtime pilot limits and rejects changes while active", runtime_pilot_limits},
   };
   unsigned failed = 0;
   for (unsigned i = 0; i < count_of(tests); ++i) {
