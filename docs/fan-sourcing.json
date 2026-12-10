@@ -68,10 +68,10 @@
     "regulator_rated_current_a": 1,
     "selected_fan_maximum_budget_fraction": 0.16,
     "pin1": "Black / GND",
-    "pin2": "Yellow / +12 V",
-    "pin3": "Green / tachometer; board NC",
+    "pin2": "Yellow / +12 V through the resettable PTC",
+    "pin3": "Green / open-collector tachometer through connector-side protection and an RC filter to the 3.3 V GPIO10 stage",
     "pin4": "Blue / PWM; board NC",
-    "operation": "Plug factory cable directly into J_FAN without the Low-Noise Adaptor. No PWM input means full rated speed. Tach is not monitored.",
+    "operation": "Plug factory cable directly into J_FAN without the Low-Noise Adaptor. No PWM input means full rated speed. Fan monitoring requires firmware that reads GPIO10.",
     "primary_connector_and_pwm_source": "https://cdn.noctua.at/media/Noctua_PWM_specifications_white_paper.pdf",
     "qualification_limit": "Manufacturer ratings establish electrical compatibility; a separate peak startup/inrush current is not published for this model, and startup, rail overshoot and thermal performance have not been bench-tested. The published 0.08 A maximum is not represented as a measured startup bound. A hot-side heatsink is not selected by this fan record."
   }
