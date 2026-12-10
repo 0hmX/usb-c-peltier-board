@@ -85,7 +85,7 @@
     "geometrySource": "src/assembly/models.ts",
     "connectorMappingSource": "src/assembly/connector-placement.ts",
     "api": "https://docs.tscircuit.com/elements/assembly-part",
-    "geometry": "Native assembly.device with twenty-six CAD-only assembly.part models for peripherals, enclosure and thermal stack. The fan uses official NF-A8 family CAD. Other peripheral bodies, the insulating mount and cable routes are documented envelopes. Board-side XY points derive from real connector placements and exact supplier-footprint insertion/pin offsets. Colored cable polygons retain vendor lead colors. Cable/mating heights, plug/jacket dimensions, routes and probe housing dimensions are explicitly illustrative."
+    "geometry": "Native assembly.device with twenty-seven CAD-only assembly.part models for peripherals, enclosure and thermal stack. The fan uses official NF-A8 family CAD. Other peripheral bodies, the insulating mount and cable routes are documented envelopes. Board-side XY points derive from real connector placements and exact supplier-footprint insertion/pin offsets. Colored cable polygons retain vendor lead colors. Cable/mating heights, plug/jacket dimensions, routes and probe housing dimensions are explicitly illustrative."
   },
   "temperatureProbes": {
     "description": "Two HiLetgo DS18B20 wired stainless probes, from the selected five-pack",
