@@ -21,13 +21,13 @@ def mill_units(text):
 def target_command(text):
     try:
         value = Decimal(text)
-        if value.is_finite() and -55 <= value <= 125:
+        if value.is_finite() and -55 <= value <= 50:
             formatted = f"{value:.2f}"
             if Decimal(formatted) == value:
                 return f"TARGET {formatted}"
     except InvalidOperation:
         pass
-    raise ValueError("Target must be −55 to 125 °C in 0.01 °C steps")
+    raise ValueError("Target must be −55 to 50 °C in 0.01 °C steps")
 
 
 def gains_command(kp, ki):
@@ -83,7 +83,7 @@ def parse_status(text):
               "OVERTEMP", "HOT_SENSOR", "COLD_SENSOR", "RESET_OR_PROTECTION",
               "COLD_OVERTEMP", "POLARITY_OR_PROBE_SWAP", "PROBE_DETACHED", "FAN_FAULT",
               "STOP", "INTERLOCK_OPEN", "COLD_FLOOR", "TEC_PATH_SENSE", "DRIVER_EN_SENSE",
-              "OUTPUT_LOST", "OUTPUT_PRESENT"}
+              "OUTPUT_LOST", "OUTPUT_PRESENT", "INTERLOCK_SELFTEST", "INPUT_EFUSE"}
     fault = result["fault"]
     if not isinstance(fault, str) or fault not in faults:
         raise ValueError("Invalid driver fault")
@@ -101,7 +101,7 @@ def parse_status(text):
                 raise ValueError(f"Invalid {name} temperature")
         elif temperature is not None:
             raise ValueError(f"Invalid {name} probe must report null temperature")
-    for name in ("fan_ready", "stopped", "commissioning"):
+    for name in ("fan_ready", "stopped", "commissioning", "allow_subambient"):
         if name in result and (type(result[name]) is not int or result[name] not in (0, 1)):
             raise ValueError(f"Invalid {name} value")
     thermal_bounds = {"active": (0, 1), "kp": (0, 2000), "ki": (1, 200),

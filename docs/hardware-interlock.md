@@ -1,6 +1,6 @@
 # STOP and thermal interlock
 
-Use the hardware revision with firmware that implements the active-high open-loop input on GP11, EN readback on GP13 and filtered fan tach on GP10. [Firmware PR #59](https://github.com/0hmX/usb-c-peltier-board/pull/59)
+Use firmware matched to the board revision with filtered tach on GP10, open-loop readback on GP11, input eFuse FLT on GP12, EN readback on GP13 and the loop test output on GP14. [Firmware build and operating instructions](../firmware/README.md)
 
 | Connection | Harness | Normal state |
 | --- | --- | --- |
@@ -16,7 +16,9 @@ With any of the three series elements open, Q_INTERLOCK_KILL pulls TPS55289 EN l
 
 Bolt the 67L070 mounting tab to a flat hot-side heat spreader close to the TEC. Fill surface irregularities with a thin layer of thermal compound. The selected part opens at 65–75 °C and has a nominal 50 °C reset. Insulate and strain-relieve both terminals. Mount the mushroom on the enclosure panel where the operator can reach it without reaching around any cables, fan or hot surface. [STOP and 8 A DC power thermostat harness](enclosure.md#stop-and-thermostat-harness) · [Sensata thermostat data and mounting drawing](https://www.sensata.com/sites/default/files/a/sensata-6700%20series-subminiature%20bimetal%20disc%20thermostat-datasheet.pdf)
 
-Pole A of the mushroom and the separate 70 °C power thermostat open TEC+ in the harness. The ADCs measure on the board side of both contacts. The TLV3012B compares the actual TPS55289 EN node with its 1.242 V reference and drives GP13 at 3.3 V logic levels. A 100 kΩ input resistor isolates the existing EN divider from sense-input faults. GPIO12 is unconnected. Use J_TEC only with a passive TEC harness. Disconnect both USB sources for service because STOP opens the harness downstream of the board’s J_TEC terminals. [Comparator datasheet](https://www.ti.com/lit/ds/symlink/tlv3012.pdf)
+Pole A of the mushroom and the separate 70 °C power thermostat open TEC+ in the harness. The ADCs measure on the board side of both contacts. The TLV3012B compares the actual TPS55289 EN node with its 1.242 V reference and drives GP13 at 3.3 V logic levels. A 100 kΩ input resistor isolates the existing EN divider from sense-input faults. Use J_TEC only with a passive TEC harness. Disconnect both USB sources for service because STOP opens the harness downstream of the board’s J_TEC terminals. [Comparator datasheet](https://www.ti.com/lit/ds/symlink/tlv3012.pdf)
+
+At RUN, firmware verifies OE is clear, pulses GP14 HIGH to open the loop, and checks that GP11 goes HIGH and GP13 goes LOW. It drops permission and releases GP14, then checks that GP11 returns LOW. A failed sequence latches `INTERLOCK_SELFTEST`.
 
 FAN pin 3 drives a diode-isolated connector-side pull-up, an ESD shunt and a 10 kΩ / 10 nF filter. The MOSFET presents a separate 3.3 V open-drain signal to GP10. It inverts the waveform and preserves the number of pulses per revolution. A steady 12 V on the connector-side tach holds the gate high and the MCU input low.
 
