@@ -1,3 +1,6 @@
+import { mkdtemp, rm } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import type { ReactElement } from "react"
 import { Circuit } from "tscircuit"
 import { GeneralPdDriverBoard } from "../src/board/general-pd"
@@ -32,3 +35,35 @@ export async function renderFixture(element: ReactElement) {
 
 let board: ReturnType<typeof renderFixture> | undefined
 export const boardFixture = () => board ??= renderFixture(<GeneralPdDriverBoard schematicDisabled />)
+
+async function exportProductionGerbers() {
+  const dir = await mkdtemp(join(tmpdir(), "peltier-gerbers-"))
+  try {
+    const archive = join(dir, "fab.zip")
+    const exported = Bun.spawnSync(["bun", "run", "scripts/export-fabrication.ts", archive])
+    if (exported.exitCode !== 0) throw new Error(exported.stderr.toString() || exported.stdout.toString())
+
+    function unzip(...args: string[]) {
+      const result = Bun.spawnSync(["unzip", ...args])
+      if (result.exitCode !== 0) throw new Error(result.stderr.toString())
+      return result.stdout.toString()
+    }
+    const entries = unzip("-Z1", archive)
+    const files = new Map(["drill-L1-L4.drl", "F_SilkScreen.gbr", "B_SilkScreen.gbr",
+      "F_Cu.gbr", "B_Cu.gbr", "pick_and_place.csv"].map(name => [name, unzip("-p", archive, name)]))
+    return {
+      entries,
+      read(name: string) {
+        const file = files.get(name)
+        if (file === undefined) throw new Error(`Unknown fabrication entry: ${name}`)
+        return file
+      },
+    }
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+}
+
+// Copper, placement and legend assertions inspect the same live production export.
+let productionGerbers: ReturnType<typeof exportProductionGerbers> | undefined
+export const productionGerberFixture = () => productionGerbers ??= exportProductionGerbers()
