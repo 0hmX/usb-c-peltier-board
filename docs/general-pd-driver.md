@@ -10,7 +10,7 @@ The [Hebei reference datasheet](https://www.hebeiltd.com.cn/peltier.datasheet/TE
 
 | Setting | Prototype target |
 | --- | --- |
-| Commissioning profile | 12.0 V / 4.00 A, round-four firmware default with the matching safety hardware |
+| Commissioning profile | 12.0 V / 3.00 A, set explicitly for the enclosed assembly |
 | Saved profile | Starts after qualified PD, healthy tach and fresh probes when restart is permitted |
 | Voltage ceiling | 2.1–15.0 V, 0.1 V steps |
 | Current ceiling | 0.50–6.00 A, 0.05 A steps |
@@ -91,12 +91,12 @@ The normally closed panel STOP and hot-side thermostat are wired in series from 
 | Reverse-blocking logic mux | TPS2116DRLR, C3235557; [TI datasheet](https://www.ti.com/lit/ds/symlink/tps2116.pdf) |
 | USB data protection | USBLC6-2SC6, C7519; [ST datasheet](https://www.st.com/resource/en/datasheet/cd00050750.pdf) |
 | Auxiliary 5 V / logic 3.3 V | LMR50410Y5FQDBVRQ1, C2871822 / TLV75533PDBVR, C404027; [buck](https://www.ti.com/lit/ds/symlink/lmr50410-q1.pdf), [LDO](https://www.ti.com/lit/ds/symlink/tlv755p.pdf) |
-| Interlock harness | Albright ED125A-27 two-pole STOP, Sensata 67L070 interlock thermostat, Lumonic HKW9700 TEC power thermostat and two JST XHP-2 housings. [Harness BOM](enclosure.md#stop-and-thermostat-harness) |
+| Interlock harness | Albright ED125A-27 two-pole STOP, Sensata 67L070 interlock thermostat, Lumonic HKW9700 TEC power thermostat, Uchihashi Estec Y2F one-shot thermal link and two JST XHP-2 housings. [Harness BOM](enclosure.md#stop-and-thermostat-harness) |
 | Keyed TEC output | Female AMASS XT30UPB-F30.G.Y, C108769, pin 1 TEC positive, pin 2 GND. The connector's catalog current exceeds 8 A. Qualify the mated pair, leads and PCB under sustained load. |
 | POWER / RUN / FAULT | Yellow KT-0603Y C2287 / green KT-0603YG C2289 / red KT-0603R C2286 |
 | Both USB cables | [Cable Matters 201440](https://www.cablematters.com/pc-1532-123-usb-c-20-charging-cable-with-240w-power-delivery.aspx), 1 m, 5 A, e-marked, USB 2.0 data |
 
-The [PCB inventory](component-sourcing.csv) lists 184 purchased placements across 81 JLC SKUs. The [dated stock audit](jlc-stock-audit.json) records historical availability. Confirm availability and assembly options when quoting both PCB sides and the through-hole placements.
+The [PCB inventory](component-sourcing.csv) lists 188 purchased placements across 82 JLC SKUs. The [dated stock audit](jlc-stock-audit.json) records historical availability. Confirm availability and assembly options when quoting both PCB sides and the through-hole placements.
 
 Use wire rated for the configured current at the installation temperature. Seller lengths and gauges vary. Qualify extensions with the connector and module harness. Both selected USB cables support data, although PD POWER uses only power/CC. The model distinguishes their roles by color and labels; these are illustrative cable shapes.
 
@@ -116,13 +116,13 @@ Use the five mount coordinates, USB bezels, measured lead-tail clearance and cab
 
 The default entrypoint contains a native `assembly.device`, with the board and `assembly.part` CAD geometry visible together in the local dev server's **3D** tab. This follows the [tscircuit assembly API](https://docs.tscircuit.com/guides/advanced-assembly). Peltier and cable geometry add no PCB footprints or electrical nets. The installed `assembly.cable` API requires PCB connector or motor endpoints; these external accessories use explicit geometry tied to the actual board connectors without introducing artificial peripheral PCBs.
 
-The assembly export consumes the final circuit JSON and actual placement. Imported supplier meshes are identified as supplier CAD. Twelve native accessories show the Peltier, two USB cables, two TEC leads, both probe bodies and cables, the Noctua fan with its factory cable, and an illustrative insulating sheet with five standoffs. The fan uses manufacturer CAD; the Amazon Peltier uses its listed envelope, while probe housings and cable routes illustrate connectivity. [Provenance](../assets/assembly/provenance.json) records sources and fallbacks, and generated provenance includes the circuit JSON hash. These models are not fit-qualified mechanical CAD.
+The assembly export consumes the final circuit JSON and actual placement. Imported supplier meshes are identified as supplier CAD. The native accessories include the Peltier, both probes, the Noctua fan, the enclosure and guards, and cable routes. The insulating sheet and standoffs are modeled against the five PCB mount holes. The fan uses manufacturer CAD; the Amazon Peltier uses its listed envelope, while probe housings and cable routes illustrate connectivity. [Provenance](../assets/assembly/provenance.json) records sources and fallbacks, and generated provenance includes the circuit JSON hash. These models are not fit-qualified mechanical CAD.
 
 Fit the hot-side heatsink, cold plate, probe retainers and module clamping hardware before applying power. Use five M3 standoffs and a rigid insulating sheet under the PCB. Keep all lead ends clear of the insulator and the metal heatsink. Restrain the cables to the enclosure near their connectors.
 
 Disconnect PD and programming USB before changing any wiring. Mate the female XT30UPB-F30.G.Y with a preterminated XT30U-M pigtail using 18 AWG or heavier wire rated for the load. Strip the lead ends to the insulated splice manufacturer's specification, crimp with the matched tool, and tug-test each connection. For earlier screw-terminal boards, fit ferrules sized to the wire and approved by the terminal manufacturer. Verify cooling polarity before installing the cold-side load. [AMASS connector specification](https://www.lcsc.com/product-detail/C108769.html)
 
-Keep the board above the cold plate and out of the condensation path. Route each probe and TEC lead through a drip loop whose lowest point sits below its board connector. In a condensation-prone enclosure, apply compatible electronics conformal coating to the clean, dry assembly. Mask all connector mating surfaces, movable contacts and service pads before coating, and cure per the coating manufacturer's instructions. Keep the board dry and provide a drain path for condensate. [Coating application guide](https://mgchemicals.com/downloads/application-guides/Application%20Guide-Conformal%20Coatings.pdf)
+Keep the board above the cold plate and out of the condensation path. Route each probe and TEC lead through a drip loop whose lowest point sits below its board connector. For condensation-prone installations, apply a material-compatible IPC-CC-830 conformal coating to the clean, dry assembly. Mask all connector mating surfaces, movable contacts and service pads before coating, and cure per the coating manufacturer's instructions. Keep the board dry and provide a drain path for condensate. [Coating application guide](https://mgchemicals.com/downloads/application-guides/Application%20Guide-Conformal%20Coatings.pdf)
 
 Use a ventilated guard to prevent fingers reaching the converter, the inductor and the heatsink. Keep hands clear while energized and allow cooling after unplugging. Check touch temperatures and cable temperatures at the intended load, ambient and airflow before handing the assembly to an operator.
 

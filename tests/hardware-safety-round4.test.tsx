@@ -108,7 +108,7 @@ test("the enclosure BOM puts one DC-rated STOP pole in TEC+ and the other in the
   const enclosure = await Bun.file(new URL("../docs/enclosure.md", import.meta.url)).text()
   const stop = enclosure.split("\n").find(line => line.includes("Albright ED125A-27 latching"))
   expect(stop).toMatch(/2-pole NC STOP.*125 A.*48 V DC.*15 A at 24 V DC/)
-  expect(enclosure).toContain("J_TEC pin 1 (TEC+) ── STOP pole A (main NC) ── HKW9700 NC ── TEC+")
+  expect(enclosure).toContain("J_TEC pin 1 (TEC+) ── STOP pole A (main NC) ── HKW9700 NC ── Y2F ── TEC+")
   expect(enclosure).toContain("J_STOP pins 1–2 ── STOP pole B (auxiliary NC)")
   expect(enclosure).toMatch(/HKW9700 NC.*70 °C.*8 A at 24 V DC/)
 })
