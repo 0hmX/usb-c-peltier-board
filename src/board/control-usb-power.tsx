@@ -36,7 +36,7 @@ function ProgrammingInputProtection() {
       connections={{ pin1: "net.PROGRAM_OVP_EN", pin2: "net.GND" }} />
     <Resistor0603 name="R_PROGRAM_OVLO_TOP" resistance="37.4k" pcbX={-37} pcbY={-10.2} pcbRotation={90} layer="bottom"
       schX={-7} schY={5} schSheetName={programProtectionSheet}
-      manufacturerPartNumber="CQ03WAF3742T5E" supplierPartNumbers={{ jlcpcb: ["C43120117"] }}
+      manufacturerPartNumber="RT0603BRD0737K4L" supplierPartNumbers={{ jlcpcb: ["C326727"] }}
       connections={{ pin1: "net.PROGRAM_VBUS_RAW", pin2: "net.PROGRAM_OVLO" }} />
     <Resistor0603 name="R_PROGRAM_OVLO_BOTTOM" resistance="10k" pcbX={-34.7} pcbY={-10.2} pcbRotation={270} layer="bottom"
       schX={-3.8} schY={5} schRotation={270} schSheetName={programProtectionSheet}

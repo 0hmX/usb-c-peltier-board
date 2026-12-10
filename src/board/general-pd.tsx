@@ -1,3 +1,4 @@
+import { EnableReadback } from "./control-permission-sensing"
 import { boardMounts, boardSize } from "./board-outline"
 import { Fragment } from "react"
 import { CYPD3177_24LQXQT } from "../../imports/CYPD3177_24LQXQT"
@@ -156,6 +157,8 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
     <XT30UPB_F30_G_Y name="J_TEC" {...connectorPlacements.J_TEC} schX={19.5} schY={3} schSheetName="POWER"
       schPinArrangement={{ leftSide: [1, 2], rightSide: [] }}
       connections={{ pin1: "net.TEC_POS", pin2: "net.GND" }} />
+
+    <EnableReadback />
 
     <group name="OPERATOR_LABELS">
       <silkscreentext pcbX={-14.5} pcbY={-35.65} fontSize={2.2} anchorAlignment="center" text="STOP" />
