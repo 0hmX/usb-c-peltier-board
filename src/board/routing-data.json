@@ -5053,125 +5053,6 @@
     {
       "net": "BOARD_THERM_OK",
       "route": [
-        { "x": -8.838, "y": 16.176, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -8.58, "y": 15.918, "layer": "inner2", "width": 0.2, "route_type": "wire" },
-        { "x": -8.58, "y": 7.442546475464711, "layer": "inner2", "width": 0.2, "route_type": "wire" },
-        { "x": -8.704523721822733, "y": 7.318022753641978, "route_type": "wire", "width": 0.2, "layer": "inner2" }
-      ],
-      "sourceTraceId": "source_trace_594",
-      "sourceTraceKey": "[[\"Q_THERM_SERIES.pin1\"],[\"BOARD_THERM_OK\"],null,null]"
-    },
-    {
-      "net": "BOARD_THERM_OK",
-      "route": [
-        { "x": -8.704523721822733, "y": 7.318022753641978, "route_type": "wire", "width": 0.2, "layer": "bottom" },
-        { "x": -8.704523721822733, "y": 7.216327838387741, "route_type": "wire", "width": 0.2, "layer": "bottom" },
-        { "x": -8.704523721822733, "y": 7.114632923133504, "route_type": "wire", "width": 0.2, "layer": "bottom" },
-        { "x": -8.704523721822733, "y": 7.012938007879267, "route_type": "wire", "width": 0.2, "layer": "bottom" },
-        { "x": -8.704523721822733, "y": 6.91124309262503, "route_type": "wire", "width": 0.2, "layer": "bottom" },
-        { "x": -8.551981348941379, "y": 6.657005804489437, "route_type": "wire", "width": 0.2, "layer": "bottom" },
-        { "x": -8.551981348941379, "y": 6.250226143472487, "route_type": "wire", "width": 0.2, "layer": "bottom" },
-        { "x": -8.551981348941379, "y": 5.843446482455537, "route_type": "wire", "width": 0.2, "layer": "bottom" },
-        { "x": -8.551981348941379, "y": 5.436666821438589, "route_type": "wire", "width": 0.2, "layer": "bottom" },
-        { "x": -8.551981348941379, "y": 5.029887160421639, "route_type": "wire", "width": 0.2, "layer": "bottom" },
-        { "x": -8.551981348941379, "y": 4.623107499404689, "route_type": "wire", "width": 0.2, "layer": "bottom" },
-        { "x": -8.551981348941379, "y": 4.216327838387741, "route_type": "wire", "width": 0.2, "layer": "bottom" },
-        { "x": -8.551981348941379, "y": 3.8095481773707918, "route_type": "wire", "width": 0.2, "layer": "bottom" },
-        { "x": -8.551981348941379, "y": 3.4027685163538424, "route_type": "wire", "width": 0.2, "layer": "bottom" },
-        { "x": -8.551981348941379, "y": 2.995988855336894, "route_type": "wire", "width": 0.2, "layer": "bottom" },
-        { "x": -8.551981348941379, "y": 2.5892091943199445, "route_type": "wire", "width": 0.2, "layer": "bottom" },
-        { "x": -8.704523721822733, "y": 2.334971906184351, "route_type": "wire", "width": 0.2, "layer": "bottom" },
-        { "x": -8.704523721822733, "y": 2.233276990930114, "route_type": "wire", "width": 0.2, "layer": "bottom" },
-        { "x": -8.704523721822733, "y": 2.1315820756758765, "route_type": "wire", "width": 0.2, "layer": "bottom" },
-        { "x": -8.806218637076972, "y": 2.1315820756758765, "route_type": "wire", "width": 0.2, "layer": "bottom" },
-        { "x": -8.806218637076972, "y": 2.0298871604216395, "route_type": "wire", "width": 0.2, "layer": "bottom" },
-        { "x": -8.806218637076972, "y": 1.928192245167402, "route_type": "wire", "width": 0.2, "layer": "bottom" },
-        { "x": -8.907913552331207, "y": 1.928192245167402, "route_type": "wire", "width": 0.2, "layer": "bottom" },
-        { "x": -9.009608467585446, "y": 1.928192245167402, "route_type": "wire", "width": 0.2, "layer": "bottom" },
-        { "x": -9.111303382839681, "y": 1.928192245167402, "route_type": "wire", "width": 0.2, "layer": "bottom" }
-      ],
-      "sourceTraceId": "source_trace_594",
-      "sourceTraceKey": "[[\"Q_THERM_SERIES.pin1\"],[\"BOARD_THERM_OK\"],null,null]"
-    },
-    {
-      "net": "BOARD_THERM_OK",
-      "route": [
-        { "x": -9.111303382839681, "y": 1.928192245167402, "route_type": "wire", "width": 0.2, "layer": "top" },
-        { "x": -9.111303382839681, "y": 1.8264973299131648, "route_type": "wire", "width": 0.2, "layer": "top" },
-        { "x": -9.111303382839681, "y": 1.7248024146589274, "route_type": "wire", "width": 0.2, "layer": "top" },
-        { "x": -9.21299829809392, "y": 1.7248024146589274, "route_type": "wire", "width": 0.2, "layer": "top" },
-        { "x": -9.209, "y": 1.6231074994046901, "route_type": "wire", "width": 0.2, "layer": "top" },
-        { "x": -9.209, "y": -5.475443186749518, "route_type": "wire", "width": 0.2, "layer": "top" },
-        { "x": -9.241118923716376, "y": -5.207562110465895, "route_type": "wire", "width": 0.2, "layer": "top" },
-        { "x": -9.241118923716376, "y": -5.2921189237163775, "route_type": "wire", "width": 0.2, "layer": "top" },
-        { "x": -9.264, "y": -5.315, "route_type": "wire", "width": 0.2, "layer": "top" }
-      ],
-      "sourceTraceId": "source_trace_594",
-      "sourceTraceKey": "[[\"Q_THERM_SERIES.pin1\"],[\"BOARD_THERM_OK\"],null,null]"
-    },
-    {
-      "net": "BOARD_THERM_OK",
-      "route": [
-        { "x": -9.264, "y": -5.315, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -9.35640134637374, "y": -6.369374455215595, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -10.578476085450038, "y": -7.763064681054626, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -10.875, "y": -8.036434642392964, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -10.875, "y": -23.733092925917116, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -8.732689113152652, "y": -25.840691794508928, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -8.693397055084992, "y": -25.840691794508928, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -8.693397055084992, "y": -25.942386709763163, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -8.693397055084992, "y": -26.0440816250174, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -8.693397055084992, "y": -26.14577654027164, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -8.693397055084992, "y": -26.247471455525876, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -8.693397055084992, "y": -26.349166370780114, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -8.693397055084992, "y": -26.45086128603435, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -8.693397055084992, "y": -26.55255620128859, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -8.693397055084992, "y": -26.654251116542827, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -8.693397055084992, "y": -26.755946031797063, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -8.693397055084992, "y": -26.8576409470513, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -8.693397055084992, "y": -26.959335862305537, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -8.693397055084992, "y": -27.061030777559775, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -8.439159766949398, "y": -27.21357315044113, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -8.439159766949398, "y": -27.62035281145808, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -8.03238010593245, "y": -27.62035281145808, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -8.03238010593245, "y": -28.027132472475028, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -7.6256004449154995, "y": -28.027132472475028, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -7.6256004449154995, "y": -28.43391213349198, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -7.21882078389855, "y": -28.43391213349198, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -7.21882078389855, "y": -28.840691794508928, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -6.8120411228816, "y": -28.840691794508928, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -6.8120411228816, "y": -29.247471455525876, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -6.405261461864652, "y": -29.247471455525876, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -5.998481800847702, "y": -29.247471455525876, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -5.87091011310743, "y": -29.247471455525876, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -5.7696442903226215, "y": -29.22586780367245, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -5.668378467537811, "y": -29.22586780367245, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -5.567112644753, "y": -29.22586780367245, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -5.46584682196819, "y": -29.22586780367245, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -5.364580999183381, "y": -29.22586780367245, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -5.26331517639857, "y": -29.22586780367245, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -5.16204935361376, "y": -29.22586780367245, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -5.16204935361376, "y": -29.32713362645726, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -4.908884796651734, "y": -29.479032360634474, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -4.5038215055124935, "y": -29.479032360634474, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -4.0987582143732535, "y": -29.479032360634474, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -3.693694923234013, "y": -29.479032360634474, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -3.288631632094772, "y": -29.479032360634474, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -2.883568340955532, "y": -29.479032360634474, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -2.883568340955532, "y": -29.884095651773716, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -2.4785050498162917, "y": -29.884095651773716, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -2.0734417586770517, "y": -29.884095651773716, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -1.6683784675378108, "y": -29.884095651773716, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -1.26331517639857, "y": -29.884095651773716, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -1.26331517639857, "y": -30.289158942912955, "route_type": "wire", "width": 0.2, "layer": "inner2" },
-        { "x": -1.26331517639857, "y": -30.6942222340522, "route_type": "wire", "width": 0.2, "layer": "inner2" }
-      ],
-      "sourceTraceId": "source_trace_594",
-      "sourceTraceKey": "[[\"Q_THERM_SERIES.pin1\"],[\"BOARD_THERM_OK\"],null,null]"
-    },
-    {
-      "net": "BOARD_THERM_OK",
-      "route": [
         { "x": -1.26331517639857, "y": -30.6942222340522, "route_type": "wire", "width": 0.2, "layer": "bottom" },
         { "x": -1.26331517639857, "y": -31.09928552519144, "route_type": "wire", "width": 0.2, "layer": "bottom" },
         { "x": -0.8582518852593297, "y": -31.09928552519144, "route_type": "wire", "width": 0.2, "layer": "bottom" },
@@ -5388,27 +5269,6 @@
       ],
       "sourceTraceId": "source_trace_632",
       "sourceTraceKey": "[[\"R_EN_SENSE.pin2\"],[\"DRIVER_EN_SAMPLE\"],null,null]"
-    },
-    {
-      "net": "DRIVER_ENABLE",
-      "route": [
-        { "x": 8.5, "y": -0.553364, "layer": "top", "route_type": "wire", "width": 0.2 },
-        { "x": 8.5, "y": -1.13, "layer": "top", "route_type": "wire", "width": 0.2 },
-        { "x": 8.65, "y": -1.28, "layer": "top", "route_type": "wire", "width": 0.2 }
-      ],
-      "sourceTraceId": "source_trace_631",
-      "sourceTraceKey": "[[\"R_EN_SENSE.pin1\"],[\"DRIVER_ENABLE\"],null,null]"
-    },
-    {
-      "net": "DRIVER_ENABLE",
-      "route": [
-        { "x": 8.2, "y": -4.2, "layer": "inner2", "route_type": "wire", "width": 0.2 },
-        { "x": 8.58, "y": -3.82, "layer": "inner2", "route_type": "wire", "width": 0.2 },
-        { "x": 8.58, "y": -1.35, "layer": "inner2", "route_type": "wire", "width": 0.2 },
-        { "x": 8.65, "y": -1.28, "layer": "inner2", "route_type": "wire", "width": 0.2 }
-      ],
-      "sourceTraceId": "source_trace_235",
-      "sourceTraceKey": "[[\"C_DRIVER_EN.pin1\"],[\"DRIVER_ENABLE\"],null,null]"
     },
     {
       "net": "DRIVER_EN_SENSE",
@@ -6823,6 +6683,81 @@
       ],
       "sourceTraceId": "source_trace_633",
       "sourceTraceKey": "[[\"U_EN_SENSE.pin1\"],[\"DRIVER_EN_SENSE\"],null,null]"
+    },
+    {
+      "net": "BOARD_THERM_OK",
+      "route": [
+        { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": -8.838, "y": 16.176 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": -8.85, "y": 16.2 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": -20.45, "y": 16.2 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": -22.8, "y": 18.55 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": -25.55, "y": 18.55 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": -27.4, "y": 20.4 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": -34.55, "y": 20.4 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": -35.6, "y": 19.35 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": -35.6, "y": 16.3 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": -36.4, "y": 15.5 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": -36.4, "y": 4.45 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": -35.55, "y": 3.6 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": -35.55, "y": -0.7 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": -31.75, "y": -4.5 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": -31.25, "y": -4.5 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": -31.05, "y": -4.7 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": -31.05, "y": -4.75 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": -30.9, "y": -4.9 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": -30.9, "y": -12.35 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": -31.45, "y": -12.9 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": -34.2, "y": -12.9 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": -34.25, "y": -12.95 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": -34.25, "y": -14.15 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": -33.75, "y": -14.65 },
+        { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": -33.75, "y": -17.2 }
+      ],
+      "sourceTraceId": "source_trace_594",
+      "sourceTraceKey": "[[\"Q_THERM_SERIES.pin1\"],[\"BOARD_THERM_OK\"],null,null]"
+    },
+    {
+      "net": "BOARD_THERM_OK",
+      "route": [
+        { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -33.75, "y": -17.2 },
+        { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -34, "y": -17.45 },
+        { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -34, "y": -22.6 },
+        { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -33.35, "y": -23.25 },
+        { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -33.35, "y": -25.85 },
+        { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -28.5, "y": -30.7 },
+        { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -25.65, "y": -30.7 },
+        { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -24.1, "y": -32.25 },
+        { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -20.4, "y": -32.25 },
+        { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -19.75, "y": -32.9 },
+        { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -17.6, "y": -32.9 },
+        { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -16.9, "y": -33.6 },
+        { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -11.85, "y": -33.6 },
+        { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -11.25, "y": -33 },
+        { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -11.25, "y": -32.55 },
+        { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -10.6, "y": -31.9 },
+        { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -9.5, "y": -31.9 },
+        { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -9.3, "y": -31.7 },
+        { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -9.3, "y": -31.65 },
+        { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -8.35, "y": -30.7 },
+        { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -7.8, "y": -30.7 },
+        { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -7.4, "y": -30.3 },
+        { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -1.65, "y": -30.3 },
+        { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -1.25, "y": -30.7 },
+        { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -1.26331517639857, "y": -30.6942222340522 }
+      ],
+      "sourceTraceId": "source_trace_594",
+      "sourceTraceKey": "[[\"Q_THERM_SERIES.pin1\"],[\"BOARD_THERM_OK\"],null,null]"
+    },
+    {
+      "net": "DRIVER_ENABLE",
+      "route": [
+        { "route_type": "wire", "width": 0.2, "layer": "top", "x": 8.5, "y": -0.553364 },
+        { "route_type": "wire", "width": 0.2, "layer": "top", "x": 8.5, "y": -0.55 },
+        { "route_type": "wire", "width": 0.2, "layer": "top", "x": 8.2, "y": -0.85 },
+        { "route_type": "wire", "width": 0.2, "layer": "top", "x": 8.2, "y": -4.2 }
+      ],
+      "sourceTraceId": "source_trace_631",
+      "sourceTraceKey": "[[\"R_EN_SENSE.pin1\"],[\"DRIVER_ENABLE\"],null,null]"
     }
   ],
   "vias": [
@@ -7173,10 +7108,6 @@
     { "net": "BOARD_THERM_OK", "x": -8.08, "y": 17.572005050633884, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
     { "net": "BOARD_THERM_OK", "x": -8.875, "y": 23.25, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
     { "net": "BOARD_THERM_OK", "x": -8.838, "y": 16.176, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
-    { "net": "BOARD_THERM_OK", "x": -8.704523721822733, "y": 7.318022753641978, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
-    { "net": "BOARD_THERM_OK", "x": -9.111303382839681, "y": 1.928192245167402, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
-    { "net": "BOARD_THERM_OK", "x": -9.264, "y": -5.315, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
-    { "net": "BOARD_THERM_OK", "x": -1.26331517639857, "y": -30.6942222340522, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
     { "net": "INTERLOCK_CLOSED_N", "x": 2.135122105634459, "y": -35.392, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
     { "net": "INTERLOCK_THERMO_RETURN", "x": -7.001999999999999, "y": -33.355000000000004, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
     { "net": "GND", "x": 9.75, "y": 0.4, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
@@ -7184,7 +7115,6 @@
     { "net": "CTRL_3V3", "x": 12.575, "y": -14.899, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
     { "net": "CTRL_3V3", "x": 11.219, "y": -15.693, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
     { "net": "CTRL_3V3", "x": 10.799994949366118, "y": -17.468005050633884, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
-    { "net": "DRIVER_ENABLE", "x": 8.65, "y": -1.28, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
     { "net": "PROGRAM_USB_DP", "x": -25, "y": -19.4, "holeDiameter": 0.3, "outerDiameter": 0.6 },
     { "net": "PROGRAM_USB_DM", "x": -25, "y": -20.2, "holeDiameter": 0.3, "outerDiameter": 0.6 },
     { "net": "PROGRAM_CC2", "x": -29.2, "y": -17.4, "holeDiameter": 0.3, "outerDiameter": 0.6 },
@@ -7250,7 +7180,8 @@
     { "net": "DRIVER_EN_SENSE", "x": 14.15, "y": -23.45, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
     { "net": "DRIVER_EN_SENSE", "x": 10.05, "y": -24.1, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
     { "net": "DRIVER_EN_SENSE", "x": 5.8, "y": -27.25, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
-    { "net": "DRIVER_EN_SENSE", "x": -2.25, "y": -19.8, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true }
+    { "net": "DRIVER_EN_SENSE", "x": -2.25, "y": -19.8, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
+    { "net": "BOARD_THERM_OK", "x": -33.75, "y": -17.2, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true }
   ],
   "pours": [
     {
