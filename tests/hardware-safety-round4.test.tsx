@@ -37,7 +37,9 @@ function placement(name: string) {
 function courtyards() {
   return [
     ...board.db.pcb_courtyard_rect.list().map(rect => ({
-      owner: rect.pcb_component_id, envelope: box(rect.center, rect.width, rect.height),
+      owner: rect.pcb_component_id,
+      envelope: Math.round((rect.ccw_rotation ?? 0) / 90) % 2
+        ? box(rect.center, rect.height, rect.width) : box(rect.center, rect.width, rect.height),
     })),
     ...board.db.pcb_courtyard_outline.list().map(outline => ({
       owner: outline.pcb_component_id, envelope: bounds(outline.outline),
@@ -51,7 +53,7 @@ const connectorBodies = {
   "USB4085-GF-A": [8.94, 9.22], // GCT USB4085 drawing
   "XT30UPB-F30.G.Y": [10.20, 5.20], // Amass XT30UPB-F drawing
   "B3B-PH-K-S(LF)(SN)": [7.90, 4.50], // JST PH top entry
-  "B4B-ZR(LF)(SN)": [7.50, 3.50], // JST ZH top entry
+  "B04B-XASK-1(LF)(SN)": [12.5, 6.4], // JST XA top entry
   "470531000": [10.20, 5.97], // Molex 470531000 sales drawing
   "B2B-XH-A(LF)(SN)": [7.40, 5.75], // JST XH top entry
 } as const

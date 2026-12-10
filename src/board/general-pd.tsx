@@ -167,9 +167,9 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
       <silkscreentext pcbX={32.05} pcbY={19.9} fontSize={2.2} pcbRotation={90} anchorAlignment="center" text="TEC+" />
       <silkscreentext pcbX={32.05} pcbY={26.1} fontSize={2.2} pcbRotation={90} anchorAlignment="center" text="TEC-" />
       <silkscreentext pcbX={29} pcbY={16.45} fontSize={2.2} anchorAlignment="center" text="HOT" />
-      <silkscreentext pcbX={28.7} pcbY={1.0} fontSize={2.2} anchorAlignment="center" text="COLD" />
-      <silkscreentext pcbX={22.45} pcbY={0.65} fontSize={2.2} anchorAlignment="center" text="4 NC" />
-      <silkscreentext pcbX={32.15} pcbY={1.7} pcbRotation={90} fontSize={2.2} anchorAlignment="center" text="1 3V3  2 DATA  3 GND" />
+      <silkscreentext pcbX={27.95} pcbY={2.55} fontSize={2.2} anchorAlignment="center" text="COLD" />
+      <silkscreentext pcbX={22.2} pcbY={0.85} fontSize={2.2} anchorAlignment="center" text="4 NC" />
+      <silkscreentext pcbX={32.4} pcbY={1.7} pcbRotation={90} fontSize={2.2} anchorAlignment="center" text="1 3V3  2 DATA  3 GND" />
       <silkscreentext pcbX={23.7} pcbY={-17.27} fontSize={2.2} anchorAlignment="center" text="PWR" />
       <silkscreentext pcbX={28.2} pcbY={-13.95} fontSize={2.2} anchorAlignment="center" text="RUN" />
       <silkscreentext pcbX={30.3} pcbY={-17.27} fontSize={2.2} anchorAlignment="center" text="FLT" />

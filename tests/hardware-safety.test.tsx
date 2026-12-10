@@ -172,7 +172,7 @@ test("female TEC output has the specified polarity and a stitched outer-layer re
     via.x >= 18.2 && via.x <= 25 && via.y >= 24.05 && via.y <= 29.05).length).toBeGreaterThanOrEqual(20)
 })
 
-test("COLD is inboard and its keyed header has 1.5 mm pitch", () => {
+test("COLD is inboard and its keyed header has 2.5 mm pitch", () => {
   const cold = pcbPart("J_COLD_SENSOR")!
   const board = circuit.db.pcb_board.list()[0]!
   const right = board.center.x + board.width! / 2
@@ -180,7 +180,7 @@ test("COLD is inboard and its keyed header has 1.5 mm pitch", () => {
   const pads = circuit.db.pcb_plated_hole.list().filter(pad => pad.pcb_component_id === cold.pcb_component_id)
     .sort((a, b) => a.y - b.y)
   expect(pads).toHaveLength(4)
-  expect(pads[1]!.y - pads[0]!.y).toBeCloseTo(1.5)
+  expect(pads[1]!.y - pads[0]!.y).toBeCloseTo(2.5)
   expect(right - Math.max(...courtyard.outline.map(point => point.x))).toBeGreaterThanOrEqual(1)
 })
 

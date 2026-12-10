@@ -4,7 +4,7 @@ export const connectorPlacements = {
   J_PROGRAM: { pcbX: -33, pcbY: -20, pcbRotation: 270 },
   J_TEC: { pcbX: 27.5, pcbY: 23, pcbRotation: 90 },
   J_HOT_SENSOR: { pcbX: 29.05, pcbY: 11, pcbRotation: 270 },
-  J_COLD_SENSOR: { pcbX: 29, pcbY: -6.75, pcbRotation: 270 },
+  J_COLD_SENSOR: { pcbX: 28.45, pcbY: -5.25, pcbRotation: 270 },
   J_FAN: { pcbX: 26.8, pcbY: -25, pcbRotation: 180 },
 } as const
 
@@ -25,7 +25,7 @@ export const usbFaceLocal: Point3 = [0, -7.237483112, 2.5]
 export const tecPinLocal = { pin1: [-2.499995, 0, 12], pin2: [2.499995, 0, 12] } as const
 export const sensorPinLocal = {
   J_HOT_SENSOR: { pin1: [1.999996, -0.550037, 9], pin2: [0, -0.550037, 9], pin3: [-1.999996, -0.550037, 9] },
-  J_COLD_SENSOR: { pin1: [2.249932, 0, 9], pin2: [0.750062, 0, 9], pin3: [-0.750062, 0, 9] },
+  J_COLD_SENSOR: { pin1: [3.75, 0, 10], pin2: [1.25, 0, 10], pin3: [-1.25, 0, 10] },
 } as const
 // Exact C240840 contacts/locator. Mating/contact Z is illustrative.
 export const fanPinLocal = { pin1: [3.81, 0.98001455, 6.8], pin2: [1.27, 0.98001455, 6.8],

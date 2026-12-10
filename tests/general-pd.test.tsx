@@ -316,6 +316,9 @@ describe("general USB-C PD Peltier driver", () => {
     expect(pinNet("C_FAN_TACH_FILTER", 1)).toBe("FAN_TACH_FILTERED")
     expect(pinNet("C_FAN_TACH_FILTER", 2)).toBe("GND")
     expect(pinNet("Q_FAN_TACH", 1)).toBe("FAN_TACH_FILTERED")
+    expect(component("D_FAN_TACH_GATE").supplier_part_numbers?.jlcpcb).toEqual(["C14643"])
+    expect(pinNet("D_FAN_TACH_GATE", 1)).toBe("FAN_TACH_FILTERED")
+    expect(pinNet("D_FAN_TACH_GATE", 2)).toBe("GND")
     expect(pinNet("Q_FAN_TACH", 2)).toBe("GND")
     expect(pinNet("Q_FAN_TACH", 3)).toBe("FAN_TACH")
     expect(pinNet("R_FAN_TACH_DRAIN", 1)).toBe("CTRL_3V3")
@@ -329,7 +332,7 @@ describe("general USB-C PD Peltier driver", () => {
 
   test("each keyed probe has its own current-limited supply and two-channel ESD clamp", () => {
     for (const [side, mcuPin, jlc, count, pitch] of [
-      ["HOT", 11, "C131339", 3, 2], ["COLD", 12, "C157997", 4, 1.5],
+      ["HOT", 11, "C131339", 3, 2], ["COLD", 12, "C264994", 4, 2.5],
     ] as const) {
       const connector = `J_${side}_SENSOR`
       const data = `${side}_SENSOR_DATA`, mcuData = `${side}_DATA_MCU`, supply = `${side}_PROBE_3V3`
@@ -373,14 +376,14 @@ describe("general USB-C PD Peltier driver", () => {
         const entry = routingData.routes.find(({ route, net: routeNet }) => {
           const first = route[0], last = route[route.length - 1]
           return routeNet === net && first && last &&
-            Math.hypot(first.x - port.x, first.y - port.y) < 0.001 &&
-            Math.hypot(last.x - guard.x, last.y - guard.y) < 0.001
+            ([first, last].some(point => Math.hypot(point.x - port.x, point.y - port.y) < 0.001) &&
+            [first, last].some(point => Math.hypot(point.x - guard.x, point.y - guard.y) < 0.001))
         })?.route ?? []
         expect(entry.length).toBeGreaterThan(1)
         expect(entry.every(point => point.route_type === "wire" && point.layer === "top")).toBe(true)
         const length = entry.slice(1).reduce((sum, point, i) =>
           sum + Math.hypot(point.x - entry[i]!.x, point.y - entry[i]!.y), 0)
-        expect(length).toBeLessThanOrEqual(3)
+        expect(length).toBeLessThanOrEqual(side === "HOT" ? 3 : 4.75)
       }
     }
     // Read-ROM is valid for one device per port: no direct HOT/COLD bus bridge.

@@ -1,3 +1,4 @@
+import { BZT52C12S } from "../../imports/BZT52C12S"
 import { A_1812L050_30PR } from "../../imports/A_1812L050_30PR"
 import { CL10B103KB8NNNC } from "../../imports/CL10B103KB8NNNC"
 import { A_2N7002 } from "../../imports/A_2N7002"
@@ -89,6 +90,9 @@ export function FanPowerBlock() {
       connections={{ pin1: "net.FAN_TACH_FILTERED", pin2: "net.GND" }} />
     {/* 1.1–1.6 kHz RC. The isolated open drain inverts the pulse without
         changing its cadence. A 12 V pull-up reaches only the MOSFET gate. */}
+    <BZT52C12S name="D_FAN_TACH_GATE" pcbX={18.3} pcbY={-33.25} pcbRotation={90}
+      schX={21.3} schY={-1.8} schRotation={270} schSheetName="FAN"
+      connections={{ pin1: "net.FAN_TACH_FILTERED", pin2: "net.GND" }} />
     <A_2N7002 name="Q_FAN_TACH" pcbX={19} pcbY={-26.25} schX={19.8} schY={-0.6} schSheetName="FAN" />
     <trace from=".Q_FAN_TACH > .pin1" to="net.FAN_TACH_FILTERED" />
     <trace from=".Q_FAN_TACH > .pin2" to="net.GND" />
