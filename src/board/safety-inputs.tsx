@@ -49,7 +49,7 @@ export function SafetyInputs() {
     <MMBT3904_RANGE_100_300_ name="Q_LOOP_OK" pcbX={2.25} pcbY={-34.75} pcbRotation={0} layer="bottom"
       schX={7.8} schY={-5.6} schSheetName="SAFETY"
       connections={{ pin1: "net.INTERLOCK_RECEIVE", pin2: "net.GND", pin3: "net.INTERLOCK_CLOSED_N" }} />
-    <Resistor0603 name="R_LOOP_BASE_OFF" resistance="2.2k" pcbX={0.4} pcbY={-34.62}
+    <Resistor0603 name="R_LOOP_BASE_OFF" resistance="2.2k" pcbX={1.32} pcbY={-34.48}
       schX={8.2} schY={-8} schRotation={270} schSheetName="SAFETY"
       manufacturerPartNumber="0603WAF2201T5E" supplierPartNumbers={{ jlcpcb: ["C4190"] }}
       connections={{ pin1: "net.INTERLOCK_RECEIVE", pin2: "net.GND" }} />

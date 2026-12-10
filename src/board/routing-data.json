@@ -6925,10 +6925,9 @@
       "net": "INTERLOCK_RECEIVE",
       "route": [
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 0.39, "y": -35.45 },
-        { "route_type": "wire", "width": 0.2, "layer": "top", "x": 0.4, "y": -35.44 },
-        { "route_type": "wire", "width": 0.2, "layer": "top", "x": -0.36, "y": -34.68 },
-        { "route_type": "wire", "width": 0.2, "layer": "top", "x": -0.36, "y": -34.6 },
-        { "route_type": "wire", "width": 0.2, "layer": "top", "x": -0.353364, "y": -34.62 }
+        { "route_type": "wire", "width": 0.2, "layer": "top", "x": 0.56, "y": -35.28 },
+        { "route_type": "wire", "width": 0.2, "layer": "top", "x": 0.56, "y": -34.48 },
+        { "route_type": "wire", "width": 0.2, "layer": "top", "x": 0.566636, "y": -34.48 }
       ],
       "sourceTraceId": "source_trace_610",
       "sourceTraceKey": "[[\"R_LOOP_BASE_OFF.pin1\"],[\"INTERLOCK_RECEIVE\"],null,null]"
@@ -6938,9 +6937,8 @@
       "route": [
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 3.586, "y": -33.323 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 3.6, "y": -33.32 },
-        { "route_type": "wire", "width": 0.2, "layer": "top", "x": 2.32, "y": -34.6 },
-        { "route_type": "wire", "width": 0.2, "layer": "top", "x": 1.16, "y": -34.6 },
-        { "route_type": "wire", "width": 0.2, "layer": "top", "x": 1.153364, "y": -34.62 }
+        { "route_type": "wire", "width": 0.2, "layer": "top", "x": 2.44, "y": -34.48 },
+        { "route_type": "wire", "width": 0.2, "layer": "top", "x": 2.073364, "y": -34.48 }
       ],
       "sourceTraceId": "source_trace_611",
       "sourceTraceKey": "[[\"R_LOOP_BASE_OFF.pin2\"],[\"GND\"],null,null]"
