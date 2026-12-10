@@ -16,7 +16,7 @@ function cylinder(radius: number, height: number, center: Point3, axis: "x" | "y
     { type: axis === "x" ? "rotateY" : "rotateX", angle: Math.PI / 2, shape } }
 }
 
-export const stopCenter: Point3 = [-13, -42, 19]
+const stopPanelY = -126
 export const moduleCenter: Point3 = [127, 24, 18.8]
 export const fanPosition: Point3 = [127, 24, -23.4]
 export const thermalWireExits: Point3[] = [[53, 20.5, 16], [53, 25.5, 16], [53, 11, 14], [53, -6.75, 14], [53, -28, 22]]
@@ -30,7 +30,6 @@ const tray = paint(plastic, cut(
   block([117, 86, 49.1], [centerX, 0, 11.85]),
   block([112, 81, 49], [centerX, 0, 14]),
   ...usbFaces.map(([, y, z]) => block([8, 13.6, 9], [-57, y, z])),
-  cylinder(8.1, 6, stopCenter, "y"),
   ...thermalWireExits.map(([, y, z], i) => cylinder(i < 2 ? 2.3 : 3, 8, [54.6, y, z], "x")),
   ...boardMounts.map(([x, y]) => cylinder(1.7, 6, [x, y, floorZ])),
 ))
@@ -45,14 +44,19 @@ const lid = paint(frame, cut(block([117, 86, 3], [centerX, 0, lidZ + 0.9]),
     cylinder(1.6, 5, [x!, y!, lidZ])),
   ...[23.7, 26.5, 29.3].map(x => cylinder(0.9, 5, [x, -16, lidZ]))))
 
+// Separate enclosure keeps the M8 power terminals clear of the PCB and USB plugs.
+const stopPanel = paint(plastic, cut(
+  block([75, 70, 85], [5, stopPanelY + 34, 19]),
+  block([69, 64, 79], [5, stopPanelY + 34, 19]),
+  cylinder(12.5, 8, [5, stopPanelY, 19], "y"),
+  ...[-19, 29].map(x => cylinder(2.75, 8, [x, stopPanelY, 19], "y")),
+  cylinder(5, 8, [42.5, stopPanelY + 56, 19], "x"),
+))
 const stopHead = paint([0.79, 0.047, 0.058], join([
-  cylinder(14.5, 7, [-13, -49, 19], "y"),
-  cylinder(12, 4, [-13, -53, 19], "y"),
+  cylinder(29, 8, [5, stopPanelY - 19, 19], "y"),
+  cylinder(12.25, 20, [5, stopPanelY - 8, 19], "y"),
 ]))
-const stopBody = paint([0.09, 0.095, 0.11], join([
-  cylinder(7.98, 9, stopCenter, "y"),
-  block([21, 14, 18], [-13, -34, 19]),
-]))
+const stopBody = paint([0.09, 0.095, 0.11], block([55, 51, 70], [5, stopPanelY + 28.5, 19]))
 
 const clamps = paint(frame, cut(
   join(thermalWireExits.map(([, y, z]) => block([8, 9, 6], [48, y, z]))),
@@ -119,8 +123,9 @@ export const enclosureParts = [
   { name: "ENCLOSURE_TRAY", displayName: "Insulating electronics tray · 117 × 86 × 49.1 mm", model: tray },
   { name: "USB_BEZELS", displayName: "Two removable USB shell-support bezels", model: bezels },
   { name: "ENCLOSURE_LID", displayName: "3 mm tool-fastened lid with three light-pipe openings", model: lid },
-  { name: "STOP_HEAD", displayName: "Ø29 mm red STOP mushroom envelope", model: stopHead },
-  { name: "STOP_CONTACTS", displayName: "Panel STOP collar and contact block envelope", model: stopBody },
+  { name: "STOP_PANEL", displayName: "Insulating Albright ED125A-27 STOP enclosure envelope", model: stopPanel },
+  { name: "STOP_HEAD", displayName: "Ø58 mm red STOP mushroom envelope", model: stopHead },
+  { name: "STOP_CONTACTS", displayName: "Albright ED125A-27 contact and terminal envelope", model: stopBody },
   { name: "CABLE_CLAMPS", displayName: "Five harness strain-relief saddles", model: moveThermalPart(clamps) },
   { name: "SADDLE_RAILS", displayName: "Chassis rails and strain-relief saddle anchors", model: moveThermalPart(saddleRails) },
   { name: "DRIP_PARTITION", displayName: "3 mm insulating drip partition with sealed harness passages", model: moveThermalPart(partition) },
