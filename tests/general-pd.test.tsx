@@ -98,8 +98,11 @@ describe("general USB-C PD Peltier driver", () => {
     const nameOf = (id: string) => parts.find(part => part.source_component_id === id)?.name ?? id
     expect(placed.filter(part => part.layer === "bottom").map(part => nameOf(part.source_component_id)).sort())
       .toEqual([
-        "D_THERMO_ESD", "D_VBUS_TVS", "F_FAN", "F_USB", "Q_INTERLOCK_KILL", "Q_LOOP_OK", "Q_MCU_RELEASE",
-        "Q_THERM_SERIES", "R_INTERLOCK_BIAS", "R_INTERLOCK_KILL_OFF", "R_INTERLOCK_RECEIVE", "R_THERM_GATE_OFF",
+        "C_PD_EFUSE_SLEW", "C_PD_SURGE_IN", "C_PROGRAM_RAW", "D_PROGRAM_OVP_EN", "D_THERMO_ESD",
+        "D_VBUS_TVS", "F_FAN", "F_USB", "Q_INTERLOCK_KILL", "Q_LOOP_OK", "Q_MCU_RELEASE",
+        "Q_THERM_SERIES", "R_INTERLOCK_BIAS", "R_INTERLOCK_KILL_OFF", "R_INTERLOCK_RECEIVE", "R_PD_ILIM",
+        "R_PD_OVP_HIGH", "R_PD_OVP_LOW", "R_PROGRAM_ILIM", "R_PROGRAM_OVLO_BOTTOM", "R_PROGRAM_OVLO_TOP",
+        "R_PROGRAM_OVP_EN", "R_THERM_GATE_OFF", "U_PD_EFUSE", "U_PROGRAM_OVP",
       ])
     const outOfBounds = placed.filter(part =>
       Math.abs(part.center.x - board.center.x) + part.width / 2 > width / 2 + 0.01 ||
@@ -178,7 +181,7 @@ describe("general USB-C PD Peltier driver", () => {
   test("20 V / 5 A PD qualification is the only input to the load converter", () => {
     // Count the complete directly exposed capacitor bank, rather than one
     // designator: USB-C legacy attachment allows at most 10uF on raw VBUS.
-    const rawCapacitanceF = directCapacitance("VBUS_FUSED")
+    const rawCapacitanceF = directCapacitance("PD_SURGE_IN") + directCapacitance("VBUS_RAW")
     expect(rawCapacitanceF).toBeGreaterThan(0)
     expect(rawCapacitanceF * 1.2).toBeLessThanOrEqual(10e-6)
     expect(component("J_USB").manufacturer_part_number).toBe("USB4085-GF-A")
@@ -504,6 +507,12 @@ describe("general USB-C PD Peltier driver", () => {
   test("programming USB powers logic through a reverse-blocking mux and exposes real recovery pads", () => {
     expect(component("U_MCU").manufacturer_part_number).toBe("RP2040")
     expect(component("U_LOGIC_MUX").manufacturer_part_number).toBe("TPS2116DRLR")
+    expect(component("U_PROGRAM_OVP").manufacturer_part_number).toBe("TPS259474ARPWR")
+    expect(pinNet("U_PROGRAM_OVP", 5)).toBe("PROGRAM_VBUS_RAW")
+    expect(pinNet("U_PROGRAM_OVP", 6)).toBe("PROGRAM_VBUS")
+    const ovloTop = resistance("R_PROGRAM_OVLO_TOP"), ovloBottom = resistance("R_PROGRAM_OVLO_BOTTOM")
+    expect(1.183 * (1 + 0.99 * ovloTop / (1.01 * ovloBottom))).toBeGreaterThan(5.25)
+    expect(1.223 * (1 + 1.01 * ovloTop / (0.99 * ovloBottom))).toBeLessThan(6)
     expect(directCapacitance("PROGRAM_VBUS")).toBeGreaterThan(0)
     expect(directCapacitance("PROGRAM_VBUS") * 1.2).toBeLessThanOrEqual(10e-6)
     for (const [name, net, pin] of [
@@ -514,7 +523,7 @@ describe("general USB-C PD Peltier driver", () => {
       expect(pinNet(name, 2)).toBe("GND")
       expect(pinNet("J_PROGRAM", pin)).toBe(net)
     }
-    for (const pin of [3, 7, 10, 15]) expect(pinNet("J_PROGRAM", pin)).toBe("PROGRAM_VBUS")
+    for (const pin of [3, 7, 10, 15]) expect(pinNet("J_PROGRAM", pin)).toBe("PROGRAM_VBUS_RAW")
     for (const [connectorPins, mcuPin, esdPins, net, series, mcuNet] of [
       [[4, 13], 47, [3, 4], "PROGRAM_USB_DP", "R_USB_DP", "RP_USB_DP"],
       [[5, 12], 46, [1, 6], "PROGRAM_USB_DM", "R_USB_DM", "RP_USB_DM"],

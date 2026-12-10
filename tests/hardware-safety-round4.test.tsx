@@ -116,11 +116,20 @@ test("GP12 and GP13 connect to the TEC cutoff and converter EN readbacks", () =>
   expect([pinNets("U_MCU.15"), pinNets("U_MCU.16")]).toEqual([["TEC_PATH_SENSE"], ["DRIVER_EN_SENSE"]])
 })
 
-test("the input TVS pulse clamp is below the 30 V PD controller and FET absolute maximum", () => {
-  // Littelfuse SMBJ22A has a 35.5 V maximum clamp at its rated 16.9 A, 10/1000 µs pulse.
-  const part = sourcePart("D_VBUS_TVS").manufacturer_part_number
-  const clampVolts = { SMBJ22A: 35.5 }[part as "SMBJ22A"]
-  expect(clampVolts).toBeLessThan(30)
+test("the PD surge shunt is ahead of the eFuse that protects the 30 V loads", () => {
+  // SMBJ22A reaches 35.5 V at 16.9 A. TPS26630 takes up to 60 V in normal
+  // operation. Its OVP reference ranges from 1.176 V to 1.224 V.
+  expect(sourcePart("D_VBUS_TVS").manufacturer_part_number).toBe("SMBJ22A")
+  expect(sourcePart("U_PD_EFUSE").manufacturer_part_number).toBe("TPS26630RGER")
+  expect(pinNets("D_VBUS_TVS.1")).toEqual(pinNets("U_PD_EFUSE.1"))
+  expect(pinNets("U_PD.18")).toEqual(pinNets("U_PD_EFUSE.17"))
+  expect(pinNets("U_PD.18")).not.toEqual(pinNets("D_VBUS_TVS.1"))
+
+  const high = 182_000, low = 10_000
+  expect(sourcePart("R_PD_OVP_HIGH")).toMatchObject({ resistance: high })
+  expect(sourcePart("R_PD_OVP_LOW")).toMatchObject({ resistance: low })
+  expect(1.176 * (1 + high * 0.99 / (low * 1.01))).toBeGreaterThan(21)
+  expect(1.224 * (1 + high * 1.01 / (low * 0.99))).toBeLessThan(30)
 })
 
 test("production placements orient pin 1 over the Gerber copper flash", async () => {

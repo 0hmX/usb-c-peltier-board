@@ -92,9 +92,11 @@ test("the Gerber prints the complete TEC minus and legible operator legends", as
     expect(new Set(roundHits).size).toBe(roundHits.length)
     expect(drill).toContain("G85")
     const bottom = Bun.spawnSync(["unzip", "-p", output, "B_SilkScreen.gbr"]).stdout.toString()
+    const tvs = pcbPart("D_VBUS_TVS")!
     const cathodeBar = circuit.db.pcb_silkscreen_path.list().find(path =>
       path.layer === "bottom" && path.stroke_width === 0.32 &&
-      path.route.every(point => point.x > -28 && point.x < -24 && point.y > 19.4 && point.y < 20))
+      path.route.every(point => Math.abs(point.x - tvs.center.x) < 2 &&
+        point.y > tvs.center.y - 3.8 && point.y < tvs.center.y - 3.2))
     expect(cathodeBar?.route).toHaveLength(2)
     for (const point of cathodeBar!.route) {
       const [x, y] = [point.x, point.y].map(value =>
@@ -155,10 +157,10 @@ test("the normally closed STOP and thermal contacts form a series hardware inter
 
 test("the PD input has a series fuse and downstream TVS, and the fan feed has a PTC", () => {
   expect(pinNets("F_USB.1")).toContain("VBUS_RAW")
-  expect(pinNets("F_USB.2")).toContain("VBUS_FUSED")
-  expect(pinNets("Q_INPUT.5")).toEqual(pinNets("F_USB.2"))
-  expect(pinNets("U_AUX.4")).toEqual(pinNets("F_USB.2"))
-  expect(pinNets("U_PD.18")).toEqual(pinNets("F_USB.2"))
+  expect(pinNets("F_USB.2")).toContain("PD_SURGE_IN")
+  expect(pinNets("Q_INPUT.5")).toEqual(pinNets("U_PD_EFUSE.17"))
+  expect(pinNets("U_AUX.4")).toEqual(pinNets("U_PD_EFUSE.17"))
+  expect(pinNets("U_PD.18")).toEqual(pinNets("U_PD_EFUSE.17"))
   expect(pinNets("D_VBUS_TVS.1")).toEqual(pinNets("F_USB.2"))
   expect(pinNets("D_VBUS_TVS.2")).toContain("GND")
   expect(pinNets("F_FAN.1")).toContain("FAN_12V")
