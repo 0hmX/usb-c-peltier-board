@@ -139,7 +139,7 @@ describe("general USB-C PD Peltier driver", () => {
       expect(pinNet("Q_REVERSE", pin)).toBe("VBUS_QUALIFIED")
     }
     expect(pinNet("U_DRIVER", 7)).toBe("VBUS_QUALIFIED")
-    expect(pinNet("J_TEC", 1)).toBe("TEC_POS")
-    expect(pinNet("J_TEC", 2)).toBe("GND")
+    expect(pinNet("J_TEC", 1)).toBe("TEC_A")
+    expect(pinNet("J_TEC", 2)).toBe("TEC_B")
   })
 })

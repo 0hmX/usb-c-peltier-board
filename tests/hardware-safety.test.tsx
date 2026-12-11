@@ -43,7 +43,7 @@ test("five M3 standoffs have 7.5 mm all-layer keepouts and 3 mm edge webs", () =
 test("top silkscreen identifies power, probe wiring and safety controls", () => {
   const labels = circuit.db.pcb_silkscreen_text.list().filter(label => label.layer === "top")
     .map(label => label.text)
-  for (const text of ["TEC+", "TEC-", "HOT", "COLD", "PD", "PROG", "FAN", "1",
+  for (const text of ["TEC A", "TEC B", "HOT", "COLD", "PD", "PROG", "FAN", "1",
     "HOT SURFACES", "DISCONNECT USB BEFORE WIRING"]) {
     expect(labels).toContain(text)
   }
@@ -52,7 +52,7 @@ test("top silkscreen identifies power, probe wiring and safety controls", () => 
   }
 })
 
-test("the Gerber prints the complete TEC minus and legible operator legends", async () => {
+test("the Gerber prints both TEC labels and legible operator legends", async () => {
   const { entries, read } = await productionGerberFixture()
   expect(entries.match(/^drill-L\d+-L\d+\.drl$/gm)).toEqual(["drill-L1-L4.drl"])
   const drill = read("drill-L1-L4.drl")
@@ -118,10 +118,10 @@ test("the PD input has a series fuse and downstream TVS, and the fan feed has a 
   expect(boardPinNets(circuit, "J_FAN.2")).not.toContain("FAN_12V")
 })
 
-test("female TEC output has the specified polarity and a stitched outer-layer return", () => {
+test("the bipolar TEC connector and the bridge supply return have the specified connections", () => {
   expect(findSourcePart(circuit, "J_TEC")?.manufacturer_part_number).toBe("XT30UPB-F30.G.Y")
-  expect(boardPinNets(circuit, "J_TEC.1")).toContain("TEC_POS")
-  expect(boardPinNets(circuit, "J_TEC.2")).toContain("GND")
+  expect(boardPinNets(circuit, "J_TEC.1")).toEqual(["TEC_A"])
+  expect(boardPinNets(circuit, "J_TEC.2")).toEqual(["TEC_B"])
   const layers = routingData.pours.filter(pour =>
     ["GND_C_TEC_BULK", "GND_TEC_RETURN_BOTTOM"].includes(pour.name) && pour.connectsTo === "net.GND")
     .map(pour => pour.layer).sort()

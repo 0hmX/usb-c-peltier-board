@@ -23,12 +23,41 @@ test("a 5 V input can meet the converter's rising EN/UVLO threshold", () => {
 })
 
 test("both TEC contacts are separate from board ground for polarity reversal", () => {
-  expect(boardPinNets(board, "J_TEC.1")).toHaveLength(1)
-  expect(boardPinNets(board, "J_TEC.2")).toHaveLength(1)
-  expect(boardPinNets(board, "J_TEC.2")).not.toContain("GND")
+  expect(boardPinNets(board, "J_TEC.1")).toEqual(["TEC_A"])
+  expect(boardPinNets(board, "J_TEC.2")).toEqual(["TEC_B"])
+  const diagonals = [
+    ["A_HIGH", "TEC_POS", "TEC_A", "COOL"],
+    ["B_LOW", "TEC_B", "GND", "COOL"],
+    ["B_HIGH", "TEC_POS", "TEC_B", "HEAT"],
+    ["A_LOW", "TEC_A", "GND", "HEAT"],
+  ] as const
+  for (const [leg, drain, source, mode] of diagonals) {
+    for (const pin of [1, 2, 3]) expect(boardPinNets(board, `Q_TEC_${leg}.${pin}`)).toEqual([source])
+    for (const pin of [5, 6, 7, 8, 9]) expect(boardPinNets(board, `Q_TEC_${leg}.${pin}`)).toEqual([drain])
+    expect(boardPinNets(board, `U_TEC_${leg}.3`)).toEqual([source])
+    expect(boardPinNets(board, `U_TEC_${leg}.4`)).toEqual([`TEC_GATE_${leg}`])
+    expect(boardPinNets(board, `Q_TEC_${leg}.4`)).toEqual([`TEC_GATE_${leg}`])
+    expect(boardPinNets(board, `U_TEC_${leg}.2`)).toEqual([`TEC_${mode}_LED_K`])
+    expect(boardPinNets(board, `Q_${mode}_LED.3`)).toEqual([`TEC_${mode}_LED_K`])
+    expect(boardPinNets(board, `Q_${mode}_LED.1`)).toEqual([`TEC_${mode}`])
+  }
 })
 
 test("the development board has no enclosure interlock harness", () => {
   const interlockParts = ["J_STOP", "J_THERMO", "U_BOARD_TEMP", "Q_INTERLOCK_KILL", "Q_LOOP_TEST"]
   expect(interlockParts.filter(name => findSourcePart(board, name))).toEqual([])
+})
+
+test("the TEC bridge defaults to cooling direction and stays disabled at reset", () => {
+  expect(boardPinNets(board, "U_MCU.14")).toEqual(["TEC_DIR"])
+  expect(boardPinNets(board, "U_MCU.17")).toEqual(["BRIDGE_EN"])
+  expect(boardPinNets(board, "U_TEC_DIR.6")).toEqual(["TEC_DIR"])
+  expect(boardPinNets(board, "U_TEC_DIR.4")).toEqual(["BRIDGE_EN"])
+  expect(boardPinNets(board, "U_TEC_DIR.3")).toEqual(["TEC_COOL"])
+  expect(boardPinNets(board, "U_TEC_DIR.1")).toEqual(["TEC_HEAT"])
+  for (const [resistor, net] of [["R_TEC_DIR_OFF", "TEC_DIR"], ["R_BRIDGE_EN_OFF", "BRIDGE_EN"]]) {
+    expect(findSourcePart(board, resistor!)).toMatchObject({ resistance: 10_000 })
+    expect(boardPinNets(board, `${resistor}.1`)).toEqual([net])
+    expect(boardPinNets(board, `${resistor}.2`)).toEqual(["GND"])
+  }
 })

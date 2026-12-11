@@ -55,7 +55,7 @@ describe("native Peltier assembly", () => {
     expect(electricalSignature(device)).toEqual(electricalSignature(board))
   })
 
-  test("accessory solids meet the real connector endpoints with correct TEC polarity and documented dimensions", () => {
+  test("accessory solids meet the real connector endpoints with the correct TEC wire order and documented dimensions", () => {
     expect(originalConnections.map(connection => [connection.partName, connection.boardConnector,
       "pin" in connection ? connection.pin : undefined])).toEqual([
       ["USB_PD_CABLE", "J_USB", undefined], ["USB_PROGRAM_CABLE", "J_PROGRAM", undefined],
@@ -76,7 +76,7 @@ describe("native Peltier assembly", () => {
     expect(provenance.usbCables.roles.map(role => role.boardPort).sort()).toEqual(["J_PROGRAM", "J_USB"])
     expect(provenance.usbCables.roles.map(role => [role.nativePart, role.boardPort])).toEqual(
       originalConnections.filter(connection => !("pin" in connection)).map(connection => [connection.partName, connection.boardConnector]))
-    // Verify the rendered lead colors agree with their electrical polarity.
+    // Verify the rendered lead colors match the module wire order in cooling mode.
     for (const [name, positive] of [["TEC_POS_LEAD", true], ["TEC_NEG_LEAD", false]] as const) {
       const triangles = externalGeometry(device, name).mesh.triangles
       expect(triangles.every(triangle => {
@@ -98,7 +98,7 @@ describe("native Peltier assembly", () => {
         expect(connection.boardPoint[1]).toBeCloseTo(pcbPort.y, 5)
         const trace = device.db.source_trace.list().find(trace => trace.connected_source_port_ids.includes(sourcePort.source_port_id))!
         const net = device.db.source_net.list().find(net => trace.connected_source_net_ids.includes(net.source_net_id))!
-        expect(net.name).toBe(pin === 1 ? "TEC_POS" : "GND")
+        expect(net.name).toBe(pin === 1 ? "TEC_A" : "TEC_B")
         const point = connection.modulePoint
         expect(point[0]).toBeCloseTo(tecCad.position.x + tecMesh.boundingBox.min.x, 5)
         expect(point[1]).toBeGreaterThan(tecCad.position.y + tecMesh.boundingBox.min.z)
