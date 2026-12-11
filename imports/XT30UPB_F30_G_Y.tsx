@@ -1,13 +1,13 @@
 import type { ChipProps } from "@tscircuit/props"
 
 const pinLabels = {
-  pin1: ["_POS"],
-  pin2: ["_NEG"]
+  pin1: ["A", "_POS"],
+  pin2: ["B", "_NEG"]
 } as const
 
 export const XT30UPB_F30_G_Y = (props: ChipProps<typeof pinLabels>) => {
   return (
-    <chip
+    <connector
       pinLabels={pinLabels}
       supplierPartNumbers={{
   "jlcpcb": [

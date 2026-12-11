@@ -8,7 +8,7 @@ const programProtectionSheet = "PROGRAM_PROTECTION"
 
 export function ProgrammingInputProtection() {
   return <>
-    <schematicsheet name={programProtectionSheet} displayName="USB PROGRAM input protection" sheetIndex={11} />
+    <schematicsheet name={programProtectionSheet} displayName="USB PROGRAM input protection" sheetIndex={9} />
     <TPS259474ARPWR name="U_PROGRAM_OVP" pcbX={-29} pcbY={-13.2} pcbRotation={90} layer="bottom"
       schX={0} schY={1} schWidth={1.865} schHeight={1.17} schSheetName={programProtectionSheet}
       schPinArrangement={{ leftSide: [5, 1, 2], rightSide: [6, 9, 3], bottomSide: [4, 8, 7, 10] }}
