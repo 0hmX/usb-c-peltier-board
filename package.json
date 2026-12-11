@@ -1,7 +1,7 @@
 {
-  "name": "@tsci/0hmX.usb-c-peltier-board",
-  "version": "0.4.0",
-  "description": "USB-C PD Peltier driver with USB programming and saved CC/CV profiles",
+  "name": "@tsci/0hmX.dual-usb-peltier-assembly",
+  "version": "0.4.31",
+  "description": "USB-C PD Peltier development board with heating, cooling, temperature control, and a separate USB programming port.",
   "main": "dist/index.js",
   "keywords": [
     "tscircuit",
