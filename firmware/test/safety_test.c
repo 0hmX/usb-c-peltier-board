@@ -221,6 +221,9 @@ static void current_sample(uint16_t raw) {
 }
 
 static void adc_noise(void) {
+  /* Isolate the ADC limit check at 6 A from the charger budget. */
+  CHECK(strcmp(send("UNLOCK LIMITS"), "OK UNLOCK LIMITS\r\n") == 0);
+  CHECK(strcmp(send("LIMITS CHECK BUDGET OFF"), "OK LIMITS\r\n") == 0);
   run_cool();
   safety_seconds(3, 37, 25, true);
   CHECK(applied_current() == 6000);
@@ -232,6 +235,9 @@ static void adc_noise(void) {
 
 static void sustained_adc_excess(void) {
   const uint16_t sustained_current = 1700; /* About 6850 mA. */
+  /* Isolate the ADC limit check at 6 A from the charger budget. */
+  CHECK(strcmp(send("UNLOCK LIMITS"), "OK UNLOCK LIMITS\r\n") == 0);
+  CHECK(strcmp(send("LIMITS CHECK BUDGET OFF"), "OK LIMITS\r\n") == 0);
   run_cool();
   safety_seconds(3, 37, 25, true);
   CHECK(applied_current() == 6000);
@@ -344,12 +350,12 @@ static void thermal_control(void) {
   for (unsigned second = 0; second < 300; ++second) {
     thermal_second(45);
     unsigned ma = applied_current();
-    CHECK(ma >= 500 && ma <= 4800);
+    CHECK(ma >= 500 && ma <= 3900);
     CHECK(100ull * applied_voltage() * ma <= 100ull * input_budget());
     CHECK(ma <= previous + 500);
     previous = ma;
   }
-  CHECK(previous == 4800 && live_writes[2] > 0);
+  CHECK(previous == 3900 && live_writes[2] > 0);
 
   /* Release saturation into a plant with a reachable 15 C equilibrium. */
   float cold = 25, lowest = cold;
@@ -415,7 +421,7 @@ static void legacy_profile_loads_fixed(void) {
   CHECK(!active);
   run_cool();
   safety_seconds(3, 37, 24, true);
-  CHECK(running && applied_current() == 5500);
+  CHECK(running && applied_current() == 4850); /* 12 V within the 58.8 W budget. */
   CHECK(strstr(send("STATUS"), "\"mode\":\"FIXED\"") != NULL);
   pd_profile_make(&record, &saved_settings);
   CHECK(record.version == 7);
@@ -636,7 +642,7 @@ static void input_budget_tracks_pd_voltage(void) {
   begin_trace(25, 25);
   for (unsigned s = 1; s <= 12; ++s) trace_second(25 + 0.18f * s, 25 - 0.2f * s);
   unsigned nominal = applied_current();
-  CHECK(nominal == 5600);
+  CHECK(nominal == 4750);
   adc_values[2] = 2880; /* About 18.14 V. */
   trace_second(27, 23);
   unsigned ma = applied_current();
@@ -659,8 +665,8 @@ static void input_budget_uses_loaded_voltage(void) {
     adc_values[1] = (uint16_t)((ma * 2u * 53235u + 372899u) / 372900u); /* 2 Ω load. */
     safety_tick(true);
   }
-  CHECK(active && applied_current() == 4800);
-  CHECK(applied_voltage() >= 9600 && applied_voltage() < 15000);
+  CHECK(active && applied_current() == 4450);
+  CHECK(applied_voltage() >= 8900 && applied_voltage() < 15000);
   CHECK(100ull * applied_voltage() * applied_current() <= 100ull * input_budget());
 }
 static void accepts_independent_ceilings(void) {
@@ -671,7 +677,7 @@ static void live_drive_writes_stay_within_budget(void) {
   CHECK(strcmp(send("SET 15000 6000"), "OK SET\r\n") == 0);
   begin_trace(25, 25);
   trace_second(25, 25);
-  const pd_drive high_voltage = {14100, 6000}, high_current = {9700, 6000};
+  const pd_drive high_voltage = {14100, 6000}, high_current = {8200, 6000};
   unsigned safe_high_voltage_ma = pd_input_current_limit(&settings, input_budget(), high_voltage.mv);
   CHECK(apply_drive(high_voltage, now_ms));
   measured_mv = 14050;
@@ -684,7 +690,7 @@ static void live_drive_writes_stay_within_budget(void) {
   CHECK(apply_drive(high_current, now_ms) && applied_current() == safe_high_voltage_ma);
   now_ms += READBACK_SETTLE_MS;
   CHECK(apply_drive(high_current, now_ms) && applied_current() == safe_high_voltage_ma);
-  measured_mv = 9650;
+  measured_mv = 8150;
   CHECK(apply_drive(high_current, now_ms) && applied_current() == 6000);
   CHECK(apply_drive(high_voltage, now_ms) && applied_current() == safe_high_voltage_ma);
   CHECK(peak_live_ref_product * 100ull <= 75200ull * input_budget());
@@ -701,8 +707,8 @@ static void budget_fits_charger_and_efuse(void) {
     CHECK(input_uw / offers[i].mv < 4185u);
   }
 }
-static void nominal_100w_contract_allows_85w(void) {
-  CHECK(pd_tec_budget_uw(&settings, (pd_offer){20000, 5000}) == 85000000u);
+static void nominal_100w_contract_allows_58w(void) {
+  CHECK(pd_tec_budget_uw(&settings, (pd_offer){20000, 5000}) == 58786000u);
 }
 static void continuous_low_drive(void) {
   if (!select_temperature("TARGET 20")) return;
@@ -961,7 +967,7 @@ static void override_budget_parameters(void) {
   CHECK(strcmp(send("LIMITS BUDGET 4 2000"), "OK LIMITS\r\n") == 0);
   CHECK(strcmp(send("SET 15965 6350"), "OK SET\r\n") == 0);
   run_cool();
-  CHECK(running && applied_current() == 5850 && programmed_ref == 2047);
+  CHECK(running && applied_current() == 4050 && programmed_ref == 2047);
   CHECK(strstr(send("STATUS"), "\"overrides\":[\"set\",\"budget\"]") != NULL);
   safety_seconds(3, 35, 25, true);
   CHECK(running);
@@ -1113,11 +1119,11 @@ static void charger_fixture(unsigned volts, unsigned current_code, unsigned offe
 
 static void development_pd_budget(void) {
   const struct { unsigned volts, code, reg; const char *status; } chargers[] = {
-    {20, 7, 7, "PD: 45 W charger (20.0 V 2.25 A), TEC limited to 36.6 W"},
-    {20, 10, 7, "PD: 60 W charger (20.0 V 3.00 A), TEC limited to 49.8 W"},
-    {20, 15, 7, "PD: 100 W charger (20.0 V 5.00 A), TEC limited to 85.0 W"},
-    {9, 10, 3, "PD: 27 W charger (9.0 V 3.00 A), TEC limited to 20.8 W"},
-    {15, 10, 5, "PD: 45 W charger (15.0 V 3.00 A), TEC limited to 36.6 W"},
+    {20, 7, 7, "PD: 45 W charger (20.0 V 2.25 A), TEC limited to 31.1 W"},
+    {20, 10, 7, "PD: 60 W charger (20.0 V 3.00 A), TEC limited to 42.3 W"},
+    {20, 15, 7, "PD: 100 W charger (20.0 V 5.00 A), TEC limited to 58.8 W"},
+    {9, 10, 3, "PD: 27 W charger (9.0 V 3.00 A), TEC limited to 17.6 W"},
+    {15, 10, 5, "PD: 45 W charger (15.0 V 3.00 A), TEC limited to 31.1 W"},
   };
   CHECK(strcmp(send("UNLOCK LIMITS"), "OK UNLOCK LIMITS\r\n") == 0);
   CHECK(strcmp(send("LIMITS FAN OFF"), "OK LIMITS\r\n") == 0);
@@ -1366,7 +1372,8 @@ int main(void) {
     {"valid loaded voltage allows a lower REF and higher ILIM within budget", input_budget_uses_loaded_voltage},
     {"SET accepts independent 15 V and 6 A ceilings", accepts_independent_ceilings},
     {"each live REF and ILIM write stays within the power budget", live_drive_writes_stay_within_budget},
-    {"100 W contract leaves 85 W by default", nominal_100w_contract_allows_85w},
+    {"100 W contract leaves 58.7 W after losses and the eFuse cap", nominal_100w_contract_allows_58w},
+    {"TEC budget covers converter losses and the input eFuse", budget_fits_charger_and_efuse},
     {"positive sub-floor demand tapers REF with output continuously enabled", continuous_low_drive},
     {"blank profile defaults to 36 W and 55 C HOT", derated_defaults},
     {"Claude R1 saved profile requires RUN at every boot", saved_profile_always_requires_run},
@@ -1395,23 +1402,17 @@ int main(void) {
     {"TEMP heats below its target", development_temp_heats},
     {"TEMP reversal waits for measured zero current", development_direction_waits_for_zero},
   };
-  const scenario expected_failures[] = {
-    {"TEC budget covers converter losses and the input eFuse", budget_fits_charger_and_efuse},
-  };
-  unsigned failed = 0, reproduced = 0;
-  for (unsigned i = 0; i < count_of(tests) + count_of(expected_failures); ++i) {
-    bool expected = i >= count_of(tests);
-    scenario test = expected ? expected_failures[i - count_of(tests)] : tests[i];
+  unsigned failed = 0;
+  for (unsigned i = 0; i < count_of(tests); ++i) {
+    scenario test = tests[i];
     reset_fixture();
     passed = true;
     test.check();
-    printf("%s %s", expected ? (passed ? "XPASS" : "XFAIL") : (passed ? "PASS" : "FAIL"), test.name);
+    printf("%s %s", passed ? "PASS" : "FAIL", test.name);
     if (!passed) printf(" (fault %s)", fault_names[fault]);
     putchar('\n');
-    reproduced += expected && !passed;
-    failed += passed == expected;
+    failed += !passed;
   }
-  printf("%zu scenarios, %u failed, %u expected failures\n",
-         count_of(tests) + count_of(expected_failures), failed, reproduced);
+  printf("%zu scenarios, %u failed\n", count_of(tests), failed);
   return failed != 0;
 }
