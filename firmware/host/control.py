@@ -159,6 +159,14 @@ def exchange(connection, command):
     return line
 
 
+def wait_for_discharge(connection):
+    deadline = time.monotonic() + 2
+    while parse_status(exchange(connection, "STATUS")).get("discharging", 0):
+        if time.monotonic() >= deadline:
+            raise RuntimeError("Output is still discharging")
+        time.sleep(0.05)
+
+
 def parse_status(text):
     result = json.loads(text)
     required = {"set_mv", "limit_ma", "input_mv", "saved", "boot_ready", "fault"}
@@ -320,6 +328,8 @@ def main():
                 raise ValueError("This firmware lacks the requested runtime overrides")
             for command in selected:
                 response = exchange(connection, command)
+                if command == "STOP" and "discharging" in identity:
+                    wait_for_discharge(connection)
                 if command == "STATUS":
                     print_status(parse_status(response))
                 else:
