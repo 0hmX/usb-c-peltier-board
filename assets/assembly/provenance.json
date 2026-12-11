@@ -196,7 +196,7 @@
       "originalStep": "src/assembly/assets/NF-A8_Public-CAD.stp",
       "sourceNotice": "src/assembly/assets/Noctua-CAD-README.txt",
       "stepSha256": "b6dbbc33922844d38642564fdabcf52d54a8769e69123471472242e18bb0e0ef",
-      "derivedMesh": "src/assembly/assets/noctua-nf-a8-pwm.mesh.json",
+      "derivedMesh": "src/assembly/assets/noctua-nf-a8-pwm-mesh.ts",
       "conversion": {
         "tool": "occt-import-js, offline ReadStepFile",
         "linearUnit": "millimeter",

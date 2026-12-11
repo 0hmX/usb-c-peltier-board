@@ -3,8 +3,7 @@ import { createHash } from "node:crypto"
 import { cju } from "@tscircuit/circuit-json-util"
 import { routeKey, type RouteKey } from "./helpers/route-key"
 import * as checks from "@tscircuit/checks"
-import routingData from "../src/board/routing-data.json"
-import type { RoutedCopperProps } from "../src/board/routed-copper"
+import { savedCopper } from "../src/board/saved-copper"
 import { assertCopperAssociations } from "./helpers/copper-associations"
 import { analyzePhysicalCopper, drillSmtClearanceViolations, sourceConnectivity } from "./helpers/physical-copper"
 import { inspectThermalVias } from "./helpers/thermal-vias"
@@ -49,7 +48,7 @@ describe("complete PCB routing", () => {
   })
 
   test("saved copper renders with finite coordinates, legal widths and physical through vias", () => {
-    assertCopperAssociations(circuit.getCircuitJson(), routingData as RoutedCopperProps)
+    assertCopperAssociations(circuit.getCircuitJson(), savedCopper)
     const board = circuit.db.pcb_board.list()[0]!
     const traces = circuit.db.pcb_trace.list()
     expect(board.min_trace_width).toBeGreaterThanOrEqual(0.2)
@@ -61,15 +60,15 @@ describe("complete PCB routing", () => {
     expect(board.min_trace_to_hole_edge_clearance).toBeGreaterThanOrEqual(0.25)
     expect(board.min_via_hole_edge_to_via_hole_edge_clearance).toBeGreaterThanOrEqual(0.25)
     expect(board.min_board_edge_clearance).toBeGreaterThanOrEqual(0.3)
-    expect(routingData.routes.length).toBeGreaterThan(0)
-    expect(traces.length).toBeGreaterThanOrEqual(routingData.routes.length)
+    expect(savedCopper.routes.length).toBeGreaterThan(0)
+    expect(traces.length).toBeGreaterThanOrEqual(savedCopper.routes.length)
     const rendered = new Map<RouteKey, number>()
     for (const trace of traces) {
       const key = routeKey(trace.source_trace_id, trace.route)
       rendered.set(key, (rendered.get(key) ?? 0) + 1)
     }
     const missingRoutes: string[] = []
-    for (const [index, route] of (routingData as RoutedCopperProps).routes.entries()) {
+    for (const [index, route] of savedCopper.routes.entries()) {
       const key = routeKey(route.sourceTraceId, route.route), count = rendered.get(key) ?? 0
       if (!count) missingRoutes.push(`${index}: ${route.net}`)
       else rendered.set(key, count - 1)
@@ -90,7 +89,7 @@ describe("complete PCB routing", () => {
       [via.x.toFixed(6), via.y.toFixed(6), via.hole_diameter, via.outer_diameter].join(",")
     const through = vias.filter(via => [...via.layers].sort().join() === layers.join())
     const throughSites = new Set(through.map(drillSite))
-    expect(throughSites.size).toBeGreaterThanOrEqual(routingData.vias.length)
+    expect(throughSites.size).toBeGreaterThanOrEqual(savedCopper.vias.length)
     expect(vias.filter(via => !throughSites.has(drillSite(via))).map(via => via.pcb_via_id)).toEqual([])
     expect([board.default_via_tented_on_top, board.default_via_tented_on_bottom]).toEqual([true, true])
     const exposed = through.filter(via => via.tented_on_top === false || via.tented_on_bottom === false)

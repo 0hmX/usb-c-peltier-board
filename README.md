@@ -125,4 +125,4 @@ bun run build --site --preview-images --use-cdn-javascript
 bun run fabrication:export
 ```
 
-The saved copper lives in `src/board/routing-data.json`. After editing parts or routes, run `bun run routing:rebind` and then the routing tests. These tests check connections, shorts and clearances in the layout. They don't prove thermal or electrical performance; that still needs testing on a real board.
+The saved copper lives in `src/board/saved-copper.ts` (one JSON string, written by the rebind script). After editing parts or routes, run `bun run routing:rebind` and then the routing tests. These tests check connections, shorts and clearances in the layout. They don't prove thermal or electrical performance; that still needs testing on a real board.

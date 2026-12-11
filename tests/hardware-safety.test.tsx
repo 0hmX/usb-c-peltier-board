@@ -1,6 +1,6 @@
 import { beforeAll, expect, test } from "bun:test"
 import { lineAlphabet } from "@tscircuit/alphabet"
-import routingData from "../src/board/routing-data.json"
+import { savedCopper } from "../src/board/saved-copper"
 import { boardFixture, FIXTURE_RENDER_TIMEOUT, productionGerberFixture } from "./fixtures"
 import { analyzePhysicalCopper } from "./helpers/physical-copper"
 import { findSourcePart } from "./helpers/find-source-part"
@@ -122,16 +122,16 @@ test("the bipolar TEC connector and the bridge supply return have the specified 
   expect(findSourcePart(circuit, "J_TEC")?.manufacturer_part_number).toBe("XT30UPB-F30.G.Y")
   expect(boardPinNets(circuit, "J_TEC.1")).toEqual(["TEC_A"])
   expect(boardPinNets(circuit, "J_TEC.2")).toEqual(["TEC_B"])
-  const layers = routingData.pours.filter(pour =>
-    ["GND_C_TEC_BULK", "GND_TEC_RETURN_BOTTOM"].includes(pour.name) && pour.connectsTo === "net.GND")
+  const layers = savedCopper.pours.filter(pour =>
+    ["GND_C_TEC_BULK", "GND_TEC_RETURN_BOTTOM"].includes(pour.name ?? "") && pour.connectsTo === "net.GND")
     .map(pour => pour.layer).sort()
   expect(layers).toEqual(["bottom", "top"])
-  expect(routingData.vias.filter(via => via.net === "GND" &&
+  expect(savedCopper.vias.filter(via => via.net === "GND" &&
     via.x >= 18.2 && via.x <= 25 && via.y >= 24.05 && via.y <= 29.05).length).toBeGreaterThanOrEqual(20)
   for (const net of ["TEC_A", "TEC_B"]) {
-    expect(routingData.pours.filter(pour => pour.connectsTo === `net.${net}`).map(pour => pour.layer).sort())
+    expect(savedCopper.pours.filter(pour => pour.connectsTo === `net.${net}`).map(pour => pour.layer).sort())
       .toEqual(["bottom", "top"])
-    expect(routingData.vias.filter(via => via.net === net && via.x > 0 && via.y >= 23.6 && via.y <= 26.8)).toHaveLength(10)
+    expect(savedCopper.vias.filter(via => via.net === net && via.x > 0 && via.y >= 23.6 && via.y <= 26.8)).toHaveLength(10)
   }
 })
 
@@ -151,12 +151,12 @@ test("HOT and COLD data copper has at least 1 mm of right-edge clearance", () =>
   const board = circuit.db.pcb_board.list()[0]!
   const right = board.center.x + board.width! / 2
   for (const net of ["HOT_DATA_MCU", "COLD_DATA_MCU"]) {
-    const routes = routingData.routes.filter(route => route.net === net)
+    const routes = savedCopper.routes.filter(route => route.net === net)
     expect(routes.length).toBeGreaterThan(0)
     const traceEdges = routes.flatMap(({ route }) => route
       .filter(point => point.route_type === "wire")
       .map(point => point.x + point.width! / 2))
-    const viaEdges = routingData.vias.filter(via => via.net === net)
+    const viaEdges = savedCopper.vias.filter(via => via.net === net)
       .map(via => via.x + via.outerDiameter / 2)
     expect(right - Math.max(...traceEdges, ...viaEdges)).toBeGreaterThanOrEqual(1)
   }

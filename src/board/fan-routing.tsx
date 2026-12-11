@@ -1,4 +1,4 @@
-// Electrical branches and their length limits; hand-placed copper lives in routing-data.json.
+// Electrical branches and their length limits; hand-placed copper lives in saved-copper.ts.
 export function FanRouting() {
   return <>
     <trace name={"FAN_ROUTE_0"} from={".U_FAN > .pin4"} to={".U_FAN > .pin5"} width={0.4} maxLength={undefined} />

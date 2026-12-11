@@ -1,6 +1,6 @@
 import { boardMounts, boardSize } from "../board/board-outline"
 import type { JscadOperation } from "jscad-planner"
-import fanMesh from "./assets/noctua-nf-a8-pwm.mesh.json"
+import { fanMesh } from "./assets/noctua-nf-a8-pwm-mesh"
 import { connectorPlacements, connectorPoint, fanLocatorLocal, fanPinLocal, type Point3 } from "./connector-placement"
 
 import { subtract } from "./models/subtract"
@@ -53,7 +53,7 @@ export const coldProbeCable = probeCable({ boardConnector: "J_COLD_SENSOR", part
 export const fan = { partName: "FAN_DEFAULT", position: [112, 24, -24.25] as Point3,
   cableEndPoint: [72, -15, -15] as Point3, bodyDimensionsMm: [81, 81, 27], mountingHoleSpacingMm: 71.5,
   model: { type: "createGeom3", polygons: fanMesh.meshes.flatMap(mesh => mesh.triangles.map(indices => ({
-    vertices: indices.map(index => mesh.vertices[index]!) as Point3[], color: mesh.color as Point3,
+    vertices: indices.map(index => mesh.vertices[index]!), color: mesh.color,
   }))) } satisfies JscadOperation }
 
 const fanBoardPoint = connectorPoint(connectorPlacements.J_FAN, [0, 0.98001455, 6.8])
