@@ -5,10 +5,10 @@ type Label = readonly [text: string, x: number, y: number, rotation?: number]
 // Only these hand-placed labels print. Dense footprints are identified in the assembly drawings.
 const top = [
   // Debug pads and operator labels.
-  ["BOOT", 4.8, -32.85],
-  ["RST", 7.5, -29.95],
-  ["DIO", 3.75, -29.95],
-  ["CLK", 1.5, -31.15],
+  ["BOOT", 9.05, -32.85],
+  ["RST", 8, -29.95],
+  ["DIO", 4, -29.7],
+  ["CLK", 0, -30.15],
   ["GND", 12.5, -28.5, 90],
   ["5V", -22.3, -20.5],
   ["3V3", -7.85, -19.95],

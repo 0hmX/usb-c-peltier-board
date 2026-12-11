@@ -81,6 +81,11 @@ describe("general USB-C PD Peltier driver", () => {
     expect(24.5 * bottomOhms / (topOhms + bottomOhms)).toBeLessThanOrEqual(3.3)
   })
 
+  test("BOOTSEL has a momentary switch alongside the recovery pad", () => {
+    expect(pinNet("SW_BOOTSEL", 1)).toBe("BOOTSEL_PAD")
+    expect(pinNet("SW_BOOTSEL", 2)).toBe("GND")
+  })
+
   test("programming USB powers logic through a reverse-blocking mux and exposes real recovery pads", () => {
     expect(component("U_MCU").manufacturer_part_number).toBe("RP2040")
     expect(component("U_LOGIC_MUX").manufacturer_part_number).toBe("TPS2116DRLR")
