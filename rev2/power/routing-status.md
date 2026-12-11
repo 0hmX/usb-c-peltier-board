@@ -1,13 +1,14 @@
 # Rev-2 Power routing status
 
-The 94 × 84 mm Power module has **131 open nets** and 251 additional copper islands. Hardware is untested. Complete routing before fabrication.
+The 94 × 84 mm Power module has **125 open nets** and 239 additional copper islands after the PWM qualification simplification. Hardware is untested. Complete routing before fabrication.
 
 | Verified layout | Open nets | Additional copper islands |
 | --- | ---: | ---: |
 | PR #95 baseline | 153 | 329 |
 | Local tscircuit routing by functional group | 138 | 270 |
 | Placement adjustment and inner-layer routing | 131 | 252 |
-| Hand-placed ground stitch | 131 | 251 |
+| PR #97 baseline after ground stitch | 131 | 251 |
+| PWM startup dwell moved to Control | 125 | 239 |
 
 The exact copper check reports zero shorts, clearance violations, and undocumented SMT drill violations. Minimum copper-to-edge clearance is 1.05 mm. The 83 POFV sites and the saved power and Kelvin routes remain in the layout.
 
@@ -27,7 +28,7 @@ The local tscircuit capacity router stopped during pathing or high-density routi
 
 These changes are proposed. Their sufficiency and the minimum changes for the other open nets remain unverified.
 
-## Open nets
+## Open nets on the PR #97 baseline
 
 Each representative pin belongs to a separate island outside its net’s largest island. The table lists up to five pins per net.
 

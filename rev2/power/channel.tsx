@@ -90,22 +90,12 @@ export function Channel({ number }: { number: 1 | 2 }) {
       c("I_OK", "100nF", VDD),
     ])
 
-  const pwm = section("Edge watchdog and disabled-only polarity capture",
+  const pwm = section("PWM-loss watchdog and disabled-only polarity capture",
     [
-      ic("U_PWM_WD", MONO, GND, n("PWM"), "SHARED_OK", GND, n("PWM_EDGE_OK"), n("PWM_CT"), n("PWM_RT"), VDD),
+      ic("U_PWM_WD", MONO, GND, n("PWM"), "SHARED_OK", GND, n("PWM_OK"), n("PWM_CT"), n("PWM_RT"), VDD),
       r("PWM_RT", "12k", VDD, n("PWM_RT"), "C22790"),
       c("PWM_CT", "1nF", n("PWM_RT"), n("PWM_CT"), "C1523", "0402"),
       c("PWM_WD", "100nF", VDD),
-      c("PWM_QUAL_U", "100nF", VDD),
-      c("PWM_VALID", "100nF", VDD),
-    ],
-    [
-      r("PWM_QUAL", "100k", n("PWM_EDGE_OK"), n("PWM_QUAL_RC"), "C25803"),
-      c("PWM_QUAL", "1nF", n("PWM_QUAL_RC"), GND, "C1523", "0402"),
-      d("PWM_QUAL", n("PWM_QUAL_RC"), n("PWM_EDGE_OK"), "C438012", "sod323"),
-      ic("U_PWM_QUAL", NOT, null, n("PWM_QUAL_RC"), GND, n("PWM_QUAL_N"), VDD),
-      ic("U_PWM_VALID", NOT, null, n("PWM_QUAL_N"), GND, n("PWM_QUAL"), VDD),
-      ic("U_PWM_OK", AND, n("PWM_EDGE_OK"), n("PWM_QUAL"), GND, n("PWM_OK"), VDD),
     ],
     [
       ic("U_DIR", FF, n("EN"), n("DIR"), null, GND, n("DIR_LATCH"), "SHARED_OK", VDD, VDD),
@@ -114,7 +104,6 @@ export function Channel({ number }: { number: 1 | 2 }) {
       c("DIR", "100nF", VDD),
       c("POL_A", "100nF", VDD),
       c("POL_B", "100nF", VDD),
-      c("PWM_OK", "100nF", VDD),
     ])
 
   const latch = section("Asynchronous latch and local driver clamps",

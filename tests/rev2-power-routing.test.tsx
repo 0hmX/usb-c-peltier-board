@@ -19,9 +19,9 @@ beforeAll(async () => {
 
 test("Power PCB preserves the schematic net partition and route associations", () => {
   expect(createHash("sha256").update(physical.sourceSignature).digest("hex"))
-    .toBe("39a1dc7af680f776df2a61fa3848460f53be2064157b04c1bb6e1f1e75729903")
-  expect(physical.requiredPortCount).toBe(1241)
-  expect(physical.ignoredNcPortCount).toBe(75)
+    .toBe("6c60a4876042ec14e566d552428eb1b61d26b0a1624dd58a95857dcb9eead635")
+  expect(physical.requiredPortCount).toBe(1191)
+  expect(physical.ignoredNcPortCount).toBe(71)
   assertCopperAssociations(circuit.getCircuitJson(), copper)
 }, 45_000)
 

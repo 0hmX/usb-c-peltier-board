@@ -45,7 +45,7 @@ const sharedUnused: Record<string, number[]> = {
 }
 const channelUnused: Record<string, number[]> = {
   U_DRV_A: [5], U_DRV_B: [5], U_MON_A: [3], U_MON_B: [3], U_DIR: [3],
-  U_PWM_QUAL: [1], U_PWM_VALID: [1], U_POL_B: [1], U_EN_N: [1],
+  U_POL_B: [1], U_EN_N: [1],
   U_REARM_INV: [1], U_REARM_CLK: [1], U_CLAMP: [1],
 }
 

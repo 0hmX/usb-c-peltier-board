@@ -12,7 +12,7 @@ ngspice -b rev2/power/screening.cir
 
 - `J_LINK` uses the architecture's 20-pin assignment. GND_A and GND_B are distinct cable returns that both land on local GND. Populate the controller-side cable pull-ups on Control. Power supplies the separate INA226 pull-ups and the translated AP33772S I²C segment.
 - AP33772S FA01 is at 0x52. The two INA226s per channel are at 0x40/0x41 and 0x42/0x43. Firmware must clear the AP's EPR capability on the SPR population and confirm the source contract before requesting drive. The independent hardware window declines input below about 13.7 V and above about 22.2 V, nominal. The fan's regulator power-good and the protected-bus range both gate the bridges.
-- Fit the heartbeat supervisor and leave `JP_KEEPALIVE_BYPASS` open. Allow the heartbeat and PWM qualifiers to settle with CH_EN low before enabling. Hold DIR stable across the CH_EN rising edge and while enabled. The edge detector checks for missing pulses. Firmware enforces the 250 kHz commanded PWM and 10–90% duty window.
+- Fit the heartbeat supervisor and leave `JP_KEEPALIVE_BYPASS` open. Allow the heartbeat to settle and verify stable PWM with CH_EN low before enabling. Hold DIR stable across the CH_EN rising edge and while enabled. Each channel has an independent hardware pulse-loss detector. The RP2040 owns the startup qualification interval, the 250 kHz command and the 10–90% duty window. A single PWM edge can assert the hardware detector until its timeout, so validate early-EN and stray-edge behavior during commissioning.
 - Fit the local thermal cutoff and leave `JP_THERM_BYPASS` open. The external STOP and thermostat contacts or their fitted jumper complete the path on Control. `TP_LOOP_TEST` sinks the return on Power for fixture proof testing. This switch can only remove loop current from the receiver.
 - Use `TP_EFUSE_SHDN` to pull the eFuse's internally biased shutdown input low for fixture reset. Keep TEC A and B floating. Use the A/B markings next to each TEC connector.
 - Bare test pads and open copper solder jumpers are PCB features. [Sourcing snapshot](sourcing.csv)
@@ -37,7 +37,7 @@ The attach rail uses a 3 mm bottom trunk and two banks of nine Ø0.30/0.60 mm th
 
 The 83 drill sites named `POFV_*` in `routing-data.json` are the FET and eFuse thermal arrays. Specify epoxy fill, planarization and copper caps for those sites. The low-side FET drain arrays terminate locally on the switching nets. Keep their bottom spreading copper small and confirm the effect on switch-node capacitance and emissions. The remaining vias use solder-mask tenting on both sides. [Rev-1 POFV fabrication basis](../../docs/pcb-fabrication.md#manufacturing-rules)
 
-The draft includes saved power and signal copper and a solid inner1 ground plane. The physical copper check reports 131 incompletely routed nets. The [routing report](routing-status.md) lists these nets and shows the unresolved pad escapes. Finish routing before fabrication. The root build and Rev-1 tests still use the original board.
+The draft includes saved power and signal copper and a solid inner1 ground plane. The physical copper check reports 125 incompletely routed nets. The [routing report](routing-status.md) lists these nets and shows the unresolved pad escapes. Finish routing before fabrication. The root build and Rev-1 tests still use the original board.
 
 ## Ideal simulation
 
