@@ -1,6 +1,7 @@
 import unittest
+from unittest.mock import Mock
 import json
-from control import CHECK_NAMES, configure_commands, gains_command, limit_command, mill_units, parse_status, target_command
+from control import CHECK_NAMES, configure_commands, exchange, gains_command, limit_command, mill_units, parse_status, target_command
 
 class HostControlTests(unittest.TestCase):
     def test_decimal_exactness_and_command_order(self):
@@ -55,8 +56,8 @@ class HostControlTests(unittest.TestCase):
             ("fan", ["any"], "LIMITS FAN ANY"),
             ("fan", ["off"], "LIMITS FAN OFF"),
             ("check", ["core0-stall", "off"], "LIMITS CHECK CORE0-STALL OFF"),
-            ("check", ["pd-fault", "off"], "LIMITS CHECK PD-FAULT OFF"),
-            ("budget", ["5000", "4000", "90"], "LIMITS BUDGET 5000 4000 90"),
+            ("check", ["fan-voltage", "off"], "LIMITS CHECK FAN-VOLTAGE OFF"),
+            ("budget", ["10", "4000"], "LIMITS BUDGET 10 4000"),
             ("pd", ["9000", "17000"], "LIMITS PD 9000 17000"),
             ("pd", ["9000", "17000", "0"], "LIMITS PD 9000 17000 0"),
             ("probes", ["5000", "4"], "LIMITS PROBES 5000 4"),
@@ -66,7 +67,7 @@ class HostControlTests(unittest.TestCase):
                 self.assertEqual(limit_command(group, values), expected)
         for group, values in (("hot", ["126"]), ("cold", ["-55.001", "50"]),
                               ("fan", ["any", "500"]), ("fan", ["required", "0", "600"]),
-                              ("check", ["unknown", "off"]), ("budget", ["5000", "2000", "101"]), ("check", ["interlock-test", "off"])):
+                              ("check", ["unknown", "off"]), ("budget", ["101", "2000"]), ("check", ["interlock-test", "off"])):
             with self.subTest(group=group, values=values), self.assertRaises(ValueError):
                 limit_command(group, values)
 
@@ -105,7 +106,7 @@ class HostControlTests(unittest.TestCase):
             with self.subTest(limits=changes), self.assertRaises(ValueError):
                 parse_status(json.dumps(status | {"limits": limits | changes}))
 
-        limits.update(input_ma=5000, reserve_mw=4000, efficiency_pct=90, pd_min_mv=9000, pd_max_mv=17000,
+        limits.update(margin_pct=10, reserve_mw=4000, pd_min_mv=9000, pd_max_mv=17000,
                       pd_qualify_ms=0, slew_ma_per_s=0, temp_drive_floor_ma=100,
                       probe_age_ms=5000, probe_failures=4, temp_max_cc=12500)
         checks = dict.fromkeys(CHECK_NAMES, 1) | {"cold-cutoff": 0}
@@ -119,6 +120,24 @@ class HostControlTests(unittest.TestCase):
                         {"limits": limits | {"pd_min_mv": 20000}}):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 parse_status(json.dumps(status | changes))
+
+    def test_status_reads_both_lines_before_next_command(self):
+        identity = {"set_mv": 12000, "limit_ma": 3000, "input_mv": 9000, "saved": 0,
+                    "boot_ready": 1, "fault": "FAN_VOLTAGE",
+                    "pd_status": "PD: 27 W charger (9.0 V 3.00 A), TEC limited to 20.8 W (fan needs ≥15 V charger)"}
+        for name in ("hot", "cold"):
+            identity.update({f"{name}_c": None, f"{name}_valid": 0, f"{name}_age_ms": None,
+                             f"{name}_status": "MISSING"})
+        line = json.dumps(identity, ensure_ascii=False).encode("utf-8") + b"\r\n"
+        summary = identity["pd_status"].encode("utf-8") + b"\r\n"
+        connection = Mock()
+        connection.readline.side_effect = [line, summary, b"OK STOP\r\n"]
+        self.assertEqual(parse_status(exchange(connection, "STATUS")), identity)
+        self.assertEqual(exchange(connection, "STOP"), "OK STOP")
+        connection.readline.side_effect = [line, b""]
+        with self.assertRaisesRegex(RuntimeError, "Incomplete or invalid charger status"):
+            exchange(connection, "STATUS")
+
 
 if __name__ == "__main__":
     unittest.main()

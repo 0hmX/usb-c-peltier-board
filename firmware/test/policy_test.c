@@ -24,14 +24,16 @@ int main(void) {
   pd_settings before = s;
   assert(!pd_set(&s, 15000, 6050) && memcmp(&s, &before, sizeof s) == 0);
   const pd_drive full = {15000, 6000};
-  assert(pd_budget_drive(&s, 20000, full, 0).ma == 4300);
-  assert(pd_budget_drive(&s, 20000, full, 1600).ma == 6000);
-  assert(pd_budget_drive(&s, 20000, full, 30000).ma == 4300);
+  uint32_t budget = pd_tec_budget_uw(&s, (pd_offer){20000, 5000});
+  assert(pd_budget_drive(&s, budget, full, 0).ma == 5650);
+  assert(pd_budget_drive(&s, budget, full, 1600).ma == 6000);
+  assert(pd_budget_drive(&s, budget, full, 30000).ma == 5650);
   for (unsigned input = 18000; input <= 22000; input += 100) {
     for (unsigned mohms = 0; mohms <= 30000; mohms += 100) {
-      pd_drive drive = pd_budget_drive(&s, (uint16_t)input, full, mohms);
+      budget = pd_tec_budget_uw(&s, (pd_offer){(uint16_t)input, 5000});
+      pd_drive drive = pd_budget_drive(&s, budget, full, mohms);
       assert(drive.mv <= full.mv && drive.ma <= full.ma && drive.ma % 50u == 0);
-      assert(drive.mv * (uint32_t)drive.ma <= (4100u * input - 6000000u) / 100u * 85u);
+      assert(drive.mv * (uint32_t)drive.ma <= budget);
     }
   }
   s.limits_unlocked = true;
@@ -40,10 +42,9 @@ int main(void) {
   assert(pd_set(&s, 0, 0) && s.voltage_mv == 802 && s.current_ma == 0);
   assert(pd_reference_code(0) == 27 && pd_current_code(0) == 0x80);
   assert(pd_set(&s, 900, 149) && s.voltage_mv == 900 && s.current_ma == 100);
-  s.runtime.input_ma = 5000;
   s.runtime.reserve_mw = 10000;
-  s.runtime.efficiency_pct = 50;
-  assert(pd_input_current_limit(&s, 20000, 15000) == 3000);
+  s.runtime.margin_pct = 50;
+  assert(pd_input_current_limit(&s, pd_tec_budget_uw(&s, (pd_offer){20000, 5000}), 15000) == 2650);
   s.runtime.checks &= ~PD_CHECK_BIT(PD_CHECK_BUDGET);
   assert(pd_budget_drive(&s, 0, full, 0).ma == full.ma);
   pd_command c;
@@ -71,7 +72,7 @@ int main(void) {
   assert(pd_parse_command("LIMITS FAN OFF", &c) && c.fan_mode == PD_FAN_OFF);
   assert(pd_parse_command("SET 15965 6350", &c) && c.voltage_mv == 15965 && c.current_ma == 6350);
   assert(pd_parse_command("GAINS 65535 0", &c) && c.kp_ma_per_c == 65535 && c.ki_ma_per_c_s == 0);
-  assert(pd_parse_command("LIMITS CHECK PD-FAULT OFF", &c) && c.check == PD_CHECK_PD_FAULT && !c.enabled);
+  assert(pd_parse_command("LIMITS CHECK FAN-VOLTAGE OFF", &c) && c.check == PD_CHECK_FAN_VOLTAGE && !c.enabled);
   assert(pd_parse_command("LIMITS PD 9000 17000 0", &c) && c.enabled && c.values[2] == 0);
   assert(pd_parse_command("LIMITS PD 9000 17000", &c) && !c.enabled);
   const char *invalid[] = {"LIMITS CHECK BUDGET ON OFF", "LIMITS CHECK BUDGETISH OFF",

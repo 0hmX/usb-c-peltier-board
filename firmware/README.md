@@ -34,22 +34,26 @@ The host tool selects a single connected driver and checks its STATUS response b
 | `SAVE` | Save the current profile while OFF and acknowledge after flash readback |
 | `RUN` / `START` | Start when PD, the selected tach check, probes, readbacks and limits are ready |
 | `STOP` | Disable output. `ERR STOP_BUS` indicates a failed converter write or readback. GP2 and GP14 still go LOW |
-| `STATUS` | JSON output state, operating mode, target, demand, electrical measurements, configured limits, saved-profile validity, fan readiness, fault code, and HOT/COLD readings |
+| `STATUS` | JSON output state, operating mode, target, demand, electrical measurements, configured limits, saved-profile validity, fan readiness, fault code, and HOT/COLD readings. A second line explains the charger and TEC power budget |
 | `BOOT` | Disable output, then enter the built-in RP2040 USB BOOTSEL loader |
 
 While locked, `SET` accepts **2.1–15 V in 0.1 V steps** and **0.50–6.00 A in 0.05 A steps**. After `UNLOCK LIMITS`, it accepts integer millivolts and milliamperes through 65535 and clamps to the TPS55289 range. REF covers **802–15965 mV** nominal with internal feedback ratio 0.0752. The 10 mΩ shunt gives **0–6350 mA** in 50 mA ILIM steps. The firmware rounds down to the DAC step within those bounds. Inspect `set_mv` and `limit_ma` in STATUS for the stored ceilings. At very low current or with an unloaded output, the default delivery check can trip. [TPS55289 datasheet](https://www.ti.com/lit/ds/symlink/tps55289.pdf)
 
-The default is **12 V / 3.0 A** and output starts OFF. With the default budget at 20.0 V measured input, the nominal TEC output budget is **64.6 W** before DAC quantization, calculated as 0.85 × (4.1 A × 20.0 V − 6 W). The 4.1 A estimate is below the TPS26630 eFuse’s 4.185 A minimum limit for this board. Actual efficiency, input current and transient margin require bench measurement. [Auxiliary reserve and power budget](../docs/general-pd-driver.md#power-and-control-architecture)
+The default output profile is **12 V / 3.0 A**. The HUSB238 starts by requesting up to 20 V at 1.25 A. Firmware reads the charger's fixed offers and requests the one with the highest wattage. Equal-wattage offers favor higher voltage. With fan supervision on, firmware prefers an offer at 15 V or above. It waits for the sink to confirm the selected voltage and current before allowing RUN. If that contract changes during operation, output switches off. [HUSB238 datasheet](https://cdn-learn.adafruit.com/assets/assets/000/125/150/original/husb238_datasheet_full.pdf) · [HUSB238 register map](https://en.hynetek.com/uploadfiles/site/219/news/eb6cc420-847e-40ec-a352-a86fbeedd331.pdf)
 
-With the budget enabled, the converter's programmed voltage reference times its programmed current limit fits the selected budget in steady state and during register updates. Without a usable load sample, firmware uses the selected voltage ceiling and reduces current to fit. With a valid sample, firmware estimates the loaded voltage from measured V/I with 5% headroom. It selects the highest usable 50 mA step, then caps the voltage reference at the budget divided by that current. For example, at 20 V input a 15 V / 6 A request into an effective 1.6 Ω load can use 6 A with a reference of about 10.76 V. The load estimate selects the split between the limits. Both limits independently constrain the converter.
+The nominal TEC power budget is **charger voltage × current × (1 − margin) − fan/logic reserve**. The defaults are a 12% margin and a 3 W reserve. A 45 W contract at 20 V / 2.25 A leaves 36.6 W. A 100 W contract leaves 85.0 W. STATUS reports that nominal budget on a dedicated line, for example `PD: 45 W charger (20.0 V 2.25 A), TEC limited to 36.6 W`. The active limit also accounts for measured input voltage droop and the configured output ceilings. The converter current limit ramps up at 0.5 A/s by default.
+
+The converter can use fixed 5–20 V inputs. The TEC stays off when the charger has no PD contract, offers only 5 V, or leaves less than 5 W. STATUS reports `charger too weak`. The fan regulator needs more than 12 V. With the fan voltage check on, a 9 V or 12 V contract keeps the TEC off and STATUS reports `fan needs ≥15 V charger`. `LIMITS CHECK FAN-VOLTAGE OFF` waives the voltage rule independently of tach supervision. `LIMITS FAN OFF` waives both.
+
+With the budget enabled, the programmed voltage reference times the current limit fits the selected budget, including during register updates. A valid output measurement lets firmware estimate the load resistance and choose a higher current at a lower voltage. With no load estimate, it caps the current at the selected voltage ceiling. The board's eFuse limit and actual converter efficiency still affect the usable power.
 
 The output starts OFF after every reset. USB STOP or a fault switches it off. Once power, fans, probes and readbacks are ready, send `RUN` or call `pd_user_start()` to start again. With default limits, PD must be stable for one second and REQUIRED or ANY tach must pass four consecutive windows.
 
 GP12 LOW reports an eFuse trip while PD is qualified, even when the input voltage drops on the same poll. GP13 reports converter enable. A mismatch stops output. By default, current or voltage must match the commanded output after settling. When already OFF, firmware waits for stored voltage to discharge before allowing RUN.
 
-POWER indicates logic supply, RUN indicates enabled output, and FAULT indicates a latched fault. Normal current limiting is permitted (`cc=1`). Voltage is regulated before the 10 mΩ shunt, so load voltage is approximately 10 mV lower per ampere.
+POWER indicates logic supply. During output, RUN is solid at 90 W or above and slow-blinks below 90 W. FAULT slow-blinks for a weak, missing or fan-incompatible contract. Other faults light FAULT steadily. Normal current limiting is permitted (`cc=1`). Voltage is regulated before the 10 mΩ shunt, so load voltage is approximately 10 mV lower per ampere.
 
-RP2040 has no factory VREFINT calibration equivalent. Conversions explicitly assume **3300 mV ADC_AVDD**; LDO, filter, ADC, shunt, and divider tolerances make readings approximate. Measure ADC_AVDD and change `PD_ADC_REFERENCE_MV` if calibration is needed. Current limiting uses the converter’s analog loop. The firmware reports `LIMIT` if the voltage or current average exceeds its commanded limit in two consecutive four-sample windows. The voltage margin is 600 mV and the current margin is the greater of 175 mA or 10% of the commanded current. The default PD eligibility check uses an approximate 18–22 V reading and the standalone PD fault signal. GP2 directly controls converter EN. The firmware still uses the earlier fixed-voltage PD settings at this stage of the firmware stack. PROGRAM attachment uses its ADC3 reading with **4.2 V attach / 3.8 V detach** hysteresis, so a self-powered board keeps D+ disconnected when PROGRAM VBUS is absent.
+RP2040 has no factory VREFINT calibration equivalent. Conversions explicitly assume **3300 mV ADC_AVDD**; LDO, filter, ADC, shunt, and divider tolerances make readings approximate. Measure ADC_AVDD and change `PD_ADC_REFERENCE_MV` if calibration is needed. Current limiting uses the converter’s analog loop. The firmware reports `LIMIT` if the voltage or current average exceeds its commanded limit in two consecutive four-sample windows. The voltage margin is 600 mV and the current margin is the greater of 175 mA or 10% of the commanded current. The default PD voltage check requires a measured input within 10% of the confirmed contract and inside the configured absolute window. GP2 directly controls converter EN. PROGRAM attachment uses its ADC3 reading with **4.2 V attach / 3.8 V detach** hysteresis, so a self-powered board keeps D+ disconnected when PROGRAM VBUS is absent.
 
 ## HOT protection and COLD control
 
@@ -76,7 +80,7 @@ The TPS55289 datasheet §7.6.2 puts the current limit and its enable bit in one 
 
 For positive demand below 0.50 A, TEMP keeps the current limit at 0.50 A and tapers the voltage reference using the measured load estimate down to the first DAC step at or above 0.8 V. The minimum delivered current depends on the TEC and its temperature gradient. Zero demand disables output. STOP and faults drop permission. If converter permission was active when a fault occurred, firmware also attempts a bounded MODE_OFF write after dropping permission. TPS55289 current-sense accuracy is specified only from 2 V at ISN. Validate regulation, sensed current and short/open-load behavior on the bench below 2 V. [TI datasheet](https://www.ti.com/lit/ds/symlink/tps55289.pdf)
 
-In STATUS, `active` indicates an armed session, including zero TEMP demand with `run=0`. `mode`, `target_c`, `kp`, `ki`, and `limits` describe the selected profile. `drive_ma` reports the programmed current limit while OE is on, or zero while off. `demand_ma` reports TEMP demand. The legacy `duty_pct` field reports demand as a percentage of 0.50 A, capped at 100%. The RUN LED follows `run`. STOP ends the session before changing mode, ceilings, gains or setup limits, or writing flash.
+In STATUS, `active` indicates an armed session, including zero TEMP demand with `run=0`. `mode`, `target_c`, `kp`, `ki`, and `limits` describe the selected profile. `drive_ma` reports the programmed current limit while OE is on, or zero while off. `demand_ma` reports TEMP demand. The legacy `duty_pct` field reports demand as a percentage of 0.50 A, capped at 100%. STOP ends the session before changing mode, ceilings, gains or setup limits, or writing flash.
 
 The fixed **12 V fan output** is powered from qualified PD independently of TEC RUN/STOP. The default REQUIRED mode expects two pulses per revolution and checks four consecutive 500 ms windows in the **600–4400 RPM** range. With the default window, both pulse phases must last at least 1.5 ms and periods must be 6.5–52.5 ms. Pulse counts allow one edge of quantization at the floor. The pulse filter follows changes to the REQUIRED window. ANY requires recurring tach pulses with both phases at least 100 µs and a complete pulse within one second. OFF bypasses tach qualification. Loss of tach qualification in REQUIRED or ANY during an active session reports `FAN_FAULT`. STATUS reports qualification as `fan_ready`; OFF reports it as satisfied. PWM is unwired. The board specifies a continuous fan budget of **3.6 W (12 V / 0.30 A)**.
 
@@ -91,10 +95,10 @@ Send `STOP` before changing protections, `SET`, gains, or the lock state. This a
 | `LIMITS TEMP <min_c> <max_c>` | 10 to 50 °C | −55 to 125 °C, min ≤ max. With COLD-CUTOFF on, max ≤ COLD cutoff |
 | `LIMITS FAN REQUIRED <min_rpm> <max_rpm>` | 600–4400 RPM | 1–65535 RPM, min < max |
 | `LIMITS FAN ANY` or `LIMITS FAN OFF` | REQUIRED | ANY requires recurring tach pulses. OFF waives tach supervision |
-| `LIMITS BUDGET <input_ma> <reserve_mw> <efficiency_pct>` | `4100 6000 85` | 0–65535 mA, 0–65535 mW, 0–100% |
-| `LIMITS PD <min_mv> <max_mv> [qualify_ms]` | `18000 22000 1000` | 0–65535 mV and ms, min ≤ max. Omit the delay to keep the current value |
+| `LIMITS BUDGET <margin_pct> <reserve_mw>` | `12 3000` | 0–100% margin and 0–65535 mW reserve |
+| `LIMITS PD <min_mv> <max_mv> [qualify_ms]` | `4500 22000 1000` | 0–65535 mV and ms, min ≤ max. Omit the delay to keep the current value |
 | `LIMITS PROBES <age_ms> <failures>` | `2000 2` | 0–65535 ms and 0–255 consecutive failures. A zero value disables that invalidation rule |
-| `LIMITS CONTROL <slew_ma_per_s> <temp_floor_ma>` | `100 500` | 0–65535 mA/s and 0–6350 mA in 50 mA steps. Zero slew removes the rate cap. Zero floor disables voltage tapering below a current floor |
+| `LIMITS CONTROL <slew_ma_per_s> <temp_floor_ma>` | `500 500` | 0–65535 mA/s and 0–6350 mA in 50 mA steps. Zero slew removes the rate cap. Zero floor disables voltage tapering below a current floor |
 | `GAINS <kp> <ki>` | `300 5` | 0–65535 per gain. Zero Ki selects proportional control |
 
 Use `LIMITS CHECK <name> ON` or `OFF` for these switches. All default to ON.
@@ -102,7 +106,8 @@ Use `LIMITS CHECK <name> ON` or `OFF` for these switches. All default to ON.
 | Check | Effect when OFF |
 |---|---|
 | `BUDGET` | Applies the requested output ceilings without measured-input power derating |
-| `PD-WINDOW`, `PD-FAULT` | Ignores the firmware input window or PD fault GPIO, respectively. GP2 controls EN |
+| `PD-WINDOW` | Waives the configured voltage window and its 10% agreement check |
+| `FAN-VOLTAGE` | Waives the fan supply voltage threshold while keeping the chosen tach check |
 | `INPUT-EFUSE` | Ignores the eFuse fault GPIO. The hardware eFuse still disconnects on a trip |
 | `DELIVERY`, `DRIVER-FAULT` | Skips the ADC open/short or collapsed-output check, or the converter fault pin and status checks, respectively. The converter's hardware protections still act |
 | `OUTPUT-PRESENT`, `OUTPUT-LIMIT` | Skips OFF-state voltage/current detection or sustained excess above the applied limits, respectively |
@@ -112,7 +117,7 @@ Use `LIMITS CHECK <name> ON` or `OFF` for these switches. All default to ON.
 
 ```sh
 .venv/bin/python host/control.py configure 15.965 6.35 --unlock-limits
-.venv/bin/python host/control.py limits budget 4500 6000 85
+.venv/bin/python host/control.py limits budget 15 4000
 .venv/bin/python host/control.py save
 .venv/bin/python host/control.py status
 ```
@@ -123,7 +128,7 @@ The legacy `ALLOW-SUBAMBIENT ON` command sets the FIXED floor to −55 °C after
 
 ## Saved profile and flash safety
 
-SAVE writes a CRC32-checked 96-byte v5 record to the final **4 KiB sector**, offset `0x00FFF000` / XIP address `0x10FFF000`. It stores ceilings, mode, target, gains, setup limits and lock state. Firmware reads valid v1–v5 profiles and ignores settings for removed controls. The next SAVE writes the selected settings. The firmware checks for the expected JEDEC ID (**EF 40 18**) before reading or saving a profile.
+SAVE writes a CRC32-checked 96-byte v6 record to the final **4 KiB sector**, offset `0x00FFF000` / XIP address `0x10FFF000`. It stores ceilings, mode, target, gains, setup limits and lock state. Firmware reads valid v1–v6 profiles. Legacy fixed-input current settings are replaced by the negotiated contract. The next SAVE writes the selected settings. The firmware checks for the expected JEDEC ID (**EF 40 18**) before reading or saving a profile.
 
 Permission is LOW during writes. Core1 uses the SDK flash lockout to pause core0 in RAM while XIP is suspended. If core0 cannot acknowledge within 25 ms, core1 skips the write. Core1 refreshes its 500 ms watchdog around erase/program and verifies readback before acknowledging a save. After a write it restarts tach sampling to exclude the interrupt blackout. The next full window revalidates prior fan qualification, with up to one second allowed for a fresh ANY-mode pulse. Native tests inject synthetic ADC, EN, tach, temperature and flash signals. Bench verification is pending for the revised PCB, sensor response, tach timing, output discharge, power cuts and thermal behavior.
 
@@ -151,7 +156,7 @@ python3 test/check_uf2.py build/general_pd.uf2
 
 ## User code on core0
 
-Core1 owns the converter I²C bus, GP2 output permission, fault inputs, ADC, temperature probes, fan tach, limits and watchdog. Core0 services USB CDC and calls `user_setup()` once, then `user_loop()` on each pass. The default hooks are empty. Core1 starts on every boot, with or without custom code and with or without PROGRAM connected.
+Core1 owns the shared converter and PD sink I²C bus, GP2 output permission, fault inputs, ADC, temperature probes, fan tach, limits and watchdog. Core0 services USB CDC and calls `user_setup()` once, then `user_loop()` on each pass. The default hooks are empty. Core1 starts on every boot, with or without custom code and with or without PROGRAM connected.
 
 Implement either hook in a C file and include [`pd_user.h`](include/pd_user.h). The hooks can request voltage/current ceilings with `pd_user_set(mV, mA)`, select TEMP or FIXED with `pd_user_temp_mode(bool)`, set a target in centi-degrees Celsius with `pd_user_target(centi_c)`, and arm or stop with `pd_user_start()` or `pd_user_stop()`. Use `pd_user_read_status(&status)` to read a snapshot of electrical and thermal telemetry, applied settings, readiness, output state and the fault string. Check `hot_valid` and `cold_valid` before using readings in sixteenths of a degree Celsius.
 
@@ -186,7 +191,7 @@ The build's custom board header is `include/general_pd_rp2040.h`.
 | Signal | RP2040 GPIO / physical pin |
 |---|---|
 | Output permission: HIGH grants, LOW/reset/Hi-Z disables | GP2 / 4 |
-| Driver SC/OVP active LOW; PD fault active HIGH | GP3 / 5; GP4 / 6 |
+| Driver SC/OVP, active LOW | GP3 / 5 |
 | RUN / FAULT LEDs, active HIGH | GP6 / 8; GP7 / 9 |
 | HOT / COLD 1-Wire DATA | GP8 / 11; GP9 / 12 |
 | FAN_TACH, open collector with 22 kΩ board pull-up to 3V3 | GP10 / 13 |
@@ -194,7 +199,7 @@ The build's custom board header is `include/general_pd_rp2040.h`.
 | eFuse FLT, active LOW | GP12 / 15 |
 | Converter enable readback | GP13 / 16 |
 | Bridge enable, active HIGH | GP14 / 17 |
-| I2C0 SDA / SCL, converter address 0x75 | GP0 / 2; GP1 / 3 |
+| I2C0 SDA / SCL, TPS55289 at 0x75 and HUSB238 at 0x08 | GP0 / 2; GP1 / 3 |
 | Current ADC0, nominal 0.2 V/A | GP26 / 38 |
 | Output ADC1, divider 100k/13k | GP27 / 39 |
 | Qualified PD input ADC2, divider 150k/22k | GP28 / 40 |
@@ -203,6 +208,6 @@ The build's custom board header is `include/general_pd_rp2040.h`.
 | SWCLK / SWDIO / MCU_RUN | Pins 24 / 25 / 26 |
 | BOOTSEL through 1 kΩ | QSPI_SS, pin 56 |
 
-RUN checks PD, fan and probe readiness, then enables the converter and verifies its settings by readback. FIXED drives the plate immediately. TEMP drives it when cooling is requested. A fault switches off both the converter and bridge. USB detach leaves an operating output running on PD.
+RUN checks PD, fan and probe readiness, then enables the converter and verifies its settings by readback. FIXED ramps up from zero. TEMP drives it when cooling is requested. A fault switches off both the converter and bridge. USB detach leaves an operating output running on PD.
 
 Primary references: [official Pico SDK 2.2.0](https://github.com/raspberrypi/pico-sdk/tree/2.2.0), [RP2040 datasheet](https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf), [official hardware design guide](https://datasheets.raspberrypi.com/rp2040/hardware-design-with-rp2040.pdf), [ROM USB and scratch-register source](https://github.com/raspberrypi/pico-bootrom-rp2040/blob/ef22cd8ede5bc007f81d7f2416b48db90f313434/bootrom/bootrom_main.c), [watchdog source](https://github.com/raspberrypi/pico-sdk/blob/2.2.0/src/rp2_common/hardware_watchdog/watchdog.c), [TI converter datasheet](https://www.ti.com/lit/ds/symlink/tps55289.pdf), [Analog Devices DS18B20 datasheet](https://www.analog.com/media/en/technical-documentation/data-sheets/ds18b20.pdf). USB uses a development VID/PID. The firmware implements fixed-polarity voltage and current regulation with both probe cutoffs and fan supervision.

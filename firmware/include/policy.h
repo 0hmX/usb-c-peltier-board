@@ -1,5 +1,6 @@
 #ifndef GENERAL_PD_POLICY_H
 #define GENERAL_PD_POLICY_H
+#include "pd_sink.h"
 #include <stdbool.h>
 #include <stdint.h>
 #define PD_MIN_MV 2100u
@@ -34,7 +35,7 @@ typedef enum { PD_FAN_REQUIRED, PD_FAN_ANY, PD_FAN_OFF } pd_fan_mode;
 typedef struct { uint16_t mv, ma; } pd_drive;
 typedef enum {
   /* Values are the bit positions in existing profile records. */
-  PD_CHECK_BUDGET, PD_CHECK_PD_WINDOW, PD_CHECK_PD_FAULT,
+  PD_CHECK_BUDGET, PD_CHECK_PD_WINDOW, PD_CHECK_FAN_VOLTAGE,
   PD_CHECK_DELIVERY = 4, PD_CHECK_DRIVER_FAULT, PD_CHECK_OUTPUT_PRESENT, PD_CHECK_OUTPUT_LIMIT,
   PD_CHECK_HOT_CUTOFF, PD_CHECK_COLD_CUTOFF, PD_CHECK_COLD_FLOOR, PD_CHECK_PROBES,
   PD_CHECK_INPUT_EFUSE = 14, PD_CHECK_CORE0_STALL = 16, PD_CHECK_COUNT
@@ -43,7 +44,7 @@ typedef enum {
 #define PD_PROFILE_CHECK_MASK 0x4FF7u
 extern const char *const pd_check_names[PD_CHECK_COUNT];
 typedef struct {
-  uint16_t checks, input_ma, reserve_mw, efficiency_pct;
+  uint16_t checks, margin_pct, reserve_mw, reserved_budget;
   uint16_t pd_min_mv, pd_max_mv, pd_qualify_ms;
   uint16_t reserved, slew_ma_per_s, temp_drive_floor_ma;
   uint16_t probe_age_ms, probe_failures;
@@ -80,7 +81,8 @@ int16_t pd_clamp_target(const pd_setup_limits *limits, int16_t target);
 bool pd_set(pd_settings *settings, uint16_t voltage_mv, uint16_t current_ma);
 uint16_t pd_reference_code(uint16_t voltage_mv);
 uint16_t pd_reference_mv(uint16_t code);
-uint16_t pd_input_current_limit(const pd_settings *settings, uint16_t input_mv, uint16_t output_mv);
-pd_drive pd_budget_drive(const pd_settings *settings, uint16_t input_mv, pd_drive ceilings, uint16_t load_mohm);
+uint32_t pd_tec_budget_uw(const pd_settings *settings, pd_offer input);
+uint16_t pd_input_current_limit(const pd_settings *settings, uint32_t budget_uw, uint16_t output_mv);
+pd_drive pd_budget_drive(const pd_settings *settings, uint32_t budget_uw, pd_drive ceilings, uint16_t load_mohm);
 uint8_t pd_current_code(uint16_t current_ma);
 #endif
