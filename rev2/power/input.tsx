@@ -69,7 +69,7 @@ export function Input() {
     ],
     [
       c("PD_SLEW", "4.7nF", "PD_GATE", "PD_SWITCH_SRC", "C106218"),
-      c("BUS_BULK", "100uF", BUS, GND, "C454360", "electrolytic_d6.3mm"),
+      { ...c("BUS_BULK", "100uF", BUS, GND, "C454360", "smdpads2_p5.34mm_pw3.5mm_ph1.2mm_cyw9.35mm_cyh7.1mm"), polarized: true },
       c("BUS_HF", "10uF", BUS, GND, "C92856", "1210"),
       r("BUS_BLEED", "100k", BUS, GND, "C25803"),
       tp("BUS", BUS),

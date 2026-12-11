@@ -3,7 +3,7 @@
 The 78 × 70 mm Power board is a standalone schematic. `rev2/power/index.tsx` is the module entry point. The repository root still builds Rev-1. [Rev-2 architecture](../../docs/rev2/architecture.md)
 
 ```sh
-bun run build --disable-parts-engine --disable-pcb --schematic-svgs --schematic-png rev2/power/index.tsx
+bun run build --disable-parts-engine --schematic-svgs --schematic-png rev2/power/index.tsx
 bun test tests/rev2-power.test.tsx
 ngspice -b rev2/power/screening.cir
 ```
@@ -14,7 +14,7 @@ ngspice -b rev2/power/screening.cir
 - AP33772S FA01 is at 0x52. The two INA226s per channel are at 0x40/0x41 and 0x42/0x43. Firmware must clear the AP's EPR capability on the SPR population and confirm the source contract before requesting drive. The independent hardware window declines input below about 13.7 V and above about 22.2 V, nominal. The fan's regulator power-good and the protected-bus range both gate the bridges.
 - Fit the heartbeat supervisor and leave `JP_KEEPALIVE_BYPASS` open. Allow the heartbeat and PWM qualifiers to settle with CH_EN low before enabling. Hold DIR stable across the CH_EN rising edge and while enabled. The edge detector checks for missing pulses. Firmware enforces the 250 kHz commanded PWM and 10–90% duty window.
 - Fit the local thermal cutoff and leave `JP_THERM_BYPASS` open. The external STOP and thermostat contacts or their fitted jumper complete the path on Control. `TP_LOOP_TEST` sinks the return on Power for fixture proof testing. This switch can only remove loop current from the receiver.
-- Use `TP_EFUSE_SHDN` to pull the eFuse's internally biased shutdown input low for fixture reset. Keep TEC A and B floating. Place the Kelvin takeoffs directly at the shunt lands in layout. Keep the TEC lead polarity marking and four mounting sites in the layout review.
+- Use `TP_EFUSE_SHDN` to pull the eFuse's internally biased shutdown input low for fixture reset. Keep TEC A and B floating. Place the Kelvin takeoffs directly at the shunt lands in layout. Keep the TEC lead polarity marking and four reserved mounting sites in the layout review.
 - Bare test pads and open copper solder jumpers are PCB features. [Sourcing snapshot](sourcing.csv)
 
 ## Ideal simulation

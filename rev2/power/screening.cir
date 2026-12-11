@@ -52,8 +52,7 @@ meas tran current_pos AVG ipos FROM=2.8m TO=3m
 meas tran ripple_zero PP vzero FROM=2.8m TO=3m
 meas tran short_current_peak MAX ishort FROM=2m TO=2.005m
 
-* Remove the switching loads from the bias of this artificial test fixture.
-* The simulator still advances them, but the dump bus is electrically separate.
+* Extend the run to observe several cycles of the electrically separate dump bus.
 tran 250n 16m uic
 meas tran bus_peak MAX v(bus) FROM=0 TO=16m
 meas tran bus_bottom MIN v(bus) FROM=5m TO=16m

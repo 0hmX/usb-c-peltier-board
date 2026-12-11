@@ -35,7 +35,7 @@ export function Supplies() {
       ic("U_3V3", LDO, AUX, GND, AUX, null, VDD),
       c("3V3_IN", "1uF", AUX, GND, "C106858"),
       c("3V3_OUT", "1uF", VDD, GND, "C106858"),
-      tp("AUX", AUX),
+      { ...tp("AUX", AUX), schY: -8.42 },
     ])
 
   const fan = section("Four-wire fan · open drain PWM and isolated tach",

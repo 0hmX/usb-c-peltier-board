@@ -1,5 +1,8 @@
 import { Fragment, type ComponentType, type ReactNode } from "react"
 import type { ChipProps } from "@tscircuit/props"
+import placementData from "./placement.json"
+
+const placement: Record<string, number[]> = placementData
 
 type Stock = { jlc: string; mpn?: string }
 type Package = Stock & {
@@ -16,6 +19,9 @@ type Part = {
   footprint?: ChipProps["footprint"]
   pkg?: Package
   value?: string
+  polarized?: boolean
+  schX?: number
+  schY?: number
 }
 type Section = { title: string; rows: Part[][] }
 
@@ -51,12 +57,19 @@ export const jumper = (name: string, a: string, b: string): Part =>
 function PartSymbol({ p, name, sheet, section, x, y }: {
   p: Part; name: string; sheet: string; section: string; x: number; y: number
 }) {
+  const [pcbX, pcbY, pcbRotation, bottom] = placement[name] ?? []
   const props = {
-    name, schSheetName: sheet, schSectionName: section, schX: x, schY: y,
+    pcbX, pcbY, pcbRotation, layer: bottom ? "bottom" as const : "top" as const,
+    name, schSheetName: sheet, schSectionName: section, schX: p.schX ?? x, schY: p.schY ?? y,
     supplierPartNumbers: p.part.jlc ? { jlcpcb: [p.part.jlc] } : undefined,
     manufacturerPartNumber: p.part.mpn,
   }
 
+  const [first, second] = p.nets
+  const isRail = (net: string | null | undefined) => net !== null && net !== undefined &&
+    /^(VBUS_|BIAS_12V$|FAN_12V$|AUX_5V$|LOGIC_3V3$|PD_5V$|PD_1V8$|DUMP_5V$)/.test(net)
+  const rotation = second === "GND" || isRail(first) ? 270 :
+    first === "GND" || isRail(second) ? 90 : undefined
   switch (p.kind) {
     case "chip": {
       const pkg = p.pkg!
@@ -66,25 +79,33 @@ function PartSymbol({ p, name, sheet, section, x, y }: {
       const Chip = pkg.Native ?? "chip"
       return <Chip {...props} {...(pkg.footprint ? { footprint: pkg.footprint } : {})}
         pinLabels={Object.fromEntries(pins.map((pin, i) => [pin, labels[i]]))}
+        pinAttributes={Object.fromEntries(pins.flatMap((pin, i) => p.nets[i] ? [[pin, {
+          mustBeConnected: true,
+          requiresGround: labels[i] === "GND" || labels[i] === "PGND" || labels[i] === "VSS" ||
+            labels[i] === "RGND" || labels[i] === "EP",
+          requiresPower: ["VCC", "VDD", "VS", "VIN", "IN_SYS"].includes(labels[i]) &&
+            !(labels[i] === "VCC" && pkg.mpn === "LMR36510ADDAR"),
+        }]] : []))}
         schPinArrangement={{ leftSide: pins.slice(0, left), rightSide: pins.slice(left).reverse() }}
         noConnect={pins.filter((_, i) => p.nets[i] === null)}
       />
     }
     case "resistor":
-      return <resistor {...props} footprint={p.footprint} resistance={p.value!} />
+      return <resistor {...props} footprint={p.footprint} schRotation={rotation} resistance={p.value!} />
     case "capacitor":
-      return <capacitor {...props} footprint={p.footprint} capacitance={p.value!} />
+      return <capacitor {...props} footprint={p.footprint} schRotation={rotation ?? 270} capacitance={p.value!} polarized={p.polarized} />
     case "inductor":
-      return <inductor {...props} footprint={p.footprint} inductance={p.value!} />
+      return <inductor {...props} footprint={p.footprint} schRotation={rotation} inductance={p.value!} />
     case "fuse":
-      return <fuse {...props} footprint={p.footprint} currentRating={p.value!} />
+      return <fuse {...props} footprint={p.footprint} schRotation={rotation} currentRating={p.value!} />
     case "diode":
       return <diode {...props} footprint={p.footprint}
+        schRotation={rotation === undefined ? 180 : (rotation + 180) % 360}
         pinLabels={{ pin1: ["cathode", "neg"], pin2: ["anode", "pos"] }} />
     case "testpoint":
       return <testpoint {...props} footprintVariant="pad" padDiameter={1.2} doNotPlace />
     case "jumper":
-      return <solderjumper {...props} bridged={false} doNotPlace />
+      return <solderjumper {...props} footprint="solderjumper2" bridged={false} doNotPlace />
   }
 }
 
@@ -108,31 +129,31 @@ export function Sheet({ name, title, index, prefix = "", sections }: {
   let top = 0
   const headings: ReactNode[] = []
   const children = sections.map(({ title, rows }, i) => {
-      headings.push(<Fragment key={title}>
-        <schematictext text={title} schX={-19} schY={top} fontSize={0.38} anchor="left" color="#154259" />
-      </Fragment>)
-      top -= 0.6
-      const id = `${name}_${i + 1}`
-      const content: ReactNode[] = []
-      for (const row of rows) {
-        const height = rowHeight(row)
-        const y = top - height / 2
-        const stride = row.length <= 5 ? 8 : 40 / row.length
-        row.forEach((part, column) => {
-          const ref = prefix ? `${prefix}_${part.name}` : part.name
-          content.push(<Fragment key={ref}>
-            <PartSymbol p={part} name={ref} sheet={name} section={id} x={-17 + column * stride} y={y} />
-            <TerminalLabels part={part} name={ref} />
-          </Fragment>)
-        })
-        top -= height
-      }
-      top -= 0.8
-      return <Fragment key={id}>
-        <schematicsection name={id} displayName={title} />
-        {content}
-      </Fragment>
-    })
+    headings.push(<Fragment key={title}>
+      <schematictext text={title} schX={-19} schY={top} fontSize={0.38} anchor="left" color="#154259" />
+    </Fragment>)
+    top -= 0.6
+    const id = `${name}_${i + 1}`
+    const content: ReactNode[] = []
+    for (const row of rows) {
+      const height = rowHeight(row)
+      const y = top - height / 2
+      const stride = row.length <= 5 ? 8 : 40 / row.length
+      row.forEach((part, column) => {
+        const ref = prefix ? `${prefix}_${part.name}` : part.name
+        content.push(<Fragment key={ref}>
+          <PartSymbol p={part} name={ref} sheet={name} section={id} x={-17 + column * stride} y={y} />
+          <TerminalLabels part={part} name={ref} />
+        </Fragment>)
+      })
+      top -= height
+    }
+    top -= 0.8
+    return <Fragment key={id}>
+      <schematicsection name={id} displayName={title} />
+      {content}
+    </Fragment>
+  })
   return <>
     <schematicsheet name={name} displayName={title} sheetIndex={index} sheetSize="ANSI_B">
       {headings}

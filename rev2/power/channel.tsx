@@ -31,15 +31,15 @@ export function Channel({ number }: { number: 1 | 2 }) {
       ],
       [
         c(`BOOT_${side}`, "470nF", n(`HB${side}`), sw, "C1623"),
-        c(`DRV_${side}`, "1uF", "BIAS_12V", GND, "C28323", "0805"),
-        c(`BRIDGE_${side}`, "10uF", BUS, GND, "C92856", "1210"),
-        r(`DT_${side}`, "10k", n(`DT${side}`), GND, "C25804"),
-      ],
-      [
         r(`GH_${side}`, "4.7", n(`HO${side}`), n(`GH${side}`), "C23164"),
         r(`GL_${side}`, "4.7", n(`LO${side}`), n(`GL${side}`), "C23164"),
+        c(`BRIDGE_${side}`, "10uF", BUS, GND, "C92856", "1210"),
+      ],
+      [
+        c(`DRV_${side}`, "1uF", "BIAS_12V", GND, "C28323", "0805"),
         r(`GH_OFF_${side}`, "100k", n(`GH${side}`), sw, "C25803"),
         r(`GL_OFF_${side}`, "100k", n(`GL${side}`), GND, "C25803"),
+        r(`DT_${side}`, "10k", n(`DT${side}`), GND, "C25804"),
       ])
   }
 
@@ -82,7 +82,7 @@ export function Channel({ number }: { number: 1 | 2 }) {
       c("I_WINDOW", "100nF", "AUX_5V"),
     ],
     [
-      r("I_DIV_TOP", "9.1k", "AUX_5V", n("I_HI"), "C23260"),
+      { ...r("I_DIV_TOP", "9.1k", "AUX_5V", n("I_HI"), "C23260"), schX: -6.069 },
       r("I_DIV_MID", "33k", n("I_HI"), n("I_LO"), "C4216"),
       r("I_DIV_BOT", "9.1k", n("I_LO"), GND, "C23260"),
       c("I_LO", "100nF", n("I_LO")),

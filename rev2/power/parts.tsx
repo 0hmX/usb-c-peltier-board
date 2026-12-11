@@ -1,17 +1,34 @@
+import { Fragment } from "react"
 import { A_470531000 } from "../../imports/A_470531000"
 import { TPS26630RGER } from "../../imports/TPS26630RGER"
 import { USB4085_GF_A } from "../../imports/USB4085_GF_A"
 import { XT30UPB_F30_G_Y } from "../../imports/XT30UPB_F30_G_Y"
 
 const soic8 = "soic8_p1.27mm"
-const dcu8 = "vssop8_p0.5mm_w2.3mm_l2mm"
+const dcu8 = <footprint>
+  {/* TI DCU-8 land pattern, 0.50 mm lead pitch. */}
+  {[0.75, 0.25, -0.25, -0.75].map((y, i) => <Pad key={i} pin={i + 1} x={-1.35} y={y} width={0.7} height={0.26} />)}
+  {[-0.75, -0.25, 0.25, 0.75].map((y, i) => <Pad key={i} pin={i + 5} x={1.35} y={y} width={0.7} height={0.26} />)}
+  <courtyardrect width={3.9} height={2.5} />
+</footprint>
 const dbv5 = "sot23-5"
 
 export const USB = { jlc: "C7095263", mpn: "USB4085-GF-A", Native: USB4085_GF_A,
   pins: "CC1 GND1 VBUS1 DP1 DN1 SBU1 VBUS2 GND2 GND3 VBUS3 SBU2 DN2 DP2 CC2 VBUS4 GND4 SHELL" }
 export const EFUSE = { jlc: "C1850276", mpn: "TPS26630RGER", Native: TPS26630RGER,
   pins: "IN1 IN2 B_GATE DRV IN_SYS UVLO OVP GND DVDT ILIM MODE SHDN IMON FLT PGTH PGOOD OUT1 OUT2 NC19 NC20 NC21 NC22 NC23 NC24 EP" }
-export const AP = { jlc: "C24374260", mpn: "AP33772SDKZ-13-FA01", footprint: "qfn24_w4mm_h4mm_p0.5mm_thermalpad",
+export const AP = { jlc: "C24374260", mpn: "AP33772SDKZ-13-FA01",
+  footprint: <footprint>
+    {/* Diodes DKZ QFN4040: six pads per side and exposed pad 25. */}
+    {Array.from({ length: 6 }, (_, i) => <Fragment key={i}>
+      <Pad pin={i + 1} x={-2.05} y={1.25 - i * 0.5} width={0.7} height={0.28} />
+      <Pad pin={i + 7} x={-1.25 + i * 0.5} y={-2.05} width={0.28} height={0.7} />
+      <Pad pin={i + 13} x={2.05} y={-1.25 + i * 0.5} width={0.7} height={0.28} />
+      <Pad pin={i + 19} x={1.25 - i * 0.5} y={2.05} width={0.28} height={0.7} />
+    </Fragment>)}
+    <Pad pin={25} x={0} y={0} width={2.8} height={2.8} />
+    <courtyardrect width={5.3} height={5.3} />
+  </footprint>,
   pins: "ISENP NC2 GND SDA SCL FLIP GPIO LED INT NC10 VSEL V18 OTP NC14 IFB CC2 CC1 DN DP V5V NC21 VOUT PWR_EN VCC EP" }
 export const FAN = { jlc: "C240840", mpn: "47053-1000", Native: A_470531000,
   pins: "GND 12V TACH PWM" }
@@ -19,9 +36,9 @@ export const TEC = { jlc: "C108769", mpn: "XT30UPB-F30.G.Y", Native: XT30UPB_F30
 
 export const LMR = { jlc: "C1858393", mpn: "LMR36510ADDAR", footprint: <footprint>
     {/* TI DDA-8 recommended land pattern. */}
-    {[-1.905, -0.635, 0.635, 1.905].map((x, i) => <FragmentPad key={i} pin={i + 1} x={x} y={-2.85} width={0.7} height={1.7} />)}
-    {[1.905, 0.635, -0.635, -1.905].map((x, i) => <FragmentPad key={i} pin={i + 5} x={x} y={2.85} width={0.7} height={1.7} />)}
-    <FragmentPad pin={9} x={0} y={0} width={3.5} height={2.5} />
+    {[-1.905, -0.635, 0.635, 1.905].map((x, i) => <Pad key={i} pin={i + 1} x={x} y={-2.85} width={0.7} height={1.7} />)}
+    {[1.905, 0.635, -0.635, -1.905].map((x, i) => <Pad key={i} pin={i + 5} x={x} y={2.85} width={0.7} height={1.7} />)}
+    <Pad pin={9} x={0} y={0} width={3.5} height={2.5} />
     <courtyardrect width={5.5} height={7.9} />
   </footprint>,
   pins: "PGND VIN EN PG FB VCC BOOT SW EP" }
@@ -32,14 +49,14 @@ export const LM = { jlc: "C91879", mpn: "LM5106MMX/NOPB", footprint: "vssop10_p0
 export const NFET = { jlc: "C2760462", mpn: "CSD19531Q5A",
   footprint: <footprint>
     {/* TI Q5A recommended lands, rotated to put pin 1 at top left. */}
-    {[1.92, 0.64, -0.64, -1.92].map((y, i) => <FragmentPad key={i} pin={i + 1} x={-2.75} y={y} width={0.75} height={0.67} />)}
-    {[-1.92, -0.64, 0.64, 1.92].map((y, i) => <FragmentPad key={i} pin={i + 5} x={2.79} y={y} width={0.67} height={0.67} />)}
-    <FragmentPad pin={5} x={0.325} y={0} width={4.3} height={4.51} />
+    {[1.92, 0.64, -0.64, -1.92].map((y, i) => <Pad key={i} pin={i + 1} x={-2.75} y={y} width={0.75} height={0.67} />)}
+    {[-1.92, -0.64, 0.64, 1.92].map((y, i) => <Pad key={i} pin={i + 5} x={2.79} y={y} width={0.67} height={0.67} />)}
+    <Pad pin={5} x={0.325} y={0} width={4.3} height={4.51} />
     <courtyardrect width={6.9} height={5.6} />
     <silkscreencircle pcbX={-3.1} pcbY={2.65} radius={0.15} />
   </footprint>,
   pins: "S1 S2 S3 G D1 D2 D3 D4" }
-function FragmentPad({ pin, x, y, width, height }: { pin: number; x: number; y: number; width: number; height: number }) {
+function Pad({ pin, x, y, width, height }: { pin: number; x: number; y: number; width: number; height: number }) {
   return <smtpad portHints={[`pin${pin}`]} pcbX={x} pcbY={y} shape="rect" width={width} height={height} />
 }
 export const nfet = (source: string, gate: string, drain: string) =>
@@ -77,11 +94,11 @@ export const MONO = { jlc: "C352969", mpn: "SN74LVC1G123DCUR", footprint: dcu8,
 export const ESD = { jlc: "C1972959", mpn: "TPD2E2U06DRLR",
   footprint: <footprint>
     {/* TI DRL-5 recommended land pattern. */}
-    <FragmentPad pin={1} x={-0.7} y={0.5} width={0.45} height={0.29} />
-    <FragmentPad pin={2} x={-0.7} y={0} width={0.45} height={0.29} />
-    <FragmentPad pin={3} x={-0.7} y={-0.5} width={0.45} height={0.29} />
-    <FragmentPad pin={4} x={0.7} y={-0.5} width={0.45} height={0.29} />
-    <FragmentPad pin={5} x={0.7} y={0.5} width={0.45} height={0.29} />
+    <Pad pin={1} x={-0.7} y={0.5} width={0.45} height={0.29} />
+    <Pad pin={2} x={-0.7} y={0} width={0.45} height={0.29} />
+    <Pad pin={3} x={-0.7} y={-0.5} width={0.45} height={0.29} />
+    <Pad pin={4} x={0.7} y={-0.5} width={0.45} height={0.29} />
+    <Pad pin={5} x={0.7} y={0.5} width={0.45} height={0.29} />
     <courtyardrect width={2.3} height={2} />
   </footprint>,
   pins: "NC1 NC2 IO1 GND IO2" }

@@ -21,10 +21,11 @@ function pinNets(component: string, pin: number) {
   return db.source_net.list().filter(net => ids.has(net.source_net_id)).map(net => net.name).sort()
 }
 
-test("power schematic renders its sheets and passes native netlist and schematic error checks", async () => {
+test("power schematic renders its sheets and passes native netlist and schematic checks", async () => {
   const json = circuit.getCircuitJson()
   const native = [...await runAllNetlistChecks(structuredClone(json)), ...await runAllSchematicChecks(structuredClone(json))]
-  expect([...json, ...native].filter(item => item.type.endsWith("_error"))).toEqual([])
+  expect(json.filter(item => item.type.endsWith("_error"))).toEqual([])
+  expect(native).toEqual([])
   expect(db.schematic_sheet.list()).toHaveLength(16)
   expect(db.schematic_component.list().filter(item => !item.schematic_sheet_id)).toEqual([])
   expect(db.schematic_component.list()).toHaveLength(db.source_component.list().length)
