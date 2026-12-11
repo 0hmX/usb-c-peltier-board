@@ -1,6 +1,6 @@
 import unittest
 import json
-from control import configure_commands, gains_command, mill_units, parse_status, target_command
+from control import CHECK_NAMES, configure_commands, gains_command, limit_command, mill_units, parse_status, target_command
 
 class HostControlTests(unittest.TestCase):
     def test_decimal_exactness_and_command_order(self):
@@ -8,9 +8,17 @@ class HostControlTests(unittest.TestCase):
         self.assertEqual(configure_commands(mill_units("12"), mill_units("5.5")),
                          ["STOP", "SET 12000 5500", "SAVE", "STATUS"])
         self.assertEqual(configure_commands(15000, 4800, True)[-2:], ["RUN", "STATUS"])
+        self.assertEqual(configure_commands(15000, 6000), ["STOP", "SET 15000 6000", "SAVE", "STATUS"])
+
+    def test_unlocked_configuration_stops_unlocks_and_saves(self):
+        self.assertEqual(configure_commands(16000, 6500, gains=(4000, 0), unlock_limits=True),
+                         ["STOP", "UNLOCK LIMITS", "SET 16000 6500", "GAINS 4000 0", "SAVE", "STATUS"])
+        self.assertEqual(configure_commands(0, 0, unlock_limits=True)[2], "SET 0 0")
+        with self.assertRaises(ValueError):
+            configure_commands(65536, 0, unlock_limits=True)
 
     def test_invalid_profile_never_produces_commands(self):
-        for mv, ma in ((2000, 500), (12001, 5500), (12000, 5510), (15000, 6000), (12000, 0)):
+        for mv, ma in ((2000, 500), (12001, 5500), (12000, 5510), (15000, 6050), (12000, 0)):
             with self.subTest(mv=mv, ma=ma), self.assertRaises(ValueError):
                 configure_commands(mv, ma)
         for value in ("NaN", "Infinity", "1.0001", "bad"):
@@ -23,7 +31,8 @@ class HostControlTests(unittest.TestCase):
                           "SAVE", "RUN", "STATUS"])
         self.assertEqual(target_command("20"), "TARGET 20.00")
         self.assertEqual(target_command("50"), "TARGET 50.00")
-        for value in ("-55.01", "50.01", "20.001", "Infinity", "NaN", "bad"):
+        self.assertEqual(target_command("125"), "TARGET 125.00")
+        for value in ("-55.01", "125.01", "20.001", "Infinity", "NaN", "bad"):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 target_command(value)
         with self.assertRaises(ValueError):
@@ -37,6 +46,35 @@ class HostControlTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             configure_commands(12000, 5500, allow_subambient=True)
 
+    def test_setup_limit_commands(self):
+        cases = (
+            ("hot", ["72.5"], "LIMITS HOT 72.50"),
+            ("cold", ["-5.25", "47"], "LIMITS COLD -5.25 47.00"),
+            ("temp", ["-5", "60"], "LIMITS TEMP -5.00 60.00"),
+            ("fan", ["required", "400", "10000"], "LIMITS FAN REQUIRED 400 10000"),
+            ("fan", ["any"], "LIMITS FAN ANY"),
+            ("fan", ["off"], "LIMITS FAN OFF"),
+            ("pilot", ["1000", "2000"], "LIMITS PILOT 1000 2000"),
+            ("response", "12 16 2 8 10 45 75".split(), "LIMITS RESPONSE 12 16 2 8 10 45 75"),
+            ("check", ["autostart", "on"], "LIMITS CHECK AUTOSTART ON"),
+            ("check", ["core0-stall", "off"], "LIMITS CHECK CORE0-STALL OFF"),
+            ("check", ["pd-fault", "off"], "LIMITS CHECK PD-FAULT OFF"),
+            ("budget", ["5000", "4000", "90"], "LIMITS BUDGET 5000 4000 90"),
+            ("pd", ["9000", "17000"], "LIMITS PD 9000 17000"),
+            ("pd", ["9000", "17000", "0"], "LIMITS PD 9000 17000 0"),
+            ("probes", ["5000", "4"], "LIMITS PROBES 5000 4"),
+            ("detach", "128 64 32 8 12 4 48".split(), "LIMITS DETACH 128 64 32 8 12 4 48"),
+        )
+        for group, values, expected in cases:
+            with self.subTest(group=group, values=values):
+                self.assertEqual(limit_command(group, values), expected)
+        for group, values in (("hot", ["126"]), ("cold", ["-55.001", "50"]),
+                              ("fan", ["any", "500"]), ("fan", ["required", "0", "600"]),
+                              ("pilot", ["1000", "NaN"]), ("pilot", ["6001", "2000"]),
+                              ("check", ["unknown", "off"]), ("budget", ["5000", "2000", "101"]), ("detach", ["128"])):
+            with self.subTest(group=group, values=values), self.assertRaises(ValueError):
+                limit_command(group, values)
+
     def test_probe_status_validity_and_age(self):
         status = {"set_mv": 12000, "limit_ma": 5500, "input_mv": 20000, "saved": 1, "boot_ready": 1, "fault": "NONE",
                   "hot_c": 25.0625, "hot_valid": 1, "hot_age_ms": 75, "hot_status": "CONVERTING",
@@ -45,7 +83,7 @@ class HostControlTests(unittest.TestCase):
         for fault in ("OVERTEMP", "HOT_SENSOR", "COLD_SENSOR", "RESET_OR_PROTECTION",
                       "COLD_OVERTEMP", "POLARITY_OR_PROBE_SWAP", "PROBE_DETACHED", "FAN_FAULT",
                       "STOP", "INTERLOCK_OPEN", "COLD_FLOOR", "TEC_PATH_SENSE", "DRIVER_EN_SENSE",
-                      "OUTPUT_LOST", "OUTPUT_PRESENT", "INTERLOCK_SELFTEST", "INPUT_EFUSE"):
+                      "OUTPUT_LOST", "OUTPUT_PRESENT", "INTERLOCK_SELFTEST", "INPUT_EFUSE", "CORE0_STALL"):
             with self.subTest(fault=fault):
                 self.assertEqual(parse_status(json.dumps(status | {"fault": fault}))["fault"], fault)
         status.update(cold_c=-10.125, cold_valid=1, cold_age_ms=0, cold_status="OK", fan_ready=1, stopped=0, commissioning=1, allow_subambient=1)
@@ -58,9 +96,37 @@ class HostControlTests(unittest.TestCase):
                 parse_status(json.dumps(status | changes))
         with self.assertRaises(ValueError):
             parse_status('{"set_mv":12000}')
-        status.update(mode="TEMP", active=1, target_c=-5.25, kp=300, ki=5, drive_ma=0, demand_ma=250, duty_pct=50)
+        status.update(mode="TEMP", active=1, target_c=-5.25, kp=300, ki=5, drive_ma=500, demand_ma=250, duty_pct=50)
         self.assertEqual(parse_status(json.dumps(status)), status)
         for changes in ({"mode": "PID"}, {"target_c": 126}, {"kp": []}, {"ki": 0}, {"duty_pct": 101}):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                parse_status(json.dumps(status | changes))
+
+        limits = {"unlocked": 1, "hot_cutoff_cc": 8500, "cold_floor_cc": -5500, "cold_cutoff_cc": 5000,
+                  "temp_min_cc": -1000, "temp_max_cc": 5000, "fan_mode": "OFF", "fan_min_rpm": 450,
+                  "fan_max_rpm": 4400, "pilot_ma": 2500, "pilot_mw": 15000, "rise_hot": 12,
+                  "rise_gap": 16, "rise_low_hot": 2, "rise_low_gap": 8, "response_j": 10,
+                  "timeout_s": 45, "warm_timeout_s": 75, "detach_hot": 128, "detach_gap": 64,
+                  "flat_gap": 32, "flat_motion": 8, "step_hot": 12, "step_initial_hot": 4, "step_cold": 48}
+        self.assertEqual(parse_status(json.dumps(status | {"limits": limits}))["limits"], limits)
+        for changes in ({"unlocked": True}, {"fan_mode": "DISABLED"}, {"hot_cutoff_cc": 12501},
+                        {"cold_cutoff_cc": 4900}, {"fan_min_rpm": 4500}, {"pilot_ma": 2499},
+                        {"rise_low_hot": 13}, {"timeout_s": 76}, {"step_initial_hot": 13}):
+            with self.subTest(limits=changes), self.assertRaises(ValueError):
+                parse_status(json.dumps(status | {"limits": limits | changes}))
+
+        limits.update(input_ma=5000, reserve_mw=4000, efficiency_pct=90, pd_min_mv=9000, pd_max_mv=17000,
+                      pd_qualify_ms=0, pilot_start_ma=1500, slew_ma_per_s=0, temp_drive_floor_ma=100,
+                      probe_age_ms=5000, probe_failures=4, temp_max_cc=12500)
+        checks = dict.fromkeys(CHECK_NAMES, 1) | {"cold-cutoff": 0, "autostart": 0}
+        status.update(limits=limits, checks=checks, overrides=["set", "budget", "temp"], kp=65535, ki=0,
+                      drive_ma=6350, demand_ma=6350)
+        self.assertEqual(parse_status(json.dumps(status)), status)
+        legacy_checks = {name: value for name, value in checks.items() if name != "core0-stall"}
+        self.assertEqual(parse_status(json.dumps(status | {"checks": legacy_checks}))["checks"], legacy_checks)
+        for changes in ({"checks": checks | {"budget": True}}, {"checks": {"budget": 0}},
+                        {"overrides": ["budget", "budget"]}, {"overrides": [{}]},
+                        {"limits": limits | {"pd_min_mv": 20000}}):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 parse_status(json.dumps(status | changes))
 
