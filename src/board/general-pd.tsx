@@ -61,6 +61,7 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
         pin3: "net.VBUS_RAW", pin7: "net.VBUS_RAW", pin10: "net.VBUS_RAW", pin15: "net.VBUS_RAW" }}
       noConnect={["pin4", "pin5", "pin6", "pin11", "pin12", "pin13"]} />
     <A_0451007_MRL name="F_USB" pcbX={-35.25} pcbY={22.65} pcbRotation={90}
+      manufacturerPartNumber="0451010.MRL" supplierPartNumbers={{ jlcpcb: ["C44479"] }}
       schX={-8} schY={3.5} schSheetName="PD"
       connections={{ pin1: "net.VBUS_RAW", pin2: "net.PD_SURGE_IN" }} />
     <SMBJ22A name="D_VBUS_TVS" pcbX={-28.75} pcbY={28.2} pcbRotation={270} layer="bottom"
@@ -70,7 +71,7 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
       schSheetName="PD" schWidth={2.055} schHeight={1.465}
       schPinArrangement={{ leftSide: [4, 5, 2, 3], rightSide: [10, 6, 7], topSide: [1], bottomSide: [8, 9, 11] }}
       connections={{ pin1: "net.VBUS_FUSED", pin4: "net.CC1", pin5: "net.CC2",
-        pin6: "net.I2C_SDA", pin7: "net.I2C_SCL", pin9: "net.PD_ISET",
+        pin6: "net.I2C_SDA", pin7: "net.I2C_SCL", pin9: "net.GND",
         pin10: "net.PD_GATE_DRIVE", pin11: "net.GND" }}
       noConnect={["D_POS", "D_NEG", "VSET"]} />
     {/* Every parallel MOSFET source and drain pin is wired explicitly. */}
@@ -99,23 +100,24 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
       manufacturerPartNumber="CC0603KRX7R9BB105" supplierPartNumbers={{ jlcpcb: ["C559769"] }}
       pcbRotation={180} schX={-5.5} schY={7} schRotation={270} schSheetName="PD"
       connections={{ pin1: "net.VBUS_FUSED", pin2: "net.GND" }} />
-    <Resistor0603 name="R_PD_ISET" resistance="0" pcbX={-20.04} pcbY={17.250066}
-      schX={0} schY={-2} schRotation={270} schSheetName="PD"
-      manufacturerPartNumber="0603WAF0000T5E" supplierPartNumbers={{ jlcpcb: ["C21189"] }}
-      connections={{ pin1: "net.PD_ISET", pin2: "net.GND" }} />
     <Resistor0603 name="R_GATE" resistance="5.1k" pcbX={-21.75} pcbY={12.5} pcbRotation={180} schX={4.5} schY={1.8} schRotation={0} schSheetName="PD"
       manufacturerPartNumber="0603WAF5101T5E" supplierPartNumbers={{ jlcpcb: ["C23186"] }}
       connections={{ pin1: "net.PD_GATE_DRIVE", pin2: "net.PD_GATE" }} />
     <Resistor0603 name="R_GATE_OFF" resistance="49.9k" pcbX={-18.7} pcbY={12.5} pcbRotation={0} schX={10} schY={1.8} schRotation={270} schSheetName="PD"
       manufacturerPartNumber="0603WAF4992T5E" supplierPartNumbers={{ jlcpcb: ["C23184"] }}
       connections={{ pin1: "net.PFET_SOURCE", pin2: "net.PD_GATE" }} />
+    <diode name="D_PD_GATE_CLAMP" variant="zener" pcbX={-17.95} pcbY={15.1}
+      schX={11.5} schY={-0.5} schRotation={90} schSheetName="PD"
+      manufacturerPartNumber="BZT52C15S" supplierPartNumbers={{ jlcpcb: ["C2903906"] }}
+      pinLabels={{ pin1: ["cathode", "neg"], pin2: ["anode", "pos"] }}
+      footprint="diode_p2.5999mm_pw0.90mm_ph0.70mm_rounded0_cyw4mm_cyh1.80mm_cathodepin1"
+      connections={{ pin1: "net.PFET_SOURCE", pin2: "net.PD_GATE" }} />
     <group schSheetName="PD">
       <schematictext text="USB-C PD INPUT · 5–20 V" schX={-11} schY={9.5} fontSize={0.35} anchor="left" />
       <schematictext text="HUSB238 address 0x08. RP2040 can select a source offer over I2C." schX={-11} schY={8.7} fontSize={0.22} anchor="left" />
       <schematictext text="Back-to-back P-FETs" schX={7.5} schY={8.5} fontSize={0.25} anchor="left" />
-      <schematictext text="VSET open sets a 20 V ceiling. ISET = 0 Ω sets 1.25 A at boot." schX={-10} schY={-4.6} fontSize={0.22} anchor="left" />
+      <schematictext text="VSET open sets a 20 V ceiling. ISET tied to GND sets 1.25 A at boot." schX={-10} schY={-4.6} fontSize={0.22} anchor="left" />
       <netlabel net="GND" connection=".C_PD_VBUS > .pin2" schX={-5.5} schY={5.7} anchorSide="top" />
-      <netlabel net="GND" connection=".R_PD_ISET > .pin2" schX={0} schY={-3.3} anchorSide="top" />
     </group>
     <PdInputProtection />
     <AdjustablePowerStage />

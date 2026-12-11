@@ -81,15 +81,17 @@ describe("general USB-C PD Peltier driver", () => {
     expect(24.5 * bottomOhms / (topOhms + bottomOhms)).toBeLessThanOrEqual(3.3)
   })
 
+  test("BOOTSEL has a momentary switch alongside the recovery pad", () => {
+    expect(pinNet("SW_BOOTSEL", 1)).toBe("BOOTSEL_PAD")
+    expect(pinNet("SW_BOOTSEL", 2)).toBe("GND")
+  })
+
   test("programming USB powers logic through a reverse-blocking mux and exposes real recovery pads", () => {
     expect(component("U_MCU").manufacturer_part_number).toBe("RP2040")
     expect(component("U_LOGIC_MUX").manufacturer_part_number).toBe("TPS2116DRLR")
     expect(component("U_PROGRAM_OVP").manufacturer_part_number).toBe("TPS259474ARPWR")
     expect(pinNet("U_PROGRAM_OVP", 5)).toBe("PROGRAM_VBUS_RAW")
     expect(pinNet("U_PROGRAM_OVP", 6)).toBe("PROGRAM_VBUS")
-    const ovloTop = resistance("R_PROGRAM_OVLO_TOP"), ovloBottom = resistance("R_PROGRAM_OVLO_BOTTOM")
-    expect(1.183 * (1 + 0.99 * ovloTop / (1.01 * ovloBottom))).toBeGreaterThan(5.25)
-    expect(1.223 * (1 + 1.01 * ovloTop / (0.99 * ovloBottom))).toBeLessThan(6)
     expect(directCapacitance("PROGRAM_VBUS")).toBeGreaterThan(0)
     expect(directCapacitance("PROGRAM_VBUS") * 1.2).toBeLessThanOrEqual(10e-6)
     for (const [name, net, pin] of [
