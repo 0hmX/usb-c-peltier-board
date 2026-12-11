@@ -1,4 +1,4 @@
-// Electrical branches and their length limits; hand-placed copper lives in routing-data.json.
+// Electrical branches and their length limits; hand-placed copper lives in saved-copper.ts.
 export function PowerStageRouting() {
   return <>
     <trace from={".U_DRIVER > .pin8"} to={".L_OUT > .pin1"} thickness={0.22} />

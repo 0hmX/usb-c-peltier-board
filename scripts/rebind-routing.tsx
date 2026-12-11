@@ -8,14 +8,15 @@ import { assertCopperAssociations } from "../tests/helpers/copper-associations"
 import { assertStableSourceIds } from "./helpers/assert-stable-source-ids"
 import { enrichCopper } from "./helpers/enrich-copper"
 import { formatRoutedCopper } from "./helpers/format-routed-copper"
+import { unwrapSavedCopper, wrapSavedCopper } from "./helpers/saved-copper-module"
 import { renderSourceIds } from "./helpers/render-source-ids"
 import { withCopper } from "./helpers/with-copper"
 
-const path = new URL("../src/board/routing-data.json", import.meta.url)
+const path = new URL("../src/board/saved-copper.ts", import.meta.url)
 const outputPath = process.argv[2] ? resolve(process.argv[2]) : undefined
-if (outputPath === fileURLToPath(path)) throw new Error("Circuit output must not overwrite routing-data.json")
+if (outputPath === fileURLToPath(path)) throw new Error("Circuit output must not overwrite saved-copper.ts")
 const capturedText = await Bun.file(path).text()
-const copper = JSON.parse(capturedText) as RoutedCopperProps
+const copper = JSON.parse(unwrapSavedCopper(capturedText)) as RoutedCopperProps
 const board = GeneralPdDriverBoard({ schematicDisabled: true })
 
 // Both phases use one captured component graph and one captured copper dataset.
@@ -28,10 +29,10 @@ await circuit.renderUntilSettled()
 const rendered = circuit.getCircuitJson()
 assertStableSourceIds(source, rendered)
 assertCopperAssociations(rendered, enriched)
-if (await Bun.file(path).text() !== capturedText) throw new Error("routing-data.json changed during rendering; rerun against the latest data")
-const temporary = new URL(`./routing-data.rebind-${process.pid}.tmp`, path)
+if (await Bun.file(path).text() !== capturedText) throw new Error("saved-copper.ts changed during rendering; rerun against the latest data")
+const temporary = new URL(`./saved-copper.rebind-${process.pid}.tmp`, path)
 try {
-  await Bun.write(temporary, formatRoutedCopper(enriched))
+  await Bun.write(temporary, wrapSavedCopper(formatRoutedCopper(enriched)))
   await rename(temporary, path)
 } finally {
   await rm(temporary, { force: true })

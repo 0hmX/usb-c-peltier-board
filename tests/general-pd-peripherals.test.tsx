@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, test } from "bun:test"
 import { computeGapBetweenCopper } from "@tscircuit/circuit-json-util"
 import { FIXTURE_RENDER_TIMEOUT } from "./fixtures"
-import routingData from "../src/board/routing-data.json"
+import { savedCopper } from "../src/board/saved-copper"
 
 import { generalPd, loadGeneralPd } from "./helpers/general-pd-fixture"
 import { component } from "./helpers/component"
@@ -188,7 +188,7 @@ describe("general USB-C PD Peltier driver", () => {
         const clampLand = generalPd.circuit.db.pcb_smtpad.list().find(pad => pad.pcb_port_id === guard.pcb_port_id)!
         expect(computeGapBetweenCopper(connectorLand, clampLand)).toBeLessThanOrEqual(3)
         const net = connectorPin === 1 ? supply : sensorSignal
-        const entry = routingData.routes.find(({ route, net: routeNet }) => {
+        const entry = savedCopper.routes.find(({ route, net: routeNet }) => {
           const first = route[0], last = route[route.length - 1]
           return routeNet === net && first && last &&
             ([first, last].some(point => Math.hypot(point.x - port.x, point.y - port.y) < 0.001) &&

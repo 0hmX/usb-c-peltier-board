@@ -15,8 +15,8 @@ import { ControlBlock } from "./control"
 import { FanPowerBlock } from "./fan-power"
 import { TecBridge } from "./tec-bridge"
 import { TemperaturePorts } from "./temperature-ports"
-import { RoutedCopper, type RoutedCopperProps } from "./routed-copper"
-import routingData from "./routing-data.json"
+import { RoutedCopper } from "./routed-copper"
+import { savedCopper } from "./saved-copper"
 import { A_0603WAF1001T5E as Resistor0603 } from "../../imports/A_0603WAF1001T5E"
 import { CC0603KRX7R8BB105 as Capacitor1uF } from "../../imports/CC0603KRX7R8BB105"
 
@@ -169,6 +169,6 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
       <silkscreenpath route={[{ x: -11.48, y: -11.95 }, { x: -11.48, y: -12.33 }, { x: -11.88, y: -12.33 }]} strokeWidth={0.18} />
     </group>
 
-    <RoutedCopper {...routingData as RoutedCopperProps} />
+    <RoutedCopper {...savedCopper} />
   </board>
 }

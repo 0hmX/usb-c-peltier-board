@@ -6,6 +6,8 @@ import type { RoutedCopperProps } from "../src/board/routed-copper"
 import { assertStableSourceIds } from "../scripts/helpers/assert-stable-source-ids"
 import { enrichCopper } from "../scripts/helpers/enrich-copper"
 import { formatRoutedCopper } from "../scripts/helpers/format-routed-copper"
+import { unwrapSavedCopper, wrapSavedCopper } from "../scripts/helpers/saved-copper-module"
+import { savedCopper } from "../src/board/saved-copper"
 import { assertCopperAssociations } from "./helpers/copper-associations"
 import { analyzePhysicalCopper } from "./helpers/physical-copper"
 
@@ -116,4 +118,11 @@ test("compact serialization keeps exact coordinates and escaped source signature
   expect(JSON.parse(text)).toEqual(bound)
   expect(text).toContain('{ "route_type": "wire", "x": 0.12345678901234566,')
   expect(text).toContain(JSON.stringify(bound.routes[0]!.sourceTraceKey))
+})
+
+test("the saved copper module round-trips through the rebind format", async () => {
+  const text = await Bun.file(new URL("../src/board/saved-copper.ts", import.meta.url)).text()
+  const json = unwrapSavedCopper(text)
+  expect(JSON.parse(json)).toEqual(savedCopper)
+  expect(wrapSavedCopper(formatRoutedCopper(savedCopper))).toBe(text)
 })
