@@ -26,7 +26,7 @@ Use `bun run fabrication:export [output.zip]` for the production archive. It ren
 
 ## Power copper and returns
 
-The routing screen uses 5 A USB input, 6 A / 72 W load output, 8 A in the inductor path, and 50 °C ambient. At 20.0 V measured input, the firmware allows about 64.6 W depending on load and DAC steps. The preliminary copper screen allows 10 °C trace self-heating. Using `I = k × ΔT^0.44 × A^0.725`, with area in square mils and `k = 0.048` for outer copper or `0.024` for inner copper, gives:
+The routing screen uses 5 A USB input, 6 A / 72 W load output, 8 A in the inductor path, and 50 °C ambient. The firmware budget allows at most about 58.8 W to the TEC, with a 100 W charger. The preliminary copper screen allows 10 °C trace self-heating. Using `I = k × ΔT^0.44 × A^0.725`, with area in square mils and `k = 0.048` for outer copper or `0.024` for inner copper, gives:
 
 | Current | 70 µm outer copper width | 30 µm inner copper width |
 | ---: | ---: | ---: |
