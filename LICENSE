@@ -19,3 +19,11 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+Third-party CAD
+
+The MIT license above covers the project's code and documentation. The Noctua
+NF-A8 STEP file (src/assembly/assets/NF-A8_Public-CAD.stp) and its derived mesh
+(src/assembly/assets/noctua-nf-a8-pwm-mesh.ts) retain Noctua's terms. Those assets
+are for reference, visualization, and integration. See
+src/assembly/assets/Noctua-CAD-README.txt for the full terms.
