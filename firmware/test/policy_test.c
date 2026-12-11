@@ -69,8 +69,6 @@ int main(void) {
          c.values[0] == 600 && c.values[1] == 4400);
   assert(pd_parse_command("LIMITS FAN ANY", &c) && c.fan_mode == PD_FAN_ANY);
   assert(pd_parse_command("LIMITS FAN OFF", &c) && c.fan_mode == PD_FAN_OFF);
-  assert(pd_parse_command("LIMITS RESPONSE 12 16 2 8 10 45 75", &c) && c.limit == LIMIT_RESPONSE &&
-         c.values[6] == 75);
   assert(pd_parse_command("SET 15965 6350", &c) && c.voltage_mv == 15965 && c.current_ma == 6350);
   assert(pd_parse_command("GAINS 65535 0", &c) && c.kp_ma_per_c == 65535 && c.ki_ma_per_c_s == 0);
   assert(pd_parse_command("LIMITS CHECK PD-FAULT OFF", &c) && c.check == PD_CHECK_PD_FAULT && !c.enabled);
@@ -85,7 +83,7 @@ int main(void) {
     "ALLOW-SUBAMBIENT", "ALLOW-SUBAMBIENT YES", "ALLOW-SUBAMBIENT OFF ON",
     "UNLOCK LIMITS NOW", "LOCK LIMIT", "LIMITSHOT 55", "LIMITS HOT 55.001", "LIMITS COLD 10-15",
     "LIMITS FAN OFF 600 4400", "LIMITS FAN REQUIRED 600", "LIMITS FAN REQUIRED600 4400",
-    "LIMITS RESPONSE 12 16 2 8 10 45", "LIMITS DETACH 128 64 32 8 12 4 48 9"};
+    "LIMITS RESPONSE 12 16 2 8 10 45 75", "LIMITS CHECK INTERLOCK-TEST OFF", "CLEAR"};
   for (unsigned i = 0; i < sizeof invalid / sizeof invalid[0]; ++i) assert(!pd_parse_command(invalid[i], &c));
   puts("Policy and command tests passed: bounds, quantization, atomic SET, malformed inputs.");
   return 0;

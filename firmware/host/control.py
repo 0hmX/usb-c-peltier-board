@@ -13,32 +13,24 @@ LIMIT_GROUPS = {
     "cold": ("cold_floor_cc", "cold_cutoff_cc"),
     "temp": ("temp_min_cc", "temp_max_cc"),
     "fan": ("fan_min_rpm", "fan_max_rpm"),
-    "pilot": ("pilot_ma", "pilot_mw"),
-    "response": ("rise_hot", "rise_gap", "rise_low_hot", "rise_low_gap", "response_j",
-                 "timeout_s", "warm_timeout_s"),
-    "detach": ("detach_hot", "detach_gap", "flat_gap", "flat_motion", "step_hot",
-               "step_initial_hot", "step_cold"),
     "budget": ("input_ma", "reserve_mw", "efficiency_pct"),
     "pd": ("pd_min_mv", "pd_max_mv", "pd_qualify_ms"),
-    "pilot-start": ("pilot_start_ma",),
     "control": ("slew_ma_per_s", "temp_drive_floor_ma"),
     "probes": ("probe_age_ms", "probe_failures"),
 }
 CHECK_NAMES = frozenset((
-    "budget", "pd-window", "pd-fault", "interlock-test", "delivery", "driver-fault",
+    "budget", "pd-window", "pd-fault", "delivery", "driver-fault",
     "output-present", "output-limit", "hot-cutoff", "cold-cutoff", "cold-floor", "probes",
-    "response", "pilot", "input-efuse", "autostart", "core0-stall",
+    "input-efuse", "core0-stall",
 ))
 LIMIT_BOUNDS = {
     "unlocked": (0, 1),
     **{field: (-5500, 12500) for group in ("hot", "cold", "temp") for field in LIMIT_GROUPS[group]},
     "fan_min_rpm": (1, 65535), "fan_max_rpm": (1, 65535),
-    "pilot_ma": (0, 6350), "pilot_mw": (1, 65535),
-    **{field: (0, 65535) for group in ("response", "detach") for field in LIMIT_GROUPS[group]},
 }
 RUNTIME_BOUNDS = {
     **{field: (0, 65535) for group in ("budget", "pd", "control", "probes") for field in LIMIT_GROUPS[group]},
-    "efficiency_pct": (0, 100), "pilot_start_ma": (0, 6350), "temp_drive_floor_ma": (0, 6350),
+    "efficiency_pct": (0, 100), "temp_drive_floor_ma": (0, 6350),
     "probe_failures": (0, 255),
 }
 
@@ -96,7 +88,7 @@ def limit_command(group, values):
             if not text.isascii() or not text.isdecimal() or len(text) > 5 or not minimum <= int(text) <= maximum:
                 raise ValueError(f"{field} must be an integer from {minimum} to {maximum}")
             number = int(text)
-            if field in ("pilot_ma", "pilot_start_ma", "temp_drive_floor_ma") and number % 50:
+            if field == "temp_drive_floor_ma" and number % 50:
                 raise ValueError(f"{field} must use 50 mA steps")
             rendered.append(str(number))
     return " ".join((prefix, *rendered))
@@ -159,10 +151,9 @@ def parse_status(text):
     if not isinstance(result, dict) or not required <= result.keys():
         raise ValueError("The selected serial port is not a compatible PD driver")
     faults = {"NONE", "ADC", "PD", "SETTINGS", "BUS", "LOAD", "LIMIT", "SAVE",
-              "OVERTEMP", "HOT_SENSOR", "COLD_SENSOR", "RESET_OR_PROTECTION",
-              "COLD_OVERTEMP", "POLARITY_OR_PROBE_SWAP", "PROBE_DETACHED", "FAN_FAULT",
-              "STOP", "INTERLOCK_OPEN", "COLD_FLOOR", "TEC_PATH_SENSE", "DRIVER_EN_SENSE",
-              "OUTPUT_LOST", "OUTPUT_PRESENT", "INTERLOCK_SELFTEST", "INPUT_EFUSE", "CORE0_STALL"}
+              "OVERTEMP", "HOT_SENSOR", "COLD_SENSOR", "COLD_OVERTEMP", "FAN_FAULT",
+              "STOP", "COLD_FLOOR", "DRIVER_EN_SENSE", "OUTPUT_LOST", "OUTPUT_PRESENT",
+              "INPUT_EFUSE", "CORE0_STALL"}
     fault = result["fault"]
     if not isinstance(fault, str) or fault not in faults:
         raise ValueError("Invalid driver fault")
@@ -180,7 +171,7 @@ def parse_status(text):
                 raise ValueError(f"Invalid {name} temperature")
         elif temperature is not None:
             raise ValueError(f"Invalid {name} probe must report null temperature")
-    for name in ("fan_ready", "stopped", "commissioning", "allow_subambient"):
+    for name in ("fan_ready", "stopped", "allow_subambient"):
         if name in result and (type(result[name]) is not int or result[name] not in (0, 1)):
             raise ValueError(f"Invalid {name} value")
     has_overrides = "checks" in result or "overrides" in result
@@ -220,12 +211,9 @@ def parse_status(text):
                 (checks.get("cold-cutoff", 1) and limits["temp_max_cc"] > limits["cold_cutoff_cc"]) or
                 (checks.get("cold-cutoff", 1) and checks.get("cold-floor", 1) and
                  limits["cold_floor_cc"] >= limits["cold_cutoff_cc"]) or
-                limits["fan_min_rpm"] >= limits["fan_max_rpm"] or limits["pilot_ma"] % 50 or
-                limits["rise_low_hot"] > limits["rise_hot"] or limits["rise_low_gap"] > limits["rise_gap"] or
-                limits["timeout_s"] > limits["warm_timeout_s"] or limits["step_initial_hot"] > limits["step_hot"]):
+                limits["fan_min_rpm"] >= limits["fan_max_rpm"]):
             raise ValueError("Inconsistent setup limits")
-        if has_overrides and (limits["pd_min_mv"] > limits["pd_max_mv"] or limits["pilot_start_ma"] % 50 or
-                              limits["temp_drive_floor_ma"] % 50):
+        if has_overrides and (limits["pd_min_mv"] > limits["pd_max_mv"] or limits["temp_drive_floor_ma"] % 50):
             raise ValueError("Inconsistent runtime limits")
     return result
 
@@ -255,7 +243,7 @@ def main():
                         help="Values in firmware command order. See firmware/README.md")
     commands.add_parser("unlock-limits", help="Allow limits outside the default safe band while stopped")
     commands.add_parser("lock-limits", help="Lock after restoring limits to the safe band")
-    for name in ("status", "run", "stop", "save", "clear", "boot"):
+    for name in ("status", "run", "stop", "save", "boot"):
         commands.add_parser(name)
     args = parser.parse_args()
     try:
@@ -297,7 +285,7 @@ def main():
                 raise ValueError("This firmware lacks runtime setup limits")
             if "checks" not in identity and (
                     getattr(args, "unlock_limits", False) or
-                    (args.action == "limits" and args.group in ("check", "budget", "pd", "pilot-start", "control", "probes"))):
+                    (args.action == "limits" and args.group in ("check", "budget", "pd", "control", "probes"))):
                 raise ValueError("This firmware lacks the requested runtime overrides")
             for command in selected:
                 response = exchange(connection, command)

@@ -17,10 +17,10 @@ pico_board_cmake_set_default(PICO_FLASH_SIZE_BYTES, (16 * 1024 * 1024))
 #define PD_HOT_SENSOR_PIN 8
 #define PD_COLD_SENSOR_PIN 9
 #define PD_FAN_TACH_PIN 10
-#define PD_INTERLOCK_PIN 11 /* HIGH = NC loop open. */
+#define PD_TEC_DIR_PIN 11 /* LOW = cooling. */
 #define PD_EFUSE_FLT_PIN 12 /* LOW = input eFuse fault. */
 #define PD_DRIVER_EN_SENSE_PIN 13
-#define PD_LOOP_TEST_PIN 14 /* HIGH opens the interlock loop. */
+#define PD_BRIDGE_EN_PIN 14 /* LOW = bridge off. */
 #define PD_CURRENT_ADC_PIN 26
 #define PD_VOLTAGE_ADC_PIN 27
 #define PD_INPUT_ADC_PIN 28

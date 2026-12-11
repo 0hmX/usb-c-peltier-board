@@ -8,10 +8,18 @@ sdk_headers=build/native/sdk-headers
 mkdir -p "$sdk_headers/pico" "$sdk_headers/hardware/structs"
 for header in pico/stdlib.h pico/bootrom.h pico/flash.h pico/multicore.h hardware/adc.h hardware/i2c.h \
     hardware/flash.h hardware/watchdog.h hardware/structs/adc.h \
-    hardware/structs/watchdog.h hardware/sync.h tusb.h; do
+    hardware/sync.h tusb.h; do
   touch "$sdk_headers/$header"
 done
-"${CC:-cc}" -std=c11 -Wall -Wextra -Werror -Iinclude -I"$sdk_headers" \
-  src/policy.c src/command.c src/profile.c src/session.c src/temperature.c src/thermal_control.c \
-  test/safety_test.c -o build/native/safety-test
-build/native/safety-test
+compile_and_run() {
+  name=$1
+  shift
+  "${CC:-cc}" -std=c11 -Wall -Wextra -Werror -Iinclude -I"$sdk_headers" \
+    "$@" -o "build/native/$name"
+  "build/native/$name"
+}
+compile_and_run policy-test src/policy.c src/command.c test/policy_test.c
+compile_and_run profile-session-test src/policy.c src/profile.c src/session.c test/profile_session_test.c
+compile_and_run temperature-test src/temperature.c test/temperature_test.c
+compile_and_run safety-test src/policy.c src/command.c src/profile.c src/session.c \
+  src/temperature.c src/thermal_control.c test/safety_test.c

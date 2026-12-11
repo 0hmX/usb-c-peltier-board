@@ -6,23 +6,21 @@ static const pd_setup_limits default_limits = {
   .cold_floor_cc = PD_FLOOR_DEFAULT_CC, .cold_cutoff_cc = PD_COLD_DEFAULT_CC,
   .temp_min_cc = PD_FLOOR_DEFAULT_CC, .temp_max_cc = PD_COLD_DEFAULT_CC,
   .fan_mode = PD_FAN_REQUIRED, .fan_min_rpm = 600, .fan_max_rpm = 4400,
-  .pilot_ma = 2500, .pilot_mw = 15000,
-  .rise_hot = 12, .rise_gap = 16, .rise_low_hot = 2, .rise_low_gap = 8,
-  .response_j = 10, .timeout_s = 45, .warm_timeout_s = 75,
-  .detach_hot = 128, .detach_gap = 64, .flat_gap = 32, .flat_motion = 8,
-  .step_hot = 12, .step_initial_hot = 4, .step_cold = 48,
 };
 
 const char *const pd_check_names[PD_CHECK_COUNT] = {
-  "budget", "pd-window", "pd-fault", "interlock-test", "delivery", "driver-fault",
-  "output-present", "output-limit", "hot-cutoff", "cold-cutoff", "cold-floor", "probes",
-  "response", "pilot", "input-efuse", "autostart", "core0-stall",
+  [PD_CHECK_BUDGET] = "budget", [PD_CHECK_PD_WINDOW] = "pd-window", [PD_CHECK_PD_FAULT] = "pd-fault",
+  [PD_CHECK_DELIVERY] = "delivery", [PD_CHECK_DRIVER_FAULT] = "driver-fault",
+  [PD_CHECK_OUTPUT_PRESENT] = "output-present", [PD_CHECK_OUTPUT_LIMIT] = "output-limit",
+  [PD_CHECK_HOT_CUTOFF] = "hot-cutoff", [PD_CHECK_COLD_CUTOFF] = "cold-cutoff",
+  [PD_CHECK_COLD_FLOOR] = "cold-floor", [PD_CHECK_PROBES] = "probes",
+  [PD_CHECK_INPUT_EFUSE] = "input-efuse", [PD_CHECK_CORE0_STALL] = "core0-stall",
 };
 static const pd_runtime_limits default_runtime = {
-  .checks = PD_CHECK_BIT(PD_CHECK_AUTOSTART) - 1u,
+  .checks = PD_PROFILE_CHECK_MASK,
   .input_ma = 4100, .reserve_mw = 6000, .efficiency_pct = 85,
   .pd_min_mv = 18000, .pd_max_mv = 22000, .pd_qualify_ms = PD_SESSION_QUALIFY_MS,
-  .pilot_start_ma = 1500, .slew_ma_per_s = 100, .temp_drive_floor_ma = PD_MIN_MA,
+  .slew_ma_per_s = 100, .temp_drive_floor_ma = PD_MIN_MA,
   .probe_age_ms = PD_PROBE_AGE_MS, .probe_failures = PD_PROBE_FAILURES,
 };
 
@@ -52,11 +50,7 @@ bool pd_settings_valid(const pd_settings *s) {
           l->cold_floor_cc < l->cold_cutoff_cc) &&
          s->target_centi_c == pd_clamp_target(l, s->target_centi_c) &&
          l->fan_mode <= PD_FAN_OFF && l->fan_min_rpm && l->fan_min_rpm < l->fan_max_rpm &&
-         l->pilot_ma <= PD_MAX_REF_MA && l->pilot_ma % 50u == 0u && l->pilot_mw &&
-         l->rise_low_hot <= l->rise_hot && l->rise_low_gap <= l->rise_gap &&
-         l->timeout_s <= l->warm_timeout_s && l->step_initial_hot <= l->step_hot &&
          r->pd_min_mv <= r->pd_max_mv && r->efficiency_pct <= 100 &&
-         r->pilot_start_ma <= PD_MAX_REF_MA && r->pilot_start_ma % 50u == 0u &&
          r->temp_drive_floor_ma <= PD_MAX_REF_MA && r->temp_drive_floor_ma % 50u == 0u &&
          r->probe_failures <= UINT8_MAX;
 }
@@ -68,22 +62,14 @@ bool pd_defaults_band(const pd_settings *s) {
       s->core0_stall_disabled || r->checks != dr->checks || r->input_ma > dr->input_ma || r->reserve_mw < dr->reserve_mw ||
       r->efficiency_pct > dr->efficiency_pct || r->pd_min_mv < dr->pd_min_mv ||
       r->pd_max_mv > dr->pd_max_mv || r->pd_qualify_ms < dr->pd_qualify_ms ||
-      r->pilot_start_ma > dr->pilot_start_ma || !r->slew_ma_per_s || r->slew_ma_per_s > dr->slew_ma_per_s ||
+      !r->slew_ma_per_s || r->slew_ma_per_s > dr->slew_ma_per_s ||
       r->temp_drive_floor_ma != dr->temp_drive_floor_ma || !r->probe_age_ms || r->probe_age_ms > dr->probe_age_ms ||
       !r->probe_failures || r->probe_failures > dr->probe_failures) return false;
   const pd_setup_limits *d = &default_limits;
   return l->hot_cutoff_cc <= d->hot_cutoff_cc && l->cold_cutoff_cc <= d->cold_cutoff_cc &&
          l->cold_floor_cc >= d->cold_floor_cc && l->temp_min_cc >= d->temp_min_cc &&
          l->temp_max_cc <= d->temp_max_cc && l->fan_mode == PD_FAN_REQUIRED &&
-         l->fan_min_rpm >= d->fan_min_rpm && l->fan_max_rpm <= d->fan_max_rpm &&
-         l->pilot_ma <= d->pilot_ma && l->pilot_mw <= d->pilot_mw &&
-         l->rise_hot >= d->rise_hot && l->rise_gap >= d->rise_gap &&
-         l->rise_low_hot >= d->rise_low_hot && l->rise_low_gap >= d->rise_low_gap &&
-         l->response_j >= d->response_j && l->timeout_s <= d->timeout_s &&
-         l->warm_timeout_s <= d->warm_timeout_s && l->detach_hot <= d->detach_hot &&
-         l->detach_gap <= d->detach_gap && l->flat_gap >= d->flat_gap &&
-         l->flat_motion >= d->flat_motion && l->step_hot >= d->step_hot &&
-         l->step_initial_hot >= d->step_initial_hot && l->step_cold <= d->step_cold;
+         l->fan_min_rpm >= d->fan_min_rpm && l->fan_max_rpm <= d->fan_max_rpm;
 }
 int16_t pd_clamp_target(const pd_setup_limits *l, int16_t target) {
   if (target < l->temp_min_cc) return l->temp_min_cc;

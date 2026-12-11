@@ -33,17 +33,19 @@ typedef enum { PD_MODE_FIXED, PD_MODE_TEMP } pd_mode;
 typedef enum { PD_FAN_REQUIRED, PD_FAN_ANY, PD_FAN_OFF } pd_fan_mode;
 typedef struct { uint16_t mv, ma; } pd_drive;
 typedef enum {
-  PD_CHECK_BUDGET, PD_CHECK_PD_WINDOW, PD_CHECK_PD_FAULT, PD_CHECK_INTERLOCK_TEST,
-  PD_CHECK_DELIVERY, PD_CHECK_DRIVER_FAULT, PD_CHECK_OUTPUT_PRESENT, PD_CHECK_OUTPUT_LIMIT,
+  /* Values are the bit positions in existing profile records. */
+  PD_CHECK_BUDGET, PD_CHECK_PD_WINDOW, PD_CHECK_PD_FAULT,
+  PD_CHECK_DELIVERY = 4, PD_CHECK_DRIVER_FAULT, PD_CHECK_OUTPUT_PRESENT, PD_CHECK_OUTPUT_LIMIT,
   PD_CHECK_HOT_CUTOFF, PD_CHECK_COLD_CUTOFF, PD_CHECK_COLD_FLOOR, PD_CHECK_PROBES,
-  PD_CHECK_RESPONSE, PD_CHECK_PILOT, PD_CHECK_INPUT_EFUSE, PD_CHECK_AUTOSTART, PD_CHECK_CORE0_STALL, PD_CHECK_COUNT
+  PD_CHECK_INPUT_EFUSE = 14, PD_CHECK_CORE0_STALL = 16, PD_CHECK_COUNT
 } pd_check;
 #define PD_CHECK_BIT(check) (1u << (check))
+#define PD_PROFILE_CHECK_MASK 0x4FF7u
 extern const char *const pd_check_names[PD_CHECK_COUNT];
 typedef struct {
   uint16_t checks, input_ma, reserve_mw, efficiency_pct;
   uint16_t pd_min_mv, pd_max_mv, pd_qualify_ms;
-  uint16_t pilot_start_ma, slew_ma_per_s, temp_drive_floor_ma;
+  uint16_t reserved, slew_ma_per_s, temp_drive_floor_ma;
   uint16_t probe_age_ms, probe_failures;
 } pd_runtime_limits;
 /* Fixed-width fields are also used in the v4 flash record. Temperature
@@ -51,9 +53,7 @@ typedef struct {
 typedef struct {
   int16_t hot_cutoff_cc, cold_floor_cc, cold_cutoff_cc, temp_min_cc, temp_max_cc;
   uint16_t fan_mode, fan_min_rpm, fan_max_rpm;
-  uint16_t pilot_ma, pilot_mw;
-  uint16_t rise_hot, rise_gap, rise_low_hot, rise_low_gap, response_j, timeout_s, warm_timeout_s;
-  uint16_t detach_hot, detach_gap, flat_gap, flat_motion, step_hot, step_initial_hot, step_cold;
+  uint16_t reserved[16];
 } pd_setup_limits;
 typedef struct {
   uint16_t voltage_mv, current_ma;
