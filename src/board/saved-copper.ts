@@ -3059,8 +3059,8 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
     {
       "net": "DRIVER_COMP",
       "route": [
-        { "route_type": "wire", "x": 8.746636, "y": 18.8, "width": 0.2, "layer": "top" },
-        { "route_type": "wire", "x": 8.799976, "y": 16.8, "width": 0.2, "layer": "top" }
+        { "route_type": "wire", "x": 8.746636, "y": 18.8, "width": 0.25, "layer": "top" },
+        { "route_type": "wire", "x": 8.799976, "y": 16.8, "width": 0.25, "layer": "top" }
       ],
       "sourceTraceId": "source_trace_107",
       "sourceTraceKey": "[[\"C_COMP_POLE.pin1\",\"R_COMP.pin1\"],[],null,null]"
