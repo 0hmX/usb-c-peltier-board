@@ -6,6 +6,7 @@
 #define pico_board_cmake_set(name, value)
 #define pico_board_cmake_set_default(name, value)
 #include "general_pd_rp2040.h"
+#include "tusb_config.h"
 
 #define XIP_BASE 0x10000000u
 #define FLASH_PAGE_SIZE 256u
@@ -25,6 +26,13 @@ static struct { uint32_t scratch[8]; } watchdog_regs;
 #define i2c0 0
 
 static uint32_t now_ms;
+static unsigned test_core, adc_core_mask, usb_core_mask, watchdog_core_mask;
+static void (*on_sleep)(uint32_t);
+static void (*on_idle)(void);
+static bool flash_lockout_available;
+static unsigned get_core_num(void) { return test_core; }
+static void (*launch_core1)(void (*)(void));
+static inline void multicore_launch_core1(void (*entry)(void)) { launch_core1(entry); }
 static bool gpio_state[30];
 static uint32_t irq_events[30];
 static void (*gpio_irq_callback)(unsigned, uint32_t);
@@ -34,7 +42,7 @@ static bool i2c_ok;
 static bool corrupt_live_current_readback;
 static unsigned live_writes[8];
 static uint8_t converter_registers[8], read_register;
-static char cdc_reply[512];
+static char cdc_reply[CFG_TUD_CDC_TX_BUFSIZE + 1];
 static uint8_t flash_data[3 * FLASH_SECTOR_SIZE];
 static unsigned flash_programs, flash_erases;
 static size_t flash_program_bytes;
@@ -50,7 +58,10 @@ static uint32_t en_requested_at, en_rise_delay_ms;
 static uint32_t get_absolute_time(void) { return now_ms; }
 static uint32_t to_ms_since_boot(uint32_t time) { return time; }
 static uint32_t time_us_32(void) { return now_ms * 1000u; }
-static void sleep_ms(uint32_t delay) { now_ms += delay; }
+static void sleep_ms(uint32_t delay) {
+  now_ms += delay;
+  if (on_sleep) on_sleep(delay);
+}
 static void gpio_put(unsigned pin, bool value) {
   bool was_high = gpio_state[pin];
   gpio_state[pin] = value;
@@ -84,7 +95,10 @@ static bool gpio_get(unsigned pin) {
   return gpio_state[pin];
 }
 static void adc_select_input(unsigned channel) { adc_channel = channel; }
-static uint16_t adc_read(void) { return adc_values[adc_channel]; }
+static uint16_t adc_read(void) {
+  adc_core_mask |= 1u << test_core;
+  return adc_values[adc_channel];
+}
 
 static int i2c_write_timeout_us(int bus, uint8_t address, const uint8_t *data, size_t size,
                                 bool restart, unsigned timeout) {
@@ -131,7 +145,17 @@ static void tud_cdc_write_str(const char *text) {
 #define adc_gpio_init(pin) ((void)(pin))
 #define save_and_disable_interrupts() 0u
 #define restore_interrupts(state) ((void)(state))
-#define flash_do_cmd(tx, rx, size) ((void)(tx), memset(rx, 0, size))
+static void flash_do_cmd(const uint8_t *tx, uint8_t *rx, size_t size) {
+  (void)tx;
+  const uint8_t id[] = {0, 0xEF, 0x40, 0x18};
+  memcpy(rx, id, size);
+}
+static bool flash_safe_execute_core_init(void) { return true; }
+static int flash_safe_execute(void (*callback)(void *), void *context, uint32_t timeout_ms) {
+  if (!flash_lockout_available) { now_ms += timeout_ms; return -1; }
+  callback(context);
+  return 0;
+}
 static void flash_range_erase(uint32_t offset, size_t size) {
   ++flash_erases;
   now_ms += flash_erase_ms;
@@ -142,16 +166,16 @@ static void flash_range_program(uint32_t offset, const uint8_t *data, size_t siz
   uint8_t *page = FLASH_VIEW(offset);
   for (size_t i = 0; i < size && i < flash_program_bytes; ++i) page[i] &= data[i];
 }
-#define watchdog_update() ((void)0)
+#define watchdog_update() ((void)(watchdog_core_mask |= 1u << test_core))
 #define watchdog_enable_caused_reboot() false
 #define watchdog_enable(delay, debug) ((void)(delay), (void)(debug))
 #define watchdog_disable() ((void)0)
-#define tight_loop_contents() ((void)0)
+static void tight_loop_contents(void) { if (on_idle) on_idle(); }
 #define reset_usb_boot(mask, disable) ((void)(mask), (void)(disable))
 #define tusb_init(port, init) ((void)(port), (void)(init), true)
 #define tud_disconnect() ((void)0)
 #define tud_connect() ((void)0)
-#define tud_task() ((void)0)
+#define tud_task() ((void)(usb_core_mask |= 1u << test_core))
 #define tud_cdc_connected() false
 #define tud_cdc_write_available() 0u
 #define tud_cdc_available() 0u
