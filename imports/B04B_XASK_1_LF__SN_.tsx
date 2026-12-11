@@ -9,7 +9,7 @@ const pinLabels = {
 
 export const B04B_XASK_1_LF__SN_ = (props: ChipProps<typeof pinLabels>) => {
   return (
-    <chip
+    <connector
       pinLabels={pinLabels}
       supplierPartNumbers={{
   "jlcpcb": [
