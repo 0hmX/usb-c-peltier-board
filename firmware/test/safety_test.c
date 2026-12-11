@@ -689,6 +689,18 @@ static void live_drive_writes_stay_within_budget(void) {
   CHECK(apply_drive(high_voltage, now_ms) && applied_current() == safe_high_voltage_ma);
   CHECK(peak_live_ref_product * 100ull <= 75200ull * input_budget());
 }
+/* Input power = TEC budget / 85% converter efficiency + fan/logic reserve.
+ * It must fit the charger's offer and stay below the eFuse's 4185 mA
+ * minimum current limit (TPS26630, 4.02 kOhm ILIM). */
+static void budget_fits_charger_and_efuse(void) {
+  const pd_offer offers[] = {{20000, 2250}, {20000, 3000}, {20000, 5000}, {9000, 3000}, {15000, 3000}};
+  for (unsigned i = 0; i < count_of(offers); ++i) {
+    uint64_t input_uw = (uint64_t)pd_tec_budget_uw(&settings, offers[i]) * 100u / 85u +
+                        settings.runtime.reserve_mw * 1000u;
+    CHECK(input_uw <= (uint64_t)offers[i].mv * offers[i].ma);
+    CHECK(input_uw / offers[i].mv < 4185u);
+  }
+}
 static void nominal_100w_contract_allows_85w(void) {
   CHECK(pd_tec_budget_uw(&settings, (pd_offer){20000, 5000}) == 85000000u);
 }
@@ -1383,17 +1395,23 @@ int main(void) {
     {"TEMP heats below its target", development_temp_heats},
     {"TEMP reversal waits for measured zero current", development_direction_waits_for_zero},
   };
-  unsigned failed = 0;
-  for (unsigned i = 0; i < count_of(tests); ++i) {
-    scenario test = tests[i];
+  const scenario expected_failures[] = {
+    {"TEC budget covers converter losses and the input eFuse", budget_fits_charger_and_efuse},
+  };
+  unsigned failed = 0, reproduced = 0;
+  for (unsigned i = 0; i < count_of(tests) + count_of(expected_failures); ++i) {
+    bool expected = i >= count_of(tests);
+    scenario test = expected ? expected_failures[i - count_of(tests)] : tests[i];
     reset_fixture();
     passed = true;
     test.check();
-    printf("%s %s", passed ? "PASS" : "FAIL", test.name);
+    printf("%s %s", expected ? (passed ? "XPASS" : "XFAIL") : (passed ? "PASS" : "FAIL"), test.name);
     if (!passed) printf(" (fault %s)", fault_names[fault]);
     putchar('\n');
-    failed += !passed;
+    reproduced += expected && !passed;
+    failed += passed == expected;
   }
-  printf("%zu scenarios, %u failed\n", count_of(tests), failed);
+  printf("%zu scenarios, %u failed, %u expected failures\n",
+         count_of(tests) + count_of(expected_failures), failed, reproduced);
   return failed != 0;
 }
