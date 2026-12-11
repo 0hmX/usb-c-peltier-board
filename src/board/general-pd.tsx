@@ -69,7 +69,7 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
       schSheetName="PD" schWidth={2.055} schHeight={1.465}
       schPinArrangement={{ leftSide: [4, 5, 2, 3], rightSide: [10, 6, 7], topSide: [1], bottomSide: [8, 9, 11] }}
       connections={{ pin1: "net.VBUS_FUSED", pin4: "net.CC1", pin5: "net.CC2",
-        pin6: "net.I2C_SDA", pin7: "net.I2C_SCL", pin9: "net.PD_ISET",
+        pin6: "net.I2C_SDA", pin7: "net.I2C_SCL", pin9: "net.GND",
         pin10: "net.PD_GATE_DRIVE", pin11: "net.GND" }}
       noConnect={["D_POS", "D_NEG", "VSET"]} />
     {/* Every parallel MOSFET source and drain pin is wired explicitly. */}
@@ -96,10 +96,6 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
     <Capacitor1uF name="C_PD_VBUS" maxVoltageRating="25V" pcbX={-27.96} pcbY={17.250066}
       pcbRotation={180} schX={-5.5} schY={7} schRotation={270} schSheetName="PD"
       connections={{ pin1: "net.VBUS_FUSED", pin2: "net.GND" }} />
-    <Resistor0603 name="R_PD_ISET" resistance="0" pcbX={-20.04} pcbY={17.250066}
-      schX={0} schY={-2} schRotation={270} schSheetName="PD"
-      manufacturerPartNumber="0603WAF0000T5E" supplierPartNumbers={{ jlcpcb: ["C21189"] }}
-      connections={{ pin1: "net.PD_ISET", pin2: "net.GND" }} />
     <Resistor0603 name="R_GATE" resistance="5.1k" pcbX={-21.75} pcbY={12.5} pcbRotation={180} schX={3.5} schY={5} schRotation={0} schSheetName="PD"
       manufacturerPartNumber="0603WAF5101T5E" supplierPartNumbers={{ jlcpcb: ["C23186"] }}
       connections={{ pin1: "net.PD_GATE_DRIVE", pin2: "net.PD_GATE" }} />
@@ -112,7 +108,6 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
       <schematictext text="Back-to-back P-FETs" schX={7.5} schY={8.5} fontSize={0.25} anchor="left" />
       <schematictext text="VSET open sets a 20 V ceiling. ISET = 0 Ω sets 1.25 A at boot." schX={-10} schY={-4.6} fontSize={0.22} anchor="left" />
       <netlabel net="GND" connection=".C_PD_VBUS > .pin2" schX={-5.5} schY={5.7} anchorSide="top" />
-      <netlabel net="GND" connection=".R_PD_ISET > .pin2" schX={0} schY={-3.3} anchorSide="top" />
     </group>
     <PdInputProtection />
     <AdjustablePowerStage />
