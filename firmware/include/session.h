@@ -8,5 +8,5 @@ typedef struct {
   uint32_t ready_since;
 } pd_session;
 /* Qualify PD continuously before starting the fan readiness windows. */
-bool pd_session_tick(pd_session *session, bool ready, uint32_t now);
+bool pd_session_tick(pd_session *session, bool ready, uint32_t now, uint16_t qualify_ms);
 #endif
