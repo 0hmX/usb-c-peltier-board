@@ -20,10 +20,10 @@ test("the L_OUT courtyard is at least 1 mm inside the board outline", () => {
   expect(circuit.db.pcb_component_outside_board_error.list()).toEqual([])
 })
 
-test("five M3 standoffs have 7.5 mm all-layer keepouts and 3 mm edge webs", () => {
+test("four corner M3 standoffs have 7.5 mm all-layer keepouts and 3 mm edge webs", () => {
   const holes = circuit.db.pcb_hole.list().filter(hole =>
     hole.hole_shape === "circle" && hole.hole_diameter === 3.2)
-  expect(holes).toHaveLength(5)
+  expect(holes).toHaveLength(4)
   const board = circuit.db.pcb_board.list()[0]!
   expect(new Set(holes.map(hole =>
     [hole.x > board.center.x, hole.y > board.center.y].join(","))).size).toBe(4)

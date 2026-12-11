@@ -16,7 +16,7 @@ For another module, configure limits within its ratings before connecting PD. Th
 
 ## Mount and wire the board
 
-Mount the board on five M3 standoffs and measure the underside lead clearance. Disconnect both USB cables before wiring. Connect the TEC directly to the two-pin XT30 output using a mating pigtail rated for the load. Keep the board clear of condensation and fit a hot-side heatsink to the TEC.
+Mount the board on four M3 standoffs and measure the underside lead clearance. Disconnect both USB cables before wiring. Connect the TEC directly to the two-pin XT30 output using a mating pigtail rated for the load. Keep the board clear of condensation and fit a hot-side heatsink to the TEC.
 
 ## Board and build
 

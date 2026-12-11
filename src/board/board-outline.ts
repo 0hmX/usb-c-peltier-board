@@ -8,7 +8,6 @@ export const boardSize = {
 
 export const boardMounts = [
   [-35.3, -33.4],
-  [-35.3, -8.6],
   [-35.3, 31.85],
   [28.5, -33.7],
   [28.5, 31.85],

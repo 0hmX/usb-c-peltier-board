@@ -34,7 +34,6 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
       "& group[name=OPERATOR_LABELS] silkscreentext": { visibility: "visible" },
     }}
     schTraceAutoLabelEnabled schMaxTraceDistance={8}>
-    {/* The center-left mount supports the board between the two USB ports. */}
     {boardMounts.map(([x, y]) =>
       <Fragment key={`${x},${y}`}>
         <hole pcbX={x} pcbY={y} diameter={3.2} />
