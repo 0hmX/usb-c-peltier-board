@@ -30,7 +30,7 @@ export default function SensorStrip({ pt100Ports = [] }: {
     <group name="OPERATOR_LABELS">
       <silkscreentext text="SENSOR REV 2" pcbX={-10} pcbY={11.7} fontSize={1} />
       <silkscreentext text="QWIIC IN" pcbX={12.4} pcbY={10.1} fontSize={0.75} />
-      <silkscreentext text="QWIIC OUT" pcbX={12.4} pcbY={2.1} fontSize={0.75} />
+      <silkscreentext text="QWIIC OUT" pcbX={12.85} pcbY={2.2} fontSize={0.75} />
       {["1 HOT", "1 COLD", "2 HOT", "2 COLD"].map((label, index) =>
         <Fragment key={label}><silkscreentext text={label} pcbX={-16.75 + 8.75 * index} pcbY={-12.55} fontSize={0.65} /></Fragment>)}
     </group>

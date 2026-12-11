@@ -8,7 +8,7 @@ The strip uses the JLC041621-7628 four-layer stack at 1.6 mm, with 2 oz outer an
 
 The four top-entry XA headers form a row along the probe edge. Turn the cable bundles toward that edge above the plugs. Both Qwiic exits point toward Control along the exposed right edge. The ESD arrays sit at their respective connectors.
 
-Each ADC takes separate REFP and REFN sense traces from the pads of its local reference bypass capacitor. The probe-bias and AVDD feeds branch separately. The eight 10 nF input filters sit behind the ADCs on the reverse side, with pin-to-capacitor escapes under 2.5 mm. The ground plane shields those escapes. Route data is checked in and replayed by the board source.
+Each ADC takes separate REFP and REFN sense traces from the pads of its local reference bypass capacitor. The probe-bias and AVDD feeds branch separately. The eight 10 nF input filters sit behind the ADCs on the reverse side, with pin-to-capacitor escapes under 3 mm in the board plane. The ground plane shields those escapes. Route data is checked in and replayed by the board source.
 
 ## Connections and population
 

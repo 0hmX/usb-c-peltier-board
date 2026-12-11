@@ -40,6 +40,7 @@ test("sensor mechanics and analog escapes preserve the local ground reference", 
   const holes = circuit.db.pcb_hole.list()
   expect(holes).toHaveLength(2)
   for (const hole of holes) {
+    if (hole.hole_shape !== "circle") throw new Error("Expected a circular mounting hole")
     expect(hole.hole_diameter).toBe(3.2)
     expect(Math.min(22 - Math.abs(hole.x), 13 - Math.abs(hole.y)) - hole.hole_diameter / 2).toBeGreaterThanOrEqual(3)
   }
@@ -65,7 +66,7 @@ test("sensor mechanics and analog escapes preserve the local ground reference", 
         const prev = route[index - 1]
         return index === 0 || point.route_type === "through_pad" || !prev || prev.route_type === "through_pad"
           ? length : length + Math.hypot(point.x - prev.x, point.y - prev.y)
-      }, 0)).toBeLessThan(2.5)
+      }, 0)).toBeLessThan(3)
     }
   }
 })

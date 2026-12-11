@@ -93,7 +93,7 @@ export function Acquisitions() {
         ]} />
         <Res name={`R${index}02`} part="pull" {...position} schX={schX + 2} schY={-4}
           pcbX={pcbX + 3.85} pcbY={4.85} pcbRotation={180} a="V3V3" b={`DRDY${index}_N`} />
-        <Cap name={`C${index}01`} part="bypass" {...position} schX={index === 1 ? -3.2 : -1.4} schY={-6.8}
+        <Cap name={`C${index}01`} part="bypass" {...position} schX={index === 1 ? -0.9 : 0.9} schY={-1.65}
           pcbX={pcbX + 3.75} pcbY={1.65} a="EXC" maxDecouplingTraceLength={2} />
         <Cap name={`C${index}02`} part="bypass" {...position} schX={index === 1 ? 1.4 : 3.2} schY={-6.8}
           pcbX={pcbX + 3.75} pcbY={3.25} a="V3V3" />
@@ -128,8 +128,6 @@ export function QwiicInterface() {
       a="V3V3" b="SCL" />
     <EsdArray name="D5" {...bus} schX={-12} schY={3.2} pcbX={14.65} pcbY={7.9} pcbRotation={270} layer="bottom"
       signals={["SDA", "SCL", "V3V3", "GND"]} />
-
-
     <EsdArray name="D6" {...bus} schX={-3} schY={3.2} pcbX={16.25} pcbY={-0.35} pcbRotation={270} layer="bottom"
       signals={["SDA", "SCL", "V3V3", "GND"]} />
 
