@@ -125,4 +125,6 @@ bun run build --site --preview-images --use-cdn-javascript
 bun run fabrication:export
 ```
 
+The tscircuit cloud runs the same `build` command (set as `buildCommand` in `tscircuit.config.json`). It skips the JavaScript library bundle and type declarations: nobody imports this board as code, and that step crashed the cloud builder.
+
 The saved copper lives in `src/board/saved-copper.ts` (one JSON string, written by the rebind script). After editing parts or routes, run `bun run routing:rebind` and then the routing tests. These tests check connections, shorts and clearances in the layout. They don't prove thermal or electrical performance; that still needs testing on a real board.
