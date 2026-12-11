@@ -1,3 +1,4 @@
+import { BoardLegend } from "./board-legend"
 import { EnableReadback } from "./enable-readback"
 import { boardMounts, boardSize } from "./board-outline"
 import { Fragment } from "react"
@@ -31,7 +32,7 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
     isViaInPadAllowed routeRemaining={false} schematicDisabled={schematicDisabled}
     pcbSx={{
       "& silkscreentext": { visibility: "hidden" },
-      "& group[name=OPERATOR_LABELS] silkscreentext": { visibility: "visible" },
+      "& group[name=BOARD_LEGEND] silkscreentext": { visibility: "visible" },
     }}
     schTraceAutoLabelEnabled schMaxTraceDistance={8}>
     {boardMounts.map(([x, y]) =>
@@ -126,32 +127,7 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
 
     <EnableReadback />
 
-    <group name="OPERATOR_LABELS">
-      <silkscreentext pcbX={-33.5} pcbY={17.35} fontSize={2.2} anchorAlignment="center" text="PD" />
-      <silkscreentext pcbX={-33} pcbY={-12.4} fontSize={2.2} anchorAlignment="center" text="PROG" />
-      <silkscreentext pcbX={-19.1} pcbY={-31.6} fontSize={2.2} anchorAlignment="center" text="FAN" />
-      <silkscreentext pcbX={-29.85} pcbY={-32.2} fontSize={2.2} anchorAlignment="center" text="1" />
-      <silkscreentext pcbX={-15.3} pcbY={31.45} fontSize={2.2} anchorAlignment="center" text="HOT SURFACES" />
-      <silkscreentext pcbX={-15} pcbY={35} fontSize={2.2} anchorAlignment="center" text="DISCONNECT USB BEFORE WIRING" />
-      <silkscreentext pcbX={4.3} pcbY={32.8} fontSize={2.2} anchorAlignment="center" text="TEC A" />
-      <silkscreentext pcbX={21.8} pcbY={32.8} fontSize={2.2} anchorAlignment="center" text="TEC B" />
-      <silkscreentext pcbX={29} pcbY={16.45} fontSize={2.2} anchorAlignment="center" text="HOT" />
-      <silkscreentext pcbX={27.95} pcbY={2.55} fontSize={2.2} anchorAlignment="center" text="COLD" />
-      <silkscreentext pcbX={22.2} pcbY={0.85} fontSize={2.2} anchorAlignment="center" text="4 NC" />
-      <silkscreentext pcbX={31.98} pcbY={1.7} pcbRotation={90} fontSize={2.2} anchorAlignment="center" text="1 3V3  2 DATA  3 GND" />
-      <silkscreentext pcbX={23.7} pcbY={-17.27} fontSize={2.2} anchorAlignment="center" text="PWR" />
-      <silkscreentext pcbX={28.2} pcbY={-13.95} fontSize={2.2} anchorAlignment="center" text="RUN" />
-      <silkscreentext pcbX={30.3} pcbY={-17.27} fontSize={2.2} anchorAlignment="center" text="FLT" />
-      <silkscreentext pcbX={2.2} pcbY={-26.65} fontSize={2.2} anchorAlignment="center" text="SWCLK" />
-      <silkscreentext pcbX={-1.1} pcbY={-30.5} fontSize={2.2} anchorAlignment="center" text="SWDIO" />
-      <silkscreentext pcbX={6.25} pcbY={-30} fontSize={2.2} anchorAlignment="center" text="RST" />
-      <silkscreentext pcbX={1} pcbY={-32.5} fontSize={2.2} anchorAlignment="center" text="BOOTSEL" />
-      <silkscreentext pcbX={10.5} pcbY={-32.65} fontSize={2.2} anchorAlignment="center" text="GND" />
-      <silkscreentext pcbX={-22.2} pcbY={-21.15} fontSize={2.2} anchorAlignment="center" text="5V" />
-      <silkscreentext pcbX={-5.95} pcbY={-21.45} fontSize={2.2} anchorAlignment="center" text="3V3" />
-      <silkscreentext pcbX={-11} pcbY={-5.8} fontSize={2.2} anchorAlignment="center" text="SCL" />
-      <silkscreentext pcbX={-10.25} pcbY={-14.3} fontSize={2.2} anchorAlignment="center" text="SDA" />
-    </group>
+    <BoardLegend />
 
     <group name="INPUT_TVS_LABEL" layer="bottom" pcbX={-28.75} pcbY={28.2}>
       <silkscreenpath strokeWidth={0.2} route={[
