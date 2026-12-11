@@ -1,6 +1,6 @@
 # Rev-2 Power module
 
-The 78 × 70 mm Power board is a standalone schematic. `rev2/power/index.tsx` is the module entry point. The repository root still builds Rev-1. [Rev-2 architecture](../../docs/rev2/architecture.md)
+The 94 × 84 mm Power board has its own schematic and PCB entry point. `rev2/power/index.tsx` is the module entry point. The repository root still builds Rev-1. [Rev-2 architecture](../../docs/rev2/architecture.md)
 
 ```sh
 bun run build --disable-parts-engine --schematic-svgs --schematic-png rev2/power/index.tsx
@@ -17,10 +17,24 @@ ngspice -b rev2/power/screening.cir
 - Use `TP_EFUSE_SHDN` to pull the eFuse's internally biased shutdown input low for fixture reset. Keep TEC A and B floating. Place the Kelvin takeoffs directly at the shunt lands in layout. Keep the TEC lead polarity marking and four reserved mounting sites in the layout review.
 - Bare test pads and open copper solder jumpers are PCB features. [Sourcing snapshot](sourcing.csv)
 
+## PCB design basis
+
+Use the Rev-1 JLC041621-7628 stack, nominal 1.6 mm, with 70 µm outer and 30 µm inner copper. Keep inner1 as local GND. The 94 × 84 mm outline leaves room for the four bridge inductor and FET groups, power copper, and two-sided placement. The USB-C insertion face lies on the left edge. The TEC and fan connectors mate vertically near the top or bottom edge, and the vertical JST link faces the Control side of the panel. The four M3 sites use Ø3.2 mm NPTH and Ø7.5 mm copper keepouts on all layers. [Rev-1 fabrication basis](../../docs/pcb-fabrication.md)
+
+At a 10 °C trace rise, use the IPC-2221 screen `A = (I / (k × 10^0.44))^(1/0.725)` in square mils and divide by finished copper thickness in mils. Use `k = 0.048` on outer layers and `0.024` on inner layers. The IPC-2152 universal chart provides a conservative comparison. Its result depends on stack, neighboring copper and heat removal. [TI TIDUCS7, equation 7](https://www.ti.com/lit/pdf/tiducs7)
+
+| Current | 70 µm outer copper | 30 µm inner copper |
+| ---: | ---: | ---: |
+| 5 A input | 1.38 mm | 8.39 mm |
+| 6 A TEC lead | 1.78 mm | 10.79 mm |
+| 8 A switch-path screen | 2.64 mm | 16.05 mm |
+
+Target 3 mm on the continuous top power paths and keep package necks short. An 8 A screen provides room for converter ripple. Confirm RMS and peak currents, temperatures at 50 °C inlet with the intended airflow, and the fabricator's finished copper and POFV process before release.
+
 ## Ideal simulation
 
 The ngspice fixture uses 20 V ideal complementary switching nodes, 22 µH on each leg with 37 mΩ DCR, 47 µF effective differential capacitance, 5 mΩ ESR, and a 2 Ω load. At 49.87%, 50.00% and 50.13% duty it gives −24.95 mA, approximately 0 mA and +24.95 mA. The zero-command differential ripple is 10.05 mV peak to peak. Closing an ideal 20 mΩ short at the connector in the separate 70% duty case gives a 222 A initial sample as the filter capacitor discharges. Verify capacitor ESL, cable impedance, and peak current with a current-limited fixture before establishing protection margins.
 
 The model's isolated 100 µF protected bus cycles between 22.35 V and 23.05 V with the switched 150 Ω dump and a constant 2.25 W of returned energy. Simulated thresholds are fixed. Actual thresholds, the dump FET's switching and thermal behavior, and source isolation need bench validation.
 
-Hardware is untested. The model omits switch parasitics, clamp behavior, magnetic saturation, fault response time and MOSFET SOA. PCB placement is provisional and the entry point disables routing.
+Hardware is untested. The model omits switch parasitics, clamp behavior, magnetic saturation, fault response time and MOSFET SOA. The placement reserves space for power copper, Kelvin takeoffs and an independent inner1 ground plane.

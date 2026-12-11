@@ -167,14 +167,14 @@ Allow four Ø3.2 mm NPTH M3 mounts on Power, three on Control with one near USB 
 
 ## Breakaway panel
 
-Start with a **routed mouse-bite panel**. A provisional floorplan is 78 × 70 mm Power on the left and a 44 × 42 mm Control above a 44 × 26 mm Sensor on the right. Use 2 mm inter-piece routing gaps and 5 mm removable top/bottom assembly rails with 2 mm routing gaps, for about **124 × 84 mm** including rails. Review these envelopes after measuring plug latches, wire loops and the actual power placement. Put edge-mating connectors on exposed outside panel edges only. Route USB PD out the left and USB PROGRAM out the right. Use vertical connectors where a cable has to turn back across the panel. No trace, pour, plane, test pad or electrical net crosses a breakaway tab on any layer. Install both accessible short cables before operation even if all three boards remain physically joined.
+Start with a **routed mouse-bite panel**. A provisional floorplan is 94 × 84 mm Power on the left and a 44 × 42 mm Control above a 44 × 26 mm Sensor on the right. Use 2 mm inter-piece routing gaps and 5 mm removable top/bottom assembly rails with 2 mm routing gaps, for about **140 × 98 mm** including rails. Review these envelopes after measuring plug latches, wire loops and the actual power placement. Put edge-mating connectors on exposed outside panel edges only. Route USB PD out the left and USB PROGRAM out the right. Use vertical connectors where a cable has to turn back across the panel. No trace, pour, plane, test pad or electrical net crosses a breakaway tab on any layer. Install both accessible short cables before operation even if all three boards remain physically joined.
 
 ```text
            5 mm assembly rail
  ┌──────────────────────────────┬─────────────────┐
  │                              │    Control      │ → USB PROGRAM
  │  Power                       │                 │
- │  78 × 70                     ├─ 2 mm route ────┤
+ │  94 × 84                     ├─ 2 mm route ────┤
  │                              │    Sensor       │
  └──────────────────────────────┴─────────────────┘
  ↑ USB PD on left edge            44 mm right column

@@ -79,9 +79,22 @@ export const CMP = { jlc: "C129325", mpn: "TLV3202AIDR", footprint: soic8,
 export const REF_CMP = { jlc: "C20345924", mpn: "TLV3012BIDBVR", footprint: "sot23-6",
   pins: "OUT GND INP INM REF VCC" }
 
-export const I2C = { jlc: "C1855780", mpn: "TCA9511ADGKR", footprint: "vssop8_p0.65mm",
+// TI DGK0008A and DCT0008A land patterns, 0.65 mm pitch.
+function i2cLandPattern(row: number, length: number, width: number) {
+  const offsets = [0.975, 0.325, -0.325, -0.975]
+  return <footprint>
+    {offsets.map((y, i) => <Fragment key={i}>
+      <Pad pin={i + 1} x={-row} y={y} width={length} height={width} />
+      <Pad pin={8 - i} x={row} y={y} width={length} height={width} />
+    </Fragment>)}
+    <courtyardrect width={2 * row + length + 0.8} height={3.8} />
+    <silkscreencircle pcbX={-row} pcbY={1.65} radius={0.15} />
+  </footprint>
+}
+
+export const I2C = { jlc: "C1855780", mpn: "TCA9511ADGKR", footprint: i2cLandPattern(2.2, 1.4, 0.45),
   pins: "EN SCLOUT SCLIN GND READY SDAIN SDAOUT VCC" }
-export const SHIFT = { jlc: "C123752", mpn: "PCA9306DCTR", footprint: "ssop8_p0.65mm",
+export const SHIFT = { jlc: "C123752", mpn: "PCA9306DCTR", footprint: i2cLandPattern(1.9, 1.1, 0.4),
   pins: "GND VREF1 SCL1 SDA1 SDA2 SCL2 VREF2 EN" }
 
 export const XOR = { jlc: "C402161", mpn: "SN74LVC1G86DBVR", footprint: dbv5, pins: "A B GND Y VCC" }
