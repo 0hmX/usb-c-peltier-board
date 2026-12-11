@@ -24,7 +24,13 @@ test("GP12 reads the open-drain PD eFuse FLT through a 3.3 V pull-up", () => {
 })
 
 test("the PROGRAM raw VBUS shunt is near the receptacle and clear of hardware", () => {
-  expect(pinGroupNets(groups, "D_PROGRAM_TVS.1")).toEqual(["PROGRAM_VBUS_RAW"])
+  for (const pin of [3, 7, 10, 15]) {
+    expect(pinGroupNets(groups, `J_PROGRAM.${pin}`)).toEqual(["PROGRAM_VBUS_RAW"])
+  }
+  expect(pinGroupNets(groups, "F_PROGRAM.1")).toEqual(["PROGRAM_VBUS_RAW"])
+  expect(pinGroupNets(groups, "F_PROGRAM.2")).toEqual(["PROGRAM_VBUS_FUSED"])
+  expect(pinGroupNets(groups, "D_PROGRAM_TVS.1")).toEqual(["PROGRAM_VBUS_FUSED"])
+  expect(pinGroupNets(groups, "U_PROGRAM_OVP.5")).toEqual(["PROGRAM_VBUS_FUSED"])
   expect(pinGroupNets(groups, "D_PROGRAM_TVS.2")).toEqual(["GND"])
   const placements = board.db.pcb_component.list()
   const connector = placements.find(placement => placement.source_component_id === findSourcePart(board, "J_PROGRAM")?.source_component_id)!
