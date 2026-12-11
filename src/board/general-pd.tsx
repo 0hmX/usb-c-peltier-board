@@ -60,6 +60,7 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
         pin3: "net.VBUS_RAW", pin7: "net.VBUS_RAW", pin10: "net.VBUS_RAW", pin15: "net.VBUS_RAW" }}
       noConnect={["pin4", "pin5", "pin6", "pin11", "pin12", "pin13"]} />
     <A_0451007_MRL name="F_USB" pcbX={-35.25} pcbY={22.65} pcbRotation={90}
+      manufacturerPartNumber="0451010.MRL" supplierPartNumbers={{ jlcpcb: ["C44479"] }}
       schX={-8} schY={3.5} schSheetName="PD"
       connections={{ pin1: "net.VBUS_RAW", pin2: "net.PD_SURGE_IN" }} />
     <SMBJ22A name="D_VBUS_TVS" pcbX={-28.75} pcbY={28.2} pcbRotation={270} layer="bottom"
