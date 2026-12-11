@@ -8,7 +8,7 @@ The converter supplies steady DC with adjustable voltage and current limits. An 
 
 ## Choosing a charger
 
-Use a USB-C PD charger with a **fixed 15 V, 18 V or 20 V offer** for the default fan-supervised setup. Check the voltages and currents printed on the charger. The board needs a confirmed PD contract and at least **5 W of usable TEC budget** after margin, fan and logic power, and converter losses. A 5 V-only or non-PD source keeps the TEC off. A 9 V or 12 V offer also keeps it off with the default fan voltage check.
+Use a USB-C PD charger with a **fixed 15 V, 18 V or 20 V offer** for the default fan-supervised setup. Check the voltages and currents printed on the charger. The firmware starts with the highest-power eligible offer and favors the higher voltage on a tie. The board needs a confirmed PD contract and at least **5 W of usable TEC budget** after margin, fan and logic power, and converter losses. A 5 V-only or non-PD source keeps the TEC off. A 9 V or 12 V offer also keeps it off with the default fan voltage check.
 
 | Fixed PD offer | Nominal TEC budget | Passes default charger check |
 |---|---:|---|
@@ -71,7 +71,7 @@ After a fault, the output stays off until you send `run` again. It starts once t
 
 ## Built-in protection
 
-**All thermal and fan protection is in firmware.** The development board omits a hardware thermal cutoff. The default checks stop the TEC if HOT goes above 55 °C, COLD goes above 50 °C, a probe stops reporting, or the fan fails its speed check. The [`limits` commands](firmware/README.md#setup-limits) can override these checks. A probe that falls off can still report a valid, cool temperature while the surface overheats.
+**TEC shutdown for temperature and fan faults is firmware-only.** The development board omits a hardware thermal cutoff. The default checks stop the TEC if HOT goes above 55 °C, COLD goes above 50 °C, a probe stops reporting, or the fan fails its speed check. The [`limits` commands](firmware/README.md#setup-limits) can override these checks. A probe that falls off can still report a valid, cool temperature while the surface overheats.
 
 Retain each probe firmly against the surface it measures and strain-relieve its cable. Keep the PCB clear of condensation and route cables with drip loops. Enclose the assembly or guard exposed hot and cold surfaces, wiring and fan blades. See [assembly and qualification](docs/general-pd-driver.md#assembly-and-qualification).
 
@@ -124,7 +124,7 @@ At 25 °C room temperature with 72 W going into the TEC and 28 W pumped from the
 | GP28 / ADC2 | Qualified PD input voltage |
 | GP29 / ADC3 | PROGRAM input voltage |
 
-**Ordering cost.** Four layers, 2 oz outer copper, filled and capped via-in-pad (POFV), and double-sided assembly all affect the quote. The checked-in BOM identifies 37 distinct JLCPCB Extended parts. Feeder fees depend on the assembly service. [Fabrication requirements](docs/pcb-fabrication.md) · [BOM](docs/component-sourcing.csv) · [JLCPCB assembly fees](https://jlcpcb.com/help/article/pcb-assembly-price)
+**Ordering cost.** Four layers, 2 oz outer copper, filled and capped via-in-pad (POFV), and double-sided assembly all affect the quote. The BOM identifies 37 distinct JLCPCB Extended parts, which can incur feeder setup fees. [Fabrication requirements](docs/pcb-fabrication.md) · [BOM](docs/component-sourcing.csv) · [JLCPCB assembly fees](https://jlcpcb.com/help/article/pcb-assembly-price)
 
 ## Why it’s built this way
 
