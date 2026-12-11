@@ -1,9 +1,12 @@
 import { beforeAll, expect, test } from "bun:test"
+import { glyphWidthRatio } from "@tscircuit/alphabet"
 import { assemblyReferenceSvg } from "../scripts/helpers/assembly-reference-svg"
 import { boardMounts } from "../src/board/board-outline"
 import { boardFixture, FIXTURE_RENDER_TIMEOUT, productionGerberFixture } from "./fixtures"
 import { findPcbPart } from "./helpers/find-pcb-part"
 import { boardEdgeGap } from "./helpers/board-edge-gap"
+import { box } from "./helpers/box"
+import { boxGap } from "./helpers/box-gap"
 import { gerberTextBlocks, readGerber, strokeToOpening } from "./helpers/gerber-legend"
 import type { Opening, P } from "./helpers/gerber-legend/types"
 
@@ -57,6 +60,28 @@ test("assembly drawings label unsilkscreened parts on the correct side", () => {
     expect(side === "top" ? top : bottom).toContain(`>${name}</text>`)
     expect(side === "top" ? bottom : top).not.toContain(`>${name}</text>`)
   }
+})
+
+test("same-side silkscreen text boxes have at least 0.30 mm between them", () => {
+  // Board legends are single lines with centered anchors.
+  const labels = board.db.pcb_silkscreen_text.list().map(label => {
+    const width = label.text.length * label.font_size * glyphWidthRatio
+    const height = label.font_size
+    const angle = (label.ccw_rotation ?? 0) * Math.PI / 180
+    const cos = Math.abs(Math.cos(angle))
+    const sin = Math.abs(Math.sin(angle))
+    return {
+      ...label,
+      bounds: box(label.anchor_position, {
+        width: width * cos + height * sin,
+        height: width * sin + height * cos,
+      }),
+    }
+  })
+  const crowded = labels.flatMap((label, index) => labels.slice(index + 1)
+    .filter(other => other.layer === label.layer && boxGap(label.bounds, other.bounds) < 0.3 - 1e-6)
+    .map(other => `${label.layer}: ${label.text} / ${other.text}`))
+  expect(crowded).toEqual([])
 })
 
 const disk = (at: P, r: number): Opening => ({ kind: "disk", a: at, b: at, r })
