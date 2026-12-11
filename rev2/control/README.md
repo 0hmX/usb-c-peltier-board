@@ -8,7 +8,7 @@ Draft copper has six open connections at the RP2040. They are pin 8 `LED_RUN_DRI
 
 ## Stack and panel orientation
 
-The 44 × 42 mm module shares the Power and Sensor panel stack. Specify **JLC041621-7628**, nominally 1.6 mm, with 2 oz outer and 1 oz inner copper. L2 is ground. L3 carries local signal and power routes and a ground reference under the USB-C bottom-side crossover. The three Ø3.2 mm non-plated mounts have Ø7.5 mm all-layer keepouts. All copper is set back at least 1 mm from the outline.
+The 44 × 42 mm module shares the Power and Sensor panel stack. Specify **JLC041621-7628**, nominally 1.6 mm, with 2 oz outer and 1 oz inner copper. L2 is ground. L3 carries local signal and power routes and a ground reference under the USB-C bottom-side crossover. The three Ø3.2 mm non-plated mounts have at least Ø7.5 mm of copper clearance on all layers. All copper is set back at least 1 mm from the outline.
 
 The bottom-mounted USB PROGRAM receptacle opens to the right. Allow clearance below the board for the plug and shell support near H2. The vertical JST PAD link sits on the left facing Power. Both JST SH ports open to the exposed right edge, with the strip port below the expansion port. Loop the strip cable toward the module below. STOP and THERMOSTAT mate vertically at the lower left. Each accepts a removable shorting plug when its external contact is absent. Keep the solder bypasses open by default. [Panel and harness architecture](../../docs/rev2/architecture.md#breakaway-panel)
 

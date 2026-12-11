@@ -14,6 +14,8 @@ const legends = [
   ["THERMOSTAT", -8.1, -20.28],
   ["POWER LINK", -18, 12.4],
 ] as const
+// A 32-sided pour cutout needs a 3.77 mm vertex radius to clear 3.75 mm at the flats.
+const mountKeepoutRadius = 3.77
 const mounts = [[-16.5, 15.5], [16.9, -4.5], [11, -16.2]] as const
 
 export default function ControlModule({ copper = routingData as RoutedCopperProps }: { copper?: RoutedCopperProps } = {}) {
@@ -43,7 +45,7 @@ export default function ControlModule({ copper = routingData as RoutedCopperProp
     {mounts.map(([pcbX, pcbY], index) =>
       <Fragment key={index}>
         <hole name={`H${index + 1}`} diameter={3.2} pcbX={pcbX} pcbY={pcbY} />
-        <keepout shape="circle" radius={3.75} layers={["top", "inner1", "inner2", "bottom"]} pcbX={pcbX} pcbY={pcbY} />
+        <keepout shape="circle" radius={mountKeepoutRadius} layers={["top", "inner1", "inner2", "bottom"]} pcbX={pcbX} pcbY={pcbY} />
       </Fragment>)}
     <group name="OPERATOR_LEGENDS">
       {legends.map(([label, pcbX, pcbY]) =>

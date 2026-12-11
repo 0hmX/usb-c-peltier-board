@@ -3131,8 +3131,7 @@
         { "route_type": "wire", "layer": "top", "width": 0.2, "x": -3.2001, "y": 1.4251 },
         { "route_type": "wire", "layer": "top", "width": 0.2, "x": -3.2001, "y": 2.16 },
         { "route_type": "wire", "layer": "top", "width": 0.2, "x": -3.72, "y": 2.68 },
-        { "route_type": "wire", "layer": "top", "width": 0.2, "x": -4.07, "y": 2.68 },
-        { "route_type": "wire", "layer": "top", "width": 0.2, "x": -4.55, "y": 2.2 }
+        { "route_type": "wire", "width": 0.2, "layer": "top", "x": -3.9767, "y": 2.68 }
       ],
       "sourceTraceId": "source_trace_46",
       "sourceTraceKey": "[[\"U_MCU.pin55\"],[\"QSPI_SD1\"],null,null]"
@@ -6299,7 +6298,6 @@
     { "net": "QSPI_SD0", "x": -2.63, "y": 3.85, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
     { "net": "QSPI_SD2", "holeDiameter": 0.3, "outerDiameter": 0.6, "x": -1.5097, "y": 7.8159 },
     { "net": "QSPI_SD2", "x": -2.800098, "y": 0.29, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
-    { "net": "QSPI_SD1", "x": -4.55, "y": 2.2, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": true },
     { "net": "QSPI_SS", "holeDiameter": 0.3, "outerDiameter": 0.6, "x": -0.3191, "y": -16.2197 },
     { "net": "QSPI_SS", "holeDiameter": 0.3, "outerDiameter": 0.6, "x": 1.2724, "y": 10.5953 },
     { "net": "MCU_CH1_EN", "holeDiameter": 0.3, "outerDiameter": 0.6, "x": -6.4892, "y": -13.3882 },
