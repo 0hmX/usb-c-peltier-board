@@ -93,7 +93,9 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
     <trace from=".Q_REVERSE > .pin8" to="net.VBUS_QUALIFIED" />
     <GRM31CC72A475KE11L name="C_USB" pcbX={-23.7} pcbY={4.5} pcbRotation={0} schX={-8} schY={7} schRotation={270} schSheetName="PD"
       connections={{ pin1: "net.VBUS_FUSED", pin2: "net.GND" }} />
-    <Capacitor1uF name="C_PD_VBUS" maxVoltageRating="25V" pcbX={-27.96} pcbY={17.250066}
+    {/* The 50 V Yageo part uses the same lands and body as the 25 V import. */}
+    <Capacitor1uF name="C_PD_VBUS" maxVoltageRating="50V" pcbX={-27.96} pcbY={17.250066}
+      manufacturerPartNumber="CC0603KRX7R9BB105" supplierPartNumbers={{ jlcpcb: ["C559769"] }}
       pcbRotation={180} schX={-5.5} schY={7} schRotation={270} schSheetName="PD"
       connections={{ pin1: "net.VBUS_FUSED", pin2: "net.GND" }} />
     <Resistor0603 name="R_PD_ISET" resistance="0" pcbX={-20.04} pcbY={17.250066}
