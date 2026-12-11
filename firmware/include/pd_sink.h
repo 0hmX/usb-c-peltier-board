@@ -14,7 +14,9 @@ typedef struct {
 extern const pd_sink husb238_sink;
 
 typedef struct {
-  pd_offer contract, requested;
+  pd_offer contract, requested, offers[PD_OFFER_COUNT];
+  unsigned rejected;
+  bool retrying;
   uint32_t scan_at;
 } pd_power;
 void pd_power_tick(pd_power *power, const pd_sink *sink, uint32_t now,
