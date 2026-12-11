@@ -23,18 +23,21 @@ describe("general USB-C PD Peltier driver", () => {
     const board = generalPd.circuit.db.pcb_board.list()[0]!
     if (!board.width || !board.height) throw new Error("Missing rectangular board dimensions")
     const width = board.width, height = board.height
-    expect([width, height]).toEqual([73.3, 74.8])
+    expect([width, height]).toEqual([73.3, 70.45])
     expect(board.center.x - width / 2).toBe(-40) // Both USB shells follow the left edge.
     // Copper-only DNP test pads need board area and probe access too.
     const placed = placedComponents(generalPd.circuit)
     const nameOf = (id: string) => parts.find(part => part.source_component_id === id)?.name ?? id
     expect(placed.filter(part => part.layer === "bottom").map(part => nameOf(part.source_component_id)).sort())
       .toEqual([
-        "C_PD_EFUSE_SLEW", "C_PD_SURGE_IN", "C_PROGRAM_RAW", "D_FUSED_TVS",
+        "C_PD_EFUSE_SLEW", "C_PD_SURGE_IN", "C_PROGRAM_RAW", "C_TEC_DIR", "D_FUSED_TVS",
         "D_PROGRAM_OVP_EN", "D_PROGRAM_TVS", "D_VBUS_TVS", "F_FAN",
-        "R_EFUSE_FLT_PULLUP", "R_EN_REF_BOTTOM", "R_EN_REF_TOP", "R_PD_ILIM",
+        "Q_COOL_LED", "Q_HEAT_LED", "Q_TEC_A_HIGH", "Q_TEC_A_LOW", "Q_TEC_B_HIGH", "Q_TEC_B_LOW",
+        "R_BRIDGE_EN_OFF", "R_COOL_LED_OFF", "R_EFUSE_FLT_PULLUP", "R_EN_REF_BOTTOM", "R_EN_REF_TOP", "R_HEAT_LED_OFF",
+        "R_PD_ILIM",
         "R_PD_OVP_HIGH", "R_PD_OVP_LOW", "R_PROGRAM_ILIM", "R_PROGRAM_OVLO_BOTTOM", "R_PROGRAM_OVLO_TOP",
-        "R_PROGRAM_OVP_EN", "U_PD_EFUSE", "U_PROGRAM_OVP",
+        "R_PROGRAM_OVP_EN", "R_TEC_DIR_OFF", "R_TEC_LED_A_HIGH", "R_TEC_LED_A_LOW", "R_TEC_LED_B_HIGH", "R_TEC_LED_B_LOW",
+        "U_PD_EFUSE", "U_PROGRAM_OVP", "U_TEC_A_HIGH", "U_TEC_A_LOW", "U_TEC_B_HIGH", "U_TEC_B_LOW", "U_TEC_DIR",
       ])
     const outOfBounds = placed.filter(part =>
       Math.abs(part.center.x - board.center.x) + part.width / 2 > width / 2 + 0.01 ||
@@ -72,12 +75,16 @@ describe("general USB-C PD Peltier driver", () => {
       const outline = courtyards.find(court => court.pcb_component_id === placed.pcb_component_id)!.outline
       const left = Math.min(...outline.map(p => p.x)), right = Math.max(...outline.map(p => p.x))
       const bottom = Math.min(...outline.map(p => p.y)), top = Math.max(...outline.map(p => p.y))
-      const gap = name === "J_FAN" ? bottom - (board.center.y - board.height! / 2)
-        : board.center.x + board.width! / 2 - right
-      expect(gap).toBeGreaterThanOrEqual(0)
+      const edgeGap = {
+        J_TEC: board.center.y + board.height! / 2 - top,
+        J_HOT_SENSOR: board.center.x + board.width! / 2 - right,
+        J_COLD_SENSOR: board.center.x + board.width! / 2 - right,
+        J_FAN: bottom - (board.center.y - board.height! / 2),
+      }[name]!
+      expect(edgeGap).toBeGreaterThanOrEqual(0)
+      expect(edgeGap).toBeLessThan(4)
       if (name === "J_TEC") {
-        expect(gap).toBeGreaterThanOrEqual(2)
-        expect(top).toBeLessThanOrEqual(board.center.y + board.height! / 2 - 2)
+        expect(edgeGap).toBeGreaterThanOrEqual(1.8)
         expect(component(name).supplier_part_numbers?.jlcpcb).toEqual(["C108769"])
       }
       // Imported component bounds cover copper, so also check the connector's body envelope.

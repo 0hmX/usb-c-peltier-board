@@ -128,6 +128,11 @@ test("the bipolar TEC connector and the bridge supply return have the specified 
   expect(layers).toEqual(["bottom", "top"])
   expect(routingData.vias.filter(via => via.net === "GND" &&
     via.x >= 18.2 && via.x <= 25 && via.y >= 24.05 && via.y <= 29.05).length).toBeGreaterThanOrEqual(20)
+  for (const net of ["TEC_A", "TEC_B"]) {
+    expect(routingData.pours.filter(pour => pour.connectsTo === `net.${net}`).map(pour => pour.layer).sort())
+      .toEqual(["bottom", "top"])
+    expect(routingData.vias.filter(via => via.net === net && via.x > 0 && via.y >= 23.6 && via.y <= 26.8)).toHaveLength(10)
+  }
 })
 
 test("COLD is inboard and its keyed header has 2.5 mm pitch", () => {

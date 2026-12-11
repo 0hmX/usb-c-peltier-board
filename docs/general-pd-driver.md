@@ -19,7 +19,7 @@ The [Hebei reference datasheet](https://www.hebeiltd.com.cn/peltier.datasheet/TE
 | Programming input | USB 2.0 data and 5 V logic supply |
 | Fan output | Fixed 12 V, 0.30 A / 3.6 W continuous budget at 60 °C PTC ambient; qualified PD only |
 | Temperature ports | Two independent powered DS18B20 inputs on GPIO8 / GPIO9 |
-| Board | 73.3 × 74.8 mm, nominal 1.6 mm, four layers, bridge routing in progress |
+| Board | 73.3 × 70.45 mm, nominal 1.6 mm, four layers |
 
 Voltage is regulated **before the 10 mΩ shunt**, which drops approximately 55 mV at 5.5 A plus wiring losses. The voltage ADC reads the bridge supply after the shunt. It does not measure signed voltage across the TEC terminals. The 2.1 V setting floor provides nominal margin above the converter's 2 V current-sense common-mode accuracy boundary after the shunt. CC operation can bring the terminal below 2 V, and TEMP can deliberately lower the reference to about 0.8 V. Bench validation must cover current-sense accuracy, regulation and fault detection below 2 V. IC, shunt and divider tolerances remain uncalibrated.
 

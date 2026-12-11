@@ -1,10 +1,10 @@
 export const connectorPlacements = {
   J_USB: { pcbX: -33, pcbY: 10, pcbRotation: 270 },
   J_PROGRAM: { pcbX: -33, pcbY: -20, pcbRotation: 270 },
-  J_TEC: { pcbX: 27.5, pcbY: 22.5, pcbRotation: 90 },
+  J_TEC: { pcbX: 13, pcbY: 31.8, pcbRotation: 0 },
   J_HOT_SENSOR: { pcbX: 29.05, pcbY: 11, pcbRotation: 270 },
   J_COLD_SENSOR: { pcbX: 28.45, pcbY: -5.25, pcbRotation: 270 },
-  J_FAN: { pcbX: 26.8, pcbY: -25, pcbRotation: 180 },
+  J_FAN: { pcbX: -25.6, pcbY: -29, pcbRotation: 180 },
 } as const
 
 export type Point3 = [number, number, number]
