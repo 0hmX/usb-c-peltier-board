@@ -1,0 +1,62 @@
+* Rev-2 Power: ideal one-channel filter and protected-bus screening.
+* Switch nodes are imposed waveforms. Gate delays, device SOA, clamps,
+* switching parasitics, control logic and comparator propagation are omitted.
+.param T=4u
+.subckt chan a b sh params: duty=0.5
+VA swa 0 PULSE(0 20 0 1n 1n {T*duty-1n} {T})
+VB swb 0 PULSE(20 0 0 1n 1n {T*duty-1n} {T})
+LA swa a0 22u
+RA a0 fa 37m
+LB swb b0 22u
+RB b0 b 37m
+RC fa cap 5m
+CD cap b 47u
+RD fa damp 0.68
+CDD damp b 15u
+RSH fa sh 10m
+VM sh a 0
+.ends chan
+
+XNEG an bn shn chan duty=0.4987
+RNEG an bn 2
+XZERO az bz shz chan duty=0.5
+RZERO az bz 2
+XPOS ap bp shp chan duty=0.5013
+RPOS ap bp 2
+
+XSHORT as bs shs chan duty=0.7
+RLOAD as bs 2
+VFAULT fault 0 PULSE(0 1 2m 10n 10n 5m 10m)
+SSHORT as bs fault 0 SHUNTFAULT
+.model SHUNTFAULT SW(Ron=20m Roff=1e9 Vt=0.5)
+
+* 2.25 W constant returned power represents two 3 V / 2 ohm generators,
+* each delivering its maximum power. Evaluate with input already blocked.
+BGEN 0 bus I={2.25/max(5,V(bus))}
+CBUS bus 0 100u IC=20
+RDUMP bus dump 150
+SDUMP dump 0 bus 0 DUMP
+.model DUMP SW(Ron=0.2 Roff=1e9 Vt=22.7 Vh=0.35)
+
+.control
+set noaskquit
+tran 20n 3m uic
+let ineg=v(xneg.fa,an)/0.01
+let izero=v(xzero.fa,az)/0.01
+let ipos=v(xpos.fa,ap)/0.01
+let vzero=v(az,bz)
+let ishort=v(xshort.fa,as)/0.01
+meas tran current_neg AVG ineg FROM=2.8m TO=3m
+meas tran current_zero AVG izero FROM=2.8m TO=3m
+meas tran current_pos AVG ipos FROM=2.8m TO=3m
+meas tran ripple_zero PP vzero FROM=2.8m TO=3m
+meas tran short_current_peak MAX ishort FROM=2m TO=2.005m
+
+* Remove the switching loads from the bias of this artificial test fixture.
+* The simulator still advances them, but the dump bus is electrically separate.
+tran 250n 16m uic
+meas tran bus_peak MAX v(bus) FROM=0 TO=16m
+meas tran bus_bottom MIN v(bus) FROM=5m TO=16m
+quit
+.endc
+.end
