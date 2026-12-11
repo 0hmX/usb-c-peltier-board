@@ -18,17 +18,22 @@ const testPointLabels = {
 }
 const distance = (a: P, b: P) => Math.hypot(a.x - b.x, a.y - b.y)
 
-test("each debug legend is adjacent to its own pad and closer to it than any other test pad", () => {
+test("each debug legend is adjacent to its own pad and closer to it than any other exposed pad", () => {
   const text = board.db.pcb_silkscreen_text.list().filter(label => label.layer === "top")
-  const pads = Object.entries(testPointLabels).map(([name, legend]) => ({
-    name, legend, at: findPcbPart(board, name)!.center,
-  }))
-  const misplaced = pads.flatMap(({ name, legend, at }) => {
+  const topPads = [
+    ...board.db.pcb_smtpad.list().filter(pad => pad.layer === "top"),
+    ...board.db.pcb_plated_hole.list(),
+  ].flatMap(pad => "x" in pad ? [pad] : [])
+  const misplaced = Object.entries(testPointLabels).flatMap(([name, legend]) => {
+    const part = findPcbPart(board, name)!
+    const ownPads = topPads.filter(pad => pad.pcb_component_id === part.pcb_component_id)
+    if (ownPads.length !== 1) return [`${name}: expected one exposed pad, found ${ownPads.length}`]
     const labels = text.filter(item => item.text === legend)
     if (labels.length !== 1) return [`${name}: expected one ${legend} legend, found ${labels.length}`]
     const label = labels[0]!.anchor_position
-    const ownGap = distance(label, at)
-    return ownGap <= 3 && pads.every(other => other.name === name || ownGap < distance(label, other.at))
+    const ownPad = ownPads[0]!
+    const ownGap = distance(label, ownPad)
+    return ownGap <= 3 && topPads.every(pad => pad === ownPad || ownGap < distance(label, pad))
       ? [] : [`${name}: ${ownGap.toFixed(2)} mm from ${legend}`]
   })
   expect(misplaced).toEqual([])
