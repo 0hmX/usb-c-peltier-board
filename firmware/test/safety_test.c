@@ -1395,6 +1395,18 @@ static void unlocked_high_resistance_uses_full_width(void) {
   CHECK(expected > UINT16_MAX && load_mohm == expected);
 }
 
+static void interrupted_save_preserves_profile(void) {
+  CHECK(strcmp(send("SET 12000 3000"), "OK SET\r\n") == 0);
+  CHECK(strcmp(send("SAVE"), "OK SAVE\r\n") == 0);
+  CHECK(strcmp(send("SET 13000 4000"), "OK SET\r\n") == 0);
+  flash_program_bytes = 8; /* Power failed after erase and before a complete page. */
+  CHECK(strcmp(send("SAVE"), "ERR SAVE\r\n") == 0);
+  power_on_reset();
+  CHECK(pd_profile_read(FLASH_VIEW(PROFILE_OFFSET), &settings));
+  CHECK(settings.voltage_mv == 12000 && settings.current_ma == 3000);
+  CHECK(!active && !running);
+}
+
 typedef struct { const char *name; void (*check)(void); } scenario;
 
 int main(void) {
@@ -1473,6 +1485,7 @@ int main(void) {
     {"STOP discharges the rail before disabling the bridge", stop_discharges_converter_output},
     {"a latched input fault keeps its code and LED through shutdown", discharge_does_not_hide_first_fault},
     {"low current does not truncate the load resistance", unlocked_high_resistance_uses_full_width},
+    {"an interrupted save preserves the last complete profile", interrupted_save_preserves_profile},
   };
   unsigned failed = 0;
   for (unsigned i = 0; i < count_of(tests); ++i) {
