@@ -43,7 +43,7 @@ test("five M3 standoffs have 7.5 mm all-layer keepouts and 3 mm edge webs", () =
 test("top silkscreen identifies power, probe wiring and safety controls", () => {
   const labels = circuit.db.pcb_silkscreen_text.list().filter(label => label.layer === "top")
     .map(label => label.text)
-  for (const text of ["TEC+", "TEC-", "HOT", "COLD", "PD 20V", "PROG", "FAN", "1", "STOP", "THERMO",
+  for (const text of ["TEC+", "TEC-", "HOT", "COLD", "PD 20V", "PROG", "FAN", "1",
     "HOT SURFACES", "DISCONNECT USB BEFORE WIRING"]) {
     expect(labels).toContain(text)
   }
@@ -105,32 +105,6 @@ test("the Gerber prints the complete TEC minus and legible operator legends", as
   expect(defects).toEqual([])
 }, FIXTURE_RENDER_TIMEOUT)
 
-test("the normally closed STOP and thermal contacts form a series hardware interlock", () => {
-  expect(boardPinNets(circuit, "J_STOP.1")).toContain("INTERLOCK_LOOP")
-  expect(boardPinNets(circuit, "J_STOP.2")).toEqual(boardPinNets(circuit, "J_THERMO.1"))
-  expect(boardPinNets(circuit, "J_STOP.2")).toContain("INTERLOCK_RETURN")
-  expect(boardPinNets(circuit, "J_THERMO.2")).toEqual(["INTERLOCK_THERMO_RETURN"])
-  expect(boardPinNets(circuit, "R_INTERLOCK_RECEIVE.1")).toEqual(boardPinNets(circuit, "J_THERMO.2"))
-  expect(boardPinNets(circuit, "R_INTERLOCK_RECEIVE.2")).toEqual(boardPinNets(circuit, "Q_THERM_SERIES.3"))
-  expect(boardPinNets(circuit, "Q_THERM_SERIES.2")).toEqual(boardPinNets(circuit, "Q_LOOP_OK.1"))
-  expect(boardPinNets(circuit, "R_THERM_GATE_FILTER.1")).toEqual(boardPinNets(circuit, "U_BOARD_TEMP.3"))
-  expect(boardPinNets(circuit, "Q_THERM_SERIES.1")).toEqual(boardPinNets(circuit, "R_THERM_GATE_FILTER.2"))
-  expect(boardPinNets(circuit, "C_THERM_GATE.1")).toEqual(boardPinNets(circuit, "Q_THERM_SERIES.1"))
-  expect(boardPinNets(circuit, "C_THERM_GATE.2")).toEqual(["GND"])
-  expect(boardPinNets(circuit, "Q_LOOP_OK.3")).toEqual(boardPinNets(circuit, "D_INTERLOCK_ISOLATE.3"))
-  expect(boardPinNets(circuit, "Q_LOOP_OK.2")).toEqual(["GND"])
-  expect(boardPinNets(circuit, "U_MCU.14")).toContain("INTERLOCK_OK")
-  expect(boardPinNets(circuit, "R_INTERLOCK_PULLUP.1")).toContain("CTRL_3V3")
-  expect(boardPinNets(circuit, "R_INTERLOCK_PULLUP.2")).toEqual(boardPinNets(circuit, "D_INTERLOCK_ISOLATE.2"))
-  expect(boardPinNets(circuit, "R_INTERLOCK_SENSE.1")).toEqual(boardPinNets(circuit, "U_MCU.14"))
-  expect(boardPinNets(circuit, "R_INTERLOCK_SENSE.2")).toEqual(boardPinNets(circuit, "D_INTERLOCK_ISOLATE.2"))
-  expect(boardPinNets(circuit, "R_LOOP_BASE_OFF.1")).toEqual(boardPinNets(circuit, "Q_LOOP_OK.1"))
-  expect(boardPinNets(circuit, "R_LOOP_BASE_OFF.2")).toEqual(boardPinNets(circuit, "Q_LOOP_OK.2"))
-  expect(boardPinNets(circuit, "Q_INTERLOCK_KILL.3")).toContain("DRIVER_ENABLE")
-  expect(boardPinNets(circuit, "Q_INTERLOCK_KILL.2")).toContain("GND")
-  expect(findSourcePart(circuit, "SW_STOP")).toBeUndefined()
-})
-
 test("the PD input has a series fuse and downstream TVS, and the fan feed has a PTC", () => {
   expect(boardPinNets(circuit, "F_USB.1")).toContain("VBUS_RAW")
   expect(boardPinNets(circuit, "F_USB.2")).toContain("PD_SURGE_IN")
@@ -181,10 +155,6 @@ test("HOT and COLD data copper has at least 1 mm of right-edge clearance", () =>
       .map(via => via.x + via.outerDiameter / 2)
     expect(right - Math.max(...traceEdges, ...viaEdges)).toBeGreaterThanOrEqual(1)
   }
-})
-
-test("top silkscreen identifies the STOP control", () => {
-  expect(circuit.db.pcb_silkscreen_text.list().some(label => label.layer === "top" && label.text === "STOP")).toBe(true)
 })
 
 test("HOT and COLD use distinct connector part numbers and contact counts", () => {

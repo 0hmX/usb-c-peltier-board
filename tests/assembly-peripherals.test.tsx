@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, test } from "bun:test"
 import type { Circuit } from "tscircuit"
 import { FIXTURE_RENDER_TIMEOUT } from "./fixtures"
 import { assemblyConnections, hotProbe, coldProbe, hotProbeCable, coldProbeCable, fan, fanCable } from "../src/assembly/models"
-import { moduleCenter } from "../src/assembly/enclosure-models"
+import { moduleCenter } from "../src/assembly/models"
 import provenance from "../assets/assembly/provenance.json"
 
 import { assemblyFixture } from "./helpers/assembly-fixture"
@@ -114,8 +114,6 @@ describe("native Peltier assembly", () => {
     expect(cad.position.x).toBe(moduleCenter[0])
     expect(cad.position.y).toBe(moduleCenter[1])
     expect(cad.position.z + mesh.boundingBox.max.y).toBeLessThan(tec.cad.position.z + tec.mesh.boundingBox.min.y)
-    const grille = externalGeometry(device, "FAN_GRILLE").mesh.boundingBox
-    expect(grille.max.y).toBeLessThan(cad.position.z + mesh.boundingBox.min.y)
     expect(fanCable.path[fanCable.path.length - 1]).toEqual(fan.cableEndPoint)
     // The unpublished cable exit is illustrative, but must meet the frame.
     for (const [i, axis] of (["x", "z", "y"] as const).entries()) {

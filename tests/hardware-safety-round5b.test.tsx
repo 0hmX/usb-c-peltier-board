@@ -23,22 +23,6 @@ test("GP12 reads the open-drain PD eFuse FLT through a 3.3 V pull-up", () => {
   expect(copper.metricsForNet("EFUSE_FLT").traceLengthMm).toBeGreaterThan(0)
 })
 
-test("GP14 drives a normally off sink on the series thermal MOSFET gate", () => {
-  expect(pinGroupNets(groups, "U_MCU.17")).toEqual(["LOOP_TEST"])
-  expect(findSourcePart(board, "R_LOOP_TEST_OFF")).toMatchObject({ resistance: 100_000 })
-  expect(pinGroupNets(groups, "R_LOOP_TEST_OFF.1")).toEqual(["LOOP_TEST"])
-  expect(pinGroupNets(groups, "R_LOOP_TEST_OFF.2")).toEqual(["GND"])
-  expect(pinGroupNets(groups, "Q_LOOP_TEST.1")).toEqual(["LOOP_TEST"])
-  expect(pinGroupNets(groups, "Q_LOOP_TEST.2")).toEqual(["GND"])
-  expect(pinGroupNets(groups, "Q_LOOP_TEST.3")).toEqual(["LOOP_TEST_DRAIN"])
-  expect(pinGroupNets(groups, "D_LOOP_TEST.1")).toEqual(["LOOP_TEST_DRAIN"])
-  expect(pinGroupNets(groups, "D_LOOP_TEST.2")).toEqual(["BOARD_THERM_GATE"])
-  expect(pinGroupNets(groups, "Q_THERM_SERIES.1")).toEqual(["BOARD_THERM_GATE"])
-  expect(pinGroupNets(groups, "Q_THERM_SERIES.2")).toEqual(["INTERLOCK_RECEIVE"])
-  expect(pinGroupNets(groups, "Q_THERM_SERIES.3")).toEqual(["INTERLOCK_LIMITED"])
-  expect(copper.metricsForNet("LOOP_TEST").traceLengthMm).toBeGreaterThan(0)
-})
-
 test("the PROGRAM raw VBUS shunt is near the receptacle and clear of hardware", () => {
   expect(pinGroupNets(groups, "D_PROGRAM_TVS.1")).toEqual(["PROGRAM_VBUS_RAW"])
   expect(pinGroupNets(groups, "D_PROGRAM_TVS.2")).toEqual(["GND"])

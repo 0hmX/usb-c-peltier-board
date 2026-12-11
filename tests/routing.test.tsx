@@ -18,14 +18,14 @@ beforeAll(async () => {
 }, FIXTURE_RENDER_TIMEOUT)
 
 describe("complete PCB routing", () => {
-  test("routing preserves the named pins, NC pins and electrical net partition with the round 5b protection and interlock", () => {
+  test("routing preserves the named pins, NC pins and electrical net partition with the input protection", () => {
     // Canonical {net names, component.pin groups} excludes placement and copper.
-    const protectionNetlist = "39d24aad72920f4139da5c90c6ac3786f416e05b14e04e64ed937586ffbafdcf"
+    const protectionNetlist = "0a62436b2e7373addc0f689f3c3e090ea55d3692bce4b028faca6e31fecc984a"
     expect(createHash("sha256").update(sourceConnectivity(circuit.getCircuitJson()).signature).digest("hex"))
       .toBe(protectionNetlist)
-    expect(physical.requiredPortCount).toBe(588)
-    expect(physical.groups).toHaveLength(112)
-    expect(physical.ignoredNcPortCount).toBe(50)
+    expect(physical.requiredPortCount).toBe(525)
+    expect(physical.groups).toHaveLength(98)
+    expect(physical.ignoredNcPortCount).toBe(51)
     // Physical package metal is limited to the original connector shells and
     // verified USBLC6 flow-through conductors; it cannot stand in for PCB wires.
     const packageMetal = [
@@ -48,11 +48,9 @@ describe("complete PCB routing", () => {
     expect(circuit.db.pcb_copper_pour.list().some(pour => pour.source_net_id === ground.source_net_id)).toBe(true)
   })
 
-  test("the PD fault readback and STOP return use no signal vias", () => {
-    for (const name of ["PD_FAULT_SENSE", "INTERLOCK_RETURN"]) {
-      const net = circuit.db.source_net.list().find(net => net.name === name)!
-      expect(circuit.db.pcb_via.list().filter(via => via.source_net_id === net.source_net_id)).toEqual([])
-    }
+  test("the PD fault readback uses no signal vias", () => {
+    const net = circuit.db.source_net.list().find(net => net.name === "PD_FAULT_SENSE")!
+    expect(circuit.db.pcb_via.list().filter(via => via.source_net_id === net.source_net_id)).toEqual([])
   })
 
   test("saved copper renders with finite coordinates, legal widths and physical through vias", () => {

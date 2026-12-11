@@ -1,6 +1,5 @@
 import { boardMounts, boardSize } from "../board/board-outline"
 import type { JscadOperation } from "jscad-planner"
-import { fanPosition, thermalWireExits } from "./enclosure-models"
 import fanMesh from "./assets/noctua-nf-a8-pwm.mesh.json"
 import { connectorPlacements, connectorPoint, fanLocatorLocal, fanPinLocal, type Point3 } from "./connector-placement"
 
@@ -25,6 +24,7 @@ export const insulatingMountModel = colored([0.31, 0.34, 0.39], union([
   })),
 ]))
 
+export const moduleCenter: Point3 = [112, 24, 18.8]
 export const moduleModel = colored([0.965, 0.969, 0.965], union([
   cuboid([38.5, 38.5, 2.2], [0, 0, 0]),
   ...[-1.45, 1.45].map(z => cuboid([40, 40, 0.7], [0, 0, z])),
@@ -32,8 +32,8 @@ export const moduleModel = colored([0.965, 0.969, 0.965], union([
 
 export const usbPdCable = usbCable({ boardConnector: "J_USB", partName: "USB_PD_CABLE", branch: 1, color: [0.19, 0.21, 0.25] })
 export const usbProgramCable = usbCable({ boardConnector: "J_PROGRAM", partName: "USB_PROGRAM_CABLE", branch: -1, color: [0.68, 0.73, 0.79] })
-export const tecPositiveLead = tecLead({ pin: "pin1", partName: "TEC_POS_LEAD", offset: -3, color: [0.78, 0.17, 0.21] })
-export const tecNegativeLead = tecLead({ pin: "pin2", partName: "TEC_NEG_LEAD", offset: 3, color: [0.125, 0.14, 0.17] })
+export const tecPositiveLead = tecLead({ pin: "pin1", moduleCenter, partName: "TEC_POS_LEAD", offset: -3, color: [0.78, 0.17, 0.21] })
+export const tecNegativeLead = tecLead({ pin: "pin2", moduleCenter, partName: "TEC_NEG_LEAD", offset: 3, color: [0.125, 0.14, 0.17] })
 
 // Selected HiLetgo B00M1PM55K housing dimensions are not published/verified.
 // These cylinders are explicitly illustrative, not seller-specified dimensions.
@@ -50,7 +50,7 @@ export const hotProbeCable = probeCable({ boardConnector: "J_HOT_SENSOR", partNa
 export const coldProbeCable = probeCable({ boardConnector: "J_COLD_SENSOR", partName: "COLD_PROBE_CABLE", probePoint: coldProbe.cableEndPoint })
 // Offline tessellation of Noctua's NF-A8 family public STEP: manufacturer
 // external/mounting geometry, including pads. Noctua modifies internal details.
-export const fan = { partName: "FAN_DEFAULT", position: fanPosition,
+export const fan = { partName: "FAN_DEFAULT", position: [112, 24, -24.25] as Point3,
   cableEndPoint: [72, -15, -15] as Point3, bodyDimensionsMm: [81, 81, 27], mountingHoleSpacingMm: 71.5,
   model: { type: "createGeom3", polygons: fanMesh.meshes.flatMap(mesh => mesh.triangles.map(indices => ({
     vertices: indices.map(index => mesh.vertices[index]!) as Point3[], color: mesh.color as Point3,
@@ -68,9 +68,7 @@ const fanConductors = fanColors.map(conductor => {
   const boardPoint = connectorPoint(connectorPlacements.J_FAN, fanPinLocal[conductor.pin as keyof typeof fanPinLocal])
   return { ...conductor, boardPoint, path: [boardPoint, [boardPoint[0], boardPoint[1], 11.6], fanJoin] as Point3[] }
 })
-// Cable centerline through the chassis anchors. Take up surplus length at the dry saddle.
-const fanPath: Point3[] = [fanJoin, thermalWireExits[4]!, [66, -28, 22], [67, -28, -15],
-  [67, -15, -15], fan.cableEndPoint]
+const fanPath: Point3[] = [fanJoin, [67, fanJoin[1], 22], [67, -15, -15], fan.cableEndPoint]
 const fanLocatorPoint = connectorPoint(connectorPlacements.J_FAN, fanLocatorLocal)
 export const fanCable = { partName: "FAN_CABLE", boardConnector: "J_FAN", boardPoint: fanBoardPoint,
   locatorPoint: fanLocatorPoint, path: fanPath, fanPoint: fan.cableEndPoint, cableLengthMm: 200,
