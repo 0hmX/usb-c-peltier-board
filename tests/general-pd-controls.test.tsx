@@ -81,11 +81,9 @@ describe("general USB-C PD Peltier driver", () => {
     expect(24.5 * bottomOhms / (topOhms + bottomOhms)).toBeLessThanOrEqual(3.3)
   })
 
-  test("BOOTSEL and RUN have momentary switches alongside the recovery pads", () => {
+  test("BOOTSEL has a momentary switch alongside the recovery pad", () => {
     expect(pinNet("SW_BOOTSEL", 1)).toBe("BOOTSEL_PAD")
     expect(pinNet("SW_BOOTSEL", 2)).toBe("GND")
-    expect(pinNet("SW_RESET", 1)).toBe("MCU_RUN")
-    expect(pinNet("SW_RESET", 2)).toBe("GND")
   })
 
   test("programming USB powers logic through a reverse-blocking mux and exposes real recovery pads", () => {

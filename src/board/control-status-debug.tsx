@@ -1,3 +1,4 @@
+import { RecoverySwitch } from "./recovery-switch"
 import { KT_0603Y } from "../../imports/KT_0603Y"
 import { KT_0603YG } from "../../imports/KT_0603YG"
 import { KT_0603R } from "../../imports/KT_0603R"
@@ -43,6 +44,9 @@ export function StatusAndDebug() {
       pcbStyle={{ silkscreenTextVisibility: "hidden" }} pcbX={1.5} pcbY={-28.5} schSheetName="DEBUG"
       connections={{ pin1: "net.SWCLK" }} />
 
+    <RecoverySwitch name="SW_BOOTSEL" pcbX={3.72} pcbY={-31.5} pcbRotation={180}
+      schX={-6} schY={-12.8} schSheetName="DEBUG"
+      connections={{ pin1: "net.BOOTSEL_PAD", pin2: "net.GND" }} />
     <testpoint name="TP_BOOTSEL" schX={0.75} schY={0} schRotation={0} footprintVariant="pad" padDiameter={1.5} doNotPlace
       pcbStyle={{ silkscreenTextVisibility: "hidden" }} pcbX={7.5} pcbY={-31.7} schSheetName="DEBUG"
       connections={{ pin1: "net.BOOTSEL_PAD" }} />
