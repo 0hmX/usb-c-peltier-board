@@ -9,19 +9,17 @@ beforeAll(async () => {
 }, FIXTURE_RENDER_TIMEOUT)
 
 test("the RP2040 can read the source offers over the PD sink I²C bus", () => {
-  expect(boardPinNets(board, "U_PD.12")).toEqual(boardPinNets(board, "U_MCU.2"))
-  expect(boardPinNets(board, "U_PD.13")).toEqual(boardPinNets(board, "U_MCU.3"))
+  expect(boardPinNets(board, "U_MCU.2")).toEqual(["I2C_SDA"])
+  expect(boardPinNets(board, "U_MCU.3")).toEqual(["I2C_SCL"])
+  expect(boardPinNets(board, "U_PD.6")).toEqual(boardPinNets(board, "U_MCU.2"))
+  expect(boardPinNets(board, "U_PD.7")).toEqual(boardPinNets(board, "U_MCU.3"))
 })
 
 test("a 5 V input can meet the converter's rising EN/UVLO threshold", () => {
-  const high = findSourcePart(board, "R_DRIVER_EN_TOP")
-  const low = findSourcePart(board, "R_DRIVER_EN_BOTTOM")
-  if (high?.ftype !== "simple_resistor" || low?.ftype !== "simple_resistor") {
-    throw new Error("Missing converter EN divider")
-  }
-  // TPS55289 datasheet section 6.5, typical rising EN/UVLO threshold.
-  const risingThreshold = 1.23 * (1 + high.resistance / low.resistance)
-  expect(risingThreshold).toBeLessThanOrEqual(5)
+  expect(findSourcePart(board, "R_DRIVER_EN_TOP")).toBeUndefined()
+  expect(boardPinNets(board, "U_DRIVER.7")).toEqual(["VBUS_QUALIFIED"])
+  expect(boardPinNets(board, "R_KILL_DRIVE.1")).toEqual(boardPinNets(board, "U_MCU.4"))
+  expect(boardPinNets(board, "R_KILL_DRIVE.2")).toEqual(boardPinNets(board, "U_DRIVER.1"))
 })
 
 test("both TEC contacts are separate from board ground for polarity reversal", () => {

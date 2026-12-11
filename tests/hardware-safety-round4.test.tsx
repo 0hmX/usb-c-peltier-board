@@ -77,8 +77,8 @@ test("the PD surge shunt is ahead of the eFuse that protects the 30 V loads", ()
   expect(findSourcePart(board, "D_VBUS_TVS")!.manufacturer_part_number).toBe("SMBJ22A")
   expect(findSourcePart(board, "U_PD_EFUSE")!.manufacturer_part_number).toBe("TPS26630RGER")
   expect(boardPinNets(board, "D_VBUS_TVS.1")).toEqual(boardPinNets(board, "U_PD_EFUSE.1"))
-  expect(boardPinNets(board, "U_PD.18")).toEqual(boardPinNets(board, "U_PD_EFUSE.17"))
-  expect(boardPinNets(board, "U_PD.18")).not.toEqual(boardPinNets(board, "D_VBUS_TVS.1"))
+  expect(boardPinNets(board, "U_PD.1")).toEqual(boardPinNets(board, "U_PD_EFUSE.17"))
+  expect(boardPinNets(board, "U_PD.1")).not.toEqual(boardPinNets(board, "D_VBUS_TVS.1"))
 
   const high = 182_000, low = 10_000
   expect(findSourcePart(board, "R_PD_OVP_HIGH")!).toMatchObject({ resistance: high })
@@ -105,7 +105,6 @@ test("production placements orient pin 1 over the Gerber copper land", async () 
   // Gerber board view for the specified assembly side. From the catalog
   // patterns for the parts named below. The eFuse pin 1 is a polygon.
   const pin1Offsets = {
-    Q_MCU_RELEASE: [1, 0.95],
     F_USB: [-2.33, 0],
     F_FAN: [-1.8534, 0],
     L_FAN: [-3, 0],

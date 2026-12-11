@@ -2,7 +2,7 @@
 
 An adjustable **voltage and current limited power driver** for two-wire DC Peltier modules, with two USB-C ports: **PD POWER** for the load and **USB PROGRAM** for firmware and serial configuration. The default module is one **HiLetgo TEC1-12706 from Amazon**, with a **12 V / 3.0 A commissioning profile**. Control uses an **RP2040** with a 12 MHz crystal and 16 MiB QSPI flash. Two **DS18B20 probe ports** monitor the hot and cold sides, and a keyed PC fan header provides fixed **12 V / 0.30 A** fan power.
 
-The locked firmware accepts independent voltage and current ceilings of **2.1–15 V** and **0.50–6.00 A**. With the default budget at 20.0 V measured on the qualified input rail, firmware allows **up to about 64.6 W of TEC output** depending on load and DAC steps. It programs the converter's voltage and current limits to fit a 4.1 A estimated input budget, including 6 W for fan and logic. Use a **100 W, 20 V / 5 A USB-C PD source** and **5 A electronically marked cable**.
+The PD sink starts with the highest fixed offer up to 20 V that can supply 1.25 A. The controller can read other offers on I²C. Available output power depends on the selected PD contract. The 12 V fan buck requires input voltage above 12 V to regulate.
 
 ## Configure and start over USB
 
@@ -20,7 +20,7 @@ Mount the board on five M3 standoffs and measure the underside lead clearance. D
 
 ## Board and build
 
-The **73.4 × 75.4 mm, four-layer board** uses broad power copper, Kelvin shunt sensing, an inner1 ground plane and an inner2 USB ground reference. Both USB ports face left. The TEC, probe and fan connectors are top-entry. The ten marked copper debug pads are excluded from the assembly BOM. The interlock transistors, both eFuses and fan PTC use underside placements. [PCB assembly inventory](docs/component-sourcing.csv)
+The **73.4 × 75.4 mm, four-layer board** uses broad power copper, Kelvin shunt sensing, an inner1 ground plane and an inner2 USB ground reference. Both USB ports face left. The TEC, probe and fan connectors are top-entry. The ten marked copper debug pads are excluded from the assembly BOM. Both eFuses and the fan PTC use underside placements. [PCB assembly inventory](docs/component-sourcing.csv)
 
 ```sh
 bun install --frozen-lockfile

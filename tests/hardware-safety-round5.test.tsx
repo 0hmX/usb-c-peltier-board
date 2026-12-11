@@ -30,7 +30,7 @@ test("PD input passes the initial 5 V contract and disconnects on overvoltage", 
   expect(pinGroupNets(nets, "U_PD_EFUSE.6"), "UVLO must use its external divider").toEqual(["PD_UVLO_SET"])
   expect(pinGroupNets(nets, "U_PD_EFUSE.5")).toEqual(input)
   expect(pinGroupNets(nets, "U_PD_EFUSE.17")).toEqual(output)
-  expect(pinGroupNets(nets, "U_PD.18")).toEqual(output)
+  expect(pinGroupNets(nets, "U_PD.1")).toEqual(output)
   for (const threshold of ["UVLO", "OVP"]) {
     const high = `R_PD_${threshold}_HIGH`, low = `R_PD_${threshold}_LOW`, set = [`PD_${threshold}_SET`]
     expect(pinGroupNets(nets, `${high}.1`)).toEqual(input)
