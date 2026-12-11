@@ -237,10 +237,12 @@ After architecture review, open the following as draft PRs, each based on the pr
 7. **Panel integration and fabrication.** Apply the panel investigation result, generated Gerber/NPTH/BOM/CPL checks, fab review and carrier/rail separation instructions. Confirm the intact-panel cable installation and depaneling method.
 8. **Firmware and host API.** Land mock-backed signed control and budget tests, PD and sensor drivers, status/profile migration, then run a first-article matrix for both polarities, shared budget, reset, detachment, STOP, shorts and thermal soak. Record synthetic and bench results separately.
 
-## Owner decisions for review
+## Decisions
 
-- Confirm the filtered bridge and the initial near-zero target of ±25 mA command steps on a 2 Ω reference. Decide what ripple and low-current efficiency are acceptable after the one-channel measurements.
-- Confirm SPR/PPS for initial operation and whether the same PCB should carry an EPR evaluation population once the raw-port and thermal checks pass. Decide whether AP33772S availability warrants early selection of HUSB238A or global sourcing.
-- Confirm default allocation and first fixture. A shared heatsink and fan require thermal coverage for both loads. Separate fixtures may need an additional fan or a separately powered fan with tach supervision.
-- Choose the shipped STOP harness and whether to fit the heartbeat supervisor. Confirm which external thermal contacts are supplied and how each bypass is labeled.
-- Confirm probe port count, default NTC/PT100 probe package, and whether individually selectable probe types justify four ADCs. Approve the 150 mm harness and module mounting envelopes after mechanical fit review.
+Chosen 2026-12-11 (owner delegated the choice to the recommended options):
+
+- **Converter:** topology B, filtered dual half-bridges per channel, with ±25 mA command steps on a 2 Ω reference as the near-zero target. Ripple and low-current efficiency limits are set after the one-channel measurements.
+- **PD:** release as SPR/PPS ≤21 V on AP33772S. The same PCB carries footprints and test points for an EPR evaluation population, enabled only after raw-port and thermal checks. HUSB238A stays the alternate if AP33772S stock fails.
+- **Cooling:** both TECs share one heatsink and fan by default, with the global power budget and one fan output with tach and PWM.
+- **Safety options:** the STOP harness is optional; the interlock input defaults to a fitted jumper. The hardware heartbeat (keep-alive) enable is fitted and can be bypassed with a solder jumper.
+- **Probes:** four probe ports, NTC by default, PT100 as a population option, read by two 24-bit ADCs (two ports each), not four.
