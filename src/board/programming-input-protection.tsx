@@ -28,13 +28,13 @@ export function ProgrammingInputProtection() {
     <BZT52C5V1S name="D_PROGRAM_OVP_EN" pcbX={-29.7} pcbY={-6.6} pcbRotation={90} layer="bottom"
       schX={-5.8} schY={-2} schRotation={270} schSheetName={programProtectionSheet}
       connections={{ pin1: "net.PROGRAM_OVP_EN", pin2: "net.GND" }} />
-    <Resistor0603 name="R_PROGRAM_OVLO_TOP" resistance="35.7k" pcbX={-27.4} pcbY={-9.25} pcbRotation={90} layer="bottom"
+    <Resistor0603 name="R_PROGRAM_OVLO_TOP" resistance="34.8k" pcbX={-27.4} pcbY={-9.25} pcbRotation={90} layer="bottom"
       schX={-7} schY={5} schSheetName={programProtectionSheet}
-      manufacturerPartNumber="RT0603BRE0735K7L" supplierPartNumbers={{ jlcpcb: ["C326749"] }}
+      manufacturerPartNumber="TD03G3482BT" supplierPartNumbers={{ jlcpcb: ["C667093"] }}
       connections={{ pin1: "net.PROGRAM_VBUS_RAW", pin2: "net.PROGRAM_OVLO" }} />
     <Resistor0603 name="R_PROGRAM_OVLO_BOTTOM" resistance="10k" pcbX={-27.25} pcbY={-6.05} pcbRotation={0} layer="bottom"
       schX={-3.8} schY={5} schRotation={270} schSheetName={programProtectionSheet}
-      manufacturerPartNumber="0603WAF1002T5E" supplierPartNumbers={{ jlcpcb: ["C25804"] }}
+      manufacturerPartNumber="RT0603BRD0710KL" supplierPartNumbers={{ jlcpcb: ["C95204"] }}
       connections={{ pin1: "net.PROGRAM_OVLO", pin2: "net.GND" }} />
     <Resistor0603 name="R_PROGRAM_ILIM" resistance="5.1k" pcbX={-27.5} pcbY={-16.8} pcbRotation={90} layer="bottom"
       schX={5} schY={-1} schRotation={270} schSheetName={programProtectionSheet}
