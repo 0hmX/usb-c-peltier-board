@@ -47,7 +47,7 @@ test("top silkscreen identifies power, probe wiring and safety controls", () => 
     "HOT SURFACES", "DISCONNECT USB BEFORE WIRING"]) {
     expect(labels).toContain(text)
   }
-  for (const label of ["1 3V3", "2 DATA", "3 GND", "4 NC", "PWR", "RUN", "RST", "FLT", "CLK", "DIO", "BOOT", "GND", "5V", "3V3", "SCL", "SDA"]) {
+  for (const label of ["1 3V3", "2 DATA", "3 GND", "4 NC", "PWR", "RUN", "RST", "FLT", "CLK", "DIO", "BOOT", "BOOTSEL", "GND", "5V", "3V3", "SCL", "SDA"]) {
     expect(labels).toContain(label)
   }
 })
