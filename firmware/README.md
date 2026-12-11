@@ -26,9 +26,10 @@ The host tool selects a single connected driver and checks its STATUS response b
 | Command | Behavior |
 |---|---|
 | `SET 12000 5500` | Set requested millivolt and milliamp ceilings atomically after STOP |
-| `MODE FIXED` / `MODE TEMP` | Select fixed CC/CV or closed-loop cooling after STOP |
+| `MODE FIXED` / `MODE TEMP` | Select fixed CC/CV or closed-loop heating and cooling after STOP |
+| `POLARITY COOL` / `POLARITY HEAT` | Select FIXED direction. While FIXED is running, the bridge changes direction after the current reaches zero |
 | `TARGET 18.25` | Set the COLD target in 0.01 °C steps. Accepts −55 to 125 °C and reports `OK TARGET CLAMPED <C>` for values outside the selected TEMP range, which defaults to 10–50 °C. Changes take effect on the next TEMP sample |
-| `GAINS 300 5` | Set integer Kp and Ki after STOP. The locked ranges are 0–2000 mA/°C and 1–200 mA/(°C·s) |
+| `GAINS 300 5 100` | Set Kp, Ki and optional Kd after STOP. With two arguments, Kd keeps its selected value |
 | `LIMITS …` | Edit setup limits after STOP. See [setup limit commands](#setup-limits) |
 | `UNLOCK LIMITS` / `LOCK LIMITS` | Enable extended setup ranges after STOP, or relock once all values are within the default safe band |
 | `SAVE` | Save the current profile while OFF and acknowledge after flash readback |
@@ -51,7 +52,7 @@ The output starts OFF after every reset. USB STOP or a fault switches it off. On
 
 GP12 LOW reports an eFuse trip while PD is qualified, even when the input voltage drops on the same poll. GP13 reports converter enable. A mismatch stops output. By default, current or voltage must match the commanded output after settling. When already OFF, firmware waits for stored voltage to discharge before allowing RUN.
 
-POWER indicates logic supply. During output, RUN is solid at 90 W or above and slow-blinks below 90 W. FAULT slow-blinks for a weak, missing or fan-incompatible contract. Other faults light FAULT steadily. Normal current limiting is permitted (`cc=1`). Voltage is regulated before the 10 mΩ shunt, so load voltage is approximately 10 mV lower per ampere.
+POWER indicates logic supply. During output, RUN is solid when the TEC budget is 80 W or more (a 100 W charger gives 85 W) and slow-blinks below that (a 65 W charger gives about 54 W). FAULT slow-blinks for a weak, missing or fan-incompatible contract. Other faults light FAULT steadily. Normal current limiting is permitted (`cc=1`). Voltage is regulated before the 10 mΩ shunt, so load voltage is approximately 10 mV lower per ampere.
 
 RP2040 has no factory VREFINT calibration equivalent. Conversions explicitly assume **3300 mV ADC_AVDD**; LDO, filter, ADC, shunt, and divider tolerances make readings approximate. Measure ADC_AVDD and change `PD_ADC_REFERENCE_MV` if calibration is needed. Current limiting uses the converter’s analog loop. The firmware reports `LIMIT` if the voltage or current average exceeds its commanded limit in two consecutive four-sample windows. The voltage margin is 600 mV and the current margin is the greater of 175 mA or 10% of the commanded current. The default PD voltage check requires a measured input within 10% of the confirmed contract and inside the configured absolute window. GP2 directly controls converter EN. PROGRAM attachment uses its ADC3 reading with **4.2 V attach / 3.8 V detach** hysteresis, so a self-powered board keeps D+ disconnected when PROGRAM VBUS is absent.
 
@@ -72,15 +73,19 @@ The sensor's initial +85 °C register is withheld until a conversion is observed
 .venv/bin/python host/control.py target 17.50
 ```
 
-Use `--mode fixed` to save a fixed CC/CV profile. Without `--mode`, `configure` retains the selected mode. The factory mode is FIXED. TEMP defaults to 20 °C, Kp 300 mA/°C, and Ki 5 mA/(°C·s). The gains are starting values for bench tuning. A live target change takes effect without a flash write. To persist it, STOP and then SAVE. FIXED reports `COLD_FLOOR` below the selected floor, which defaults to 10 °C. TEMP uses the selected target range. Condensation remains possible above 10 °C when the ambient dew point is higher.
+FIXED defaults to COOL. Use `--polarity heat` when saving a heating profile, or run `host/control.py polarity heat` to change direction on the board. Both HOT and COLD over-temperature cutoffs and the required probe checks apply during heating and cooling.
 
-The PI controller steps on each successful COLD conversion, roughly once per second. The default demand slew is 100 mA/s. The controller limits integration at the slew and current bounds. At 0.50 A demand and above, drive uses CC/CV with the current rounded down in 50 mA steps. With a saved profile present, TEMP uses the lower of the current and saved setting for each electrical ceiling.
+TEMP maintains the temperature at the **COLD** probe. The PID error is measured temperature minus target. **Positive demand cools, negative demand heats.** The default target is 20 °C. Set the usable target range with `LIMITS TEMP <min_c> <max_c>`. The defaults are 10–50 °C. A live TARGET change applies on the next COLD sample. STOP and SAVE to store it for the next boot.
+
+The controller updates after each valid COLD conversion, about once per second. The default gains are Kp **300 mA/°C**, Ki **5 mA/(°C·s)** and Kd **100 mA·s/°C**. The derivative uses a filtered change in the measured temperature. The drive starts at a magnitude of 100 mA demand and returns to zero below 50 mA. This hysteresis keeps small demand changes around zero from switching the bridge. With a saved profile, TEMP uses the lower of the live and saved voltage and current ceilings.
+
+To reverse direction, firmware ramps the current limit down to zero and switches off the converter. It checks that measured current stays below **50 mA for at least 100 ms**. Then it drives GP14 (BRIDGE_EN) LOW, waits 20 ms, and sets GP11 (TEC_DIR). It waits another 20 ms, restores GP14 HIGH, then lets the gates settle for 20 ms before ramping current up. A reading of 50 mA or more or a gap over 50 ms restarts the zero-current check. Verify the gate delays and zero-current reading on the assembled board. [Vishay gate-driver datasheet](https://www.vishay.com/docs/83469/vom1271.pdf)
 
 The TPS55289 datasheet §7.6.2 puts the current limit and its enable bit in one read/write byte, register `02h`. Firmware updates it with the enable bit set in a single-byte transaction (§7.5.6) and verifies the byte by readback. The voltage reference uses ordered `00h` then `01h` writes (§7.6.1). Live updates bound intermediate register values, reduce current before raising the reference when the budget requires it, and wait for a falling output to settle before granting more current. Any write or readback failure reports `BUS` and drops EN through the permission GPIO. [TI datasheet](https://www.ti.com/lit/ds/symlink/tps55289.pdf) · [TI evaluation guide §4.4, steps 5–6](https://www.ti.com/lit/pdf/slvucf2#page=8)
 
-For positive demand below 0.50 A, TEMP keeps the current limit at 0.50 A and tapers the voltage reference using the measured load estimate down to the first DAC step at or above 0.8 V. The minimum delivered current depends on the TEC and its temperature gradient. Zero demand disables output. STOP and faults drop permission. If converter permission was active when a fault occurred, firmware also attempts a bounded MODE_OFF write after dropping permission. TPS55289 current-sense accuracy is specified only from 2 V at ISN. Validate regulation, sensed current and short/open-load behavior on the bench below 2 V. [TI datasheet](https://www.ti.com/lit/ds/symlink/tps55289.pdf)
+For nonzero demand below 0.50 A in either direction, TEMP tapers the voltage reference and caps current at 0.50 A. It uses the measured load estimate to taper down to the first DAC step at or above 0.8 V. The minimum delivered current depends on the TEC and its temperature gradient. Zero demand disables output. STOP and faults switch off the converter and bridge. If converter permission was active when a fault occurred, firmware also attempts a bounded MODE_OFF write after dropping permission. TPS55289 current-sense accuracy is specified only from 2 V at ISN. Validate regulation, sensed current and short/open-load behavior on the bench below 2 V. [TI datasheet](https://www.ti.com/lit/ds/symlink/tps55289.pdf)
 
-In STATUS, `active` indicates an armed session, including zero TEMP demand with `run=0`. `mode`, `target_c`, `kp`, `ki`, and `limits` describe the selected profile. `drive_ma` reports the programmed current limit while OE is on, or zero while off. `demand_ma` reports TEMP demand. The legacy `duty_pct` field reports demand as a percentage of 0.50 A, capped at 100%. STOP ends the session before changing mode, ceilings, gains or setup limits, or writing flash.
+In STATUS, `active` indicates an armed session, including zero TEMP demand with `run=0`. `mode`, `polarity`, `target_c`, `kp`, `ki`, `kd`, and `limits` describe the selected profile. `direction` reports GP11. `drive_ma` reports the programmed current limit while OE is on, or zero while off. `demand_ma` reports signed TEMP demand. The legacy `duty_pct` field reports demand magnitude as a percentage of 0.50 A, capped at 100%. STOP ends the session before changing mode, ceilings, gains or setup limits, or writing flash.
 
 The fixed **12 V fan output** is powered from qualified PD independently of TEC RUN/STOP. The default REQUIRED mode expects two pulses per revolution and checks four consecutive 500 ms windows in the **600–4400 RPM** range. With the default window, both pulse phases must last at least 1.5 ms and periods must be 6.5–52.5 ms. Pulse counts allow one edge of quantization at the floor. The pulse filter follows changes to the REQUIRED window. ANY requires recurring tach pulses with both phases at least 100 µs and a complete pulse within one second. OFF bypasses tach qualification. Loss of tach qualification in REQUIRED or ANY during an active session reports `FAN_FAULT`. STATUS reports qualification as `fan_ready`; OFF reports it as satisfied. PWM is unwired. The board specifies a continuous fan budget of **3.6 W (12 V / 0.30 A)**.
 
@@ -91,15 +96,15 @@ Send `STOP` before changing protections, `SET`, gains, or the lock state. This a
 | Command | Default | Unlocked range or behavior |
 |---|---|---|
 | `LIMITS HOT <cutoff_c>` | 55 °C | −55 to 125 °C |
-| `LIMITS COLD <fixed_floor_c> <cutoff_c>` | 10 °C / 50 °C | −55 to 125 °C. Floor below cutoff while both checks are on |
+| `LIMITS COLD <cutoff_c>` | 50 °C | −55 to 125 °C |
 | `LIMITS TEMP <min_c> <max_c>` | 10 to 50 °C | −55 to 125 °C, min ≤ max. With COLD-CUTOFF on, max ≤ COLD cutoff |
 | `LIMITS FAN REQUIRED <min_rpm> <max_rpm>` | 600–4400 RPM | 1–65535 RPM, min < max |
 | `LIMITS FAN ANY` or `LIMITS FAN OFF` | REQUIRED | ANY requires recurring tach pulses. OFF waives tach supervision |
 | `LIMITS BUDGET <margin_pct> <reserve_mw>` | `12 3000` | 0–100% margin and 0–65535 mW reserve |
 | `LIMITS PD <min_mv> <max_mv> [qualify_ms]` | `4500 22000 1000` | 0–65535 mV and ms, min ≤ max. Omit the delay to keep the current value |
 | `LIMITS PROBES <age_ms> <failures>` | `2000 2` | 0–65535 ms and 0–255 consecutive failures. A zero value disables that invalidation rule |
-| `LIMITS CONTROL <slew_ma_per_s> <temp_floor_ma>` | `500 500` | 0–65535 mA/s and 0–6350 mA in 50 mA steps. Zero slew removes the rate cap. Zero floor disables voltage tapering below a current floor |
-| `GAINS <kp> <ki>` | `300 5` | 0–65535 per gain. Zero Ki selects proportional control |
+| `LIMITS CONTROL <slew_ma_per_s> <temp_floor_ma>` | `500 500` | 0–65535 mA/s and 0–6350 mA in 50 mA steps. Zero slew removes the normal rate cap. Reversal still ramps down at 500 mA/s in that case. Zero floor disables low-current voltage tapering |
+| `GAINS <kp> <ki> [kd]` | `300 5 100` | 0–65535 per gain. Locked limits are Kp 0–2000, Ki 1–200, Kd 0–2000 |
 
 Use `LIMITS CHECK <name> ON` or `OFF` for these switches. All default to ON.
 
@@ -111,7 +116,7 @@ Use `LIMITS CHECK <name> ON` or `OFF` for these switches. All default to ON.
 | `INPUT-EFUSE` | Ignores the eFuse fault GPIO. The hardware eFuse still disconnects on a trip |
 | `DELIVERY`, `DRIVER-FAULT` | Skips the ADC open/short or collapsed-output check, or the converter fault pin and status checks, respectively. The converter's hardware protections still act |
 | `OUTPUT-PRESENT`, `OUTPUT-LIMIT` | Skips OFF-state voltage/current detection or sustained excess above the applied limits, respectively |
-| `HOT-CUTOFF`, `COLD-CUTOFF`, `COLD-FLOOR` | Waives the respective fresh-reading temperature trip |
+| `HOT-CUTOFF`, `COLD-CUTOFF` | Waives the respective fresh-reading temperature trip |
 | `PROBES` | Allows missing or stale readings in FIXED. TEMP still requires usable COLD readings to control temperature |
 | `CORE0-STALL` | Allows output to remain armed if USB and user code stop making progress |
 
@@ -124,11 +129,9 @@ Use `LIMITS CHECK <name> ON` or `OFF` for these switches. All default to ON.
 
 STATUS reports numeric values in `limits`, including `unlocked` and the selected `fan_mode`. Fields ending in `_cc` use hundredths of a degree Celsius. `checks` reports each switch as 0 or 1 and `overrides` lists changed numeric groups, including SET or GAINS outside their locked bands. `saved` reports whether a valid flash profile exists. STATUS shows current RAM settings, including unsaved edits.
 
-The legacy `ALLOW-SUBAMBIENT ON` command sets the FIXED floor to −55 °C after unlocking. `OFF` restores 10 °C. The host `configure --allow-subambient` option still sends this command and saves the profile.
-
 ## Saved profile and flash safety
 
-SAVE writes a CRC32-checked 96-byte v6 record to the final **4 KiB sector**, offset `0x00FFF000` / XIP address `0x10FFF000`. It stores ceilings, mode, target, gains, setup limits and lock state. Firmware reads valid v1–v6 profiles. Legacy fixed-input current settings are replaced by the negotiated contract. The next SAVE writes the selected settings. The firmware checks for the expected JEDEC ID (**EF 40 18**) before reading or saving a profile.
+SAVE writes a CRC32-checked 96-byte v7 record to the final **4 KiB sector**, offset `0x00FFF000` / XIP address `0x10FFF000`. It stores ceilings, mode, fixed polarity, target, gains, setup limits and lock state. Firmware reads valid v1–v7 profiles. Older profiles use COOL and the default derivative gain. Legacy fixed-input current settings are replaced by the negotiated contract. The next SAVE writes the selected settings. The firmware checks for the expected JEDEC ID (**EF 40 18**) before reading or saving a profile.
 
 Permission is LOW during writes. Core1 uses the SDK flash lockout to pause core0 in RAM while XIP is suspended. If core0 cannot acknowledge within 25 ms, core1 skips the write. Core1 refreshes its 500 ms watchdog around erase/program and verifies readback before acknowledging a save. After a write it restarts tach sampling to exclude the interrupt blackout. The next full window revalidates prior fan qualification, with up to one second allowed for a fresh ANY-mode pulse. Native tests inject synthetic ADC, EN, tach, temperature and flash signals. Bench verification is pending for the revised PCB, sensor response, tach timing, output discharge, power cuts and thermal behavior.
 
@@ -195,7 +198,7 @@ The build's custom board header is `include/general_pd_rp2040.h`.
 | RUN / FAULT LEDs, active HIGH | GP6 / 8; GP7 / 9 |
 | HOT / COLD 1-Wire DATA | GP8 / 11; GP9 / 12 |
 | FAN_TACH, open collector with 22 kΩ board pull-up to 3V3 | GP10 / 13 |
-| TEC_DIR, LOW for cooling | GP11 / 14 |
+| TEC_DIR, LOW for cooling and HIGH for heating | GP11 / 14 |
 | eFuse FLT, active LOW | GP12 / 15 |
 | Converter enable readback | GP13 / 16 |
 | Bridge enable, active HIGH | GP14 / 17 |
@@ -208,6 +211,6 @@ The build's custom board header is `include/general_pd_rp2040.h`.
 | SWCLK / SWDIO / MCU_RUN | Pins 24 / 25 / 26 |
 | BOOTSEL through 1 kΩ | QSPI_SS, pin 56 |
 
-RUN checks PD, fan and probe readiness, then enables the converter and verifies its settings by readback. FIXED ramps up from zero. TEMP drives it when cooling is requested. A fault switches off both the converter and bridge. USB detach leaves an operating output running on PD.
+RUN checks PD, fan and probe readiness, then enables the converter and verifies its settings by readback. FIXED ramps up from zero. TEMP drives it when heating or cooling is requested. A fault switches off both the converter and bridge. USB detach leaves an operating output running on PD.
 
-Primary references: [official Pico SDK 2.2.0](https://github.com/raspberrypi/pico-sdk/tree/2.2.0), [RP2040 datasheet](https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf), [official hardware design guide](https://datasheets.raspberrypi.com/rp2040/hardware-design-with-rp2040.pdf), [ROM USB and scratch-register source](https://github.com/raspberrypi/pico-bootrom-rp2040/blob/ef22cd8ede5bc007f81d7f2416b48db90f313434/bootrom/bootrom_main.c), [watchdog source](https://github.com/raspberrypi/pico-sdk/blob/2.2.0/src/rp2_common/hardware_watchdog/watchdog.c), [TI converter datasheet](https://www.ti.com/lit/ds/symlink/tps55289.pdf), [Analog Devices DS18B20 datasheet](https://www.analog.com/media/en/technical-documentation/data-sheets/ds18b20.pdf). USB uses a development VID/PID. The firmware implements fixed-polarity voltage and current regulation with both probe cutoffs and fan supervision.
+Primary references: [official Pico SDK 2.2.0](https://github.com/raspberrypi/pico-sdk/tree/2.2.0), [RP2040 datasheet](https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf), [official hardware design guide](https://datasheets.raspberrypi.com/rp2040/hardware-design-with-rp2040.pdf), [ROM USB and scratch-register source](https://github.com/raspberrypi/pico-bootrom-rp2040/blob/ef22cd8ede5bc007f81d7f2416b48db90f313434/bootrom/bootrom_main.c), [watchdog source](https://github.com/raspberrypi/pico-sdk/blob/2.2.0/src/rp2_common/hardware_watchdog/watchdog.c), [TI converter datasheet](https://www.ti.com/lit/ds/symlink/tps55289.pdf), [Analog Devices DS18B20 datasheet](https://www.analog.com/media/en/technical-documentation/data-sheets/ds18b20.pdf). USB uses a development VID/PID. The firmware implements reversible voltage and current regulation with both probe cutoffs and fan supervision.

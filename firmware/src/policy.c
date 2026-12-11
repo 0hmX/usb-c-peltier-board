@@ -3,8 +3,8 @@
 
 static const pd_setup_limits default_limits = {
   .hot_cutoff_cc = PD_HOT_DEFAULT_CC,
-  .cold_floor_cc = PD_FLOOR_DEFAULT_CC, .cold_cutoff_cc = PD_COLD_DEFAULT_CC,
-  .temp_min_cc = PD_FLOOR_DEFAULT_CC, .temp_max_cc = PD_COLD_DEFAULT_CC,
+  .cold_cutoff_cc = PD_COLD_DEFAULT_CC,
+  .temp_min_cc = PD_TEMP_MIN_DEFAULT_CC, .temp_max_cc = PD_COLD_DEFAULT_CC,
   .fan_mode = PD_FAN_REQUIRED, .fan_min_rpm = 600, .fan_max_rpm = 4400,
 };
 
@@ -13,27 +13,30 @@ const char *const pd_check_names[PD_CHECK_COUNT] = {
   [PD_CHECK_DELIVERY] = "delivery", [PD_CHECK_DRIVER_FAULT] = "driver-fault",
   [PD_CHECK_OUTPUT_PRESENT] = "output-present", [PD_CHECK_OUTPUT_LIMIT] = "output-limit",
   [PD_CHECK_HOT_CUTOFF] = "hot-cutoff", [PD_CHECK_COLD_CUTOFF] = "cold-cutoff",
-  [PD_CHECK_COLD_FLOOR] = "cold-floor", [PD_CHECK_PROBES] = "probes",
+  [PD_CHECK_PROBES] = "probes",
   [PD_CHECK_INPUT_EFUSE] = "input-efuse", [PD_CHECK_CORE0_STALL] = "core0-stall",
 };
 static const pd_runtime_limits default_runtime = {
   .checks = PD_PROFILE_CHECK_MASK,
   .margin_pct = 12, .reserve_mw = 3000,
   .pd_min_mv = 4500, .pd_max_mv = 22000, .pd_qualify_ms = PD_SESSION_QUALIFY_MS,
-  .slew_ma_per_s = 500, .temp_drive_floor_ma = PD_MIN_MA,
+  .slew_ma_per_s = PD_DEFAULT_SLEW_MA_PER_S, .temp_drive_floor_ma = PD_MIN_MA,
   .probe_age_ms = PD_PROBE_AGE_MS, .probe_failures = PD_PROBE_FAILURES,
 };
 
 void pd_defaults(pd_settings *s) {
   *s = (pd_settings){.voltage_mv = PD_DEFAULT_MV, .current_ma = PD_DEFAULT_MA,
     .mode = PD_MODE_FIXED, .target_centi_c = 2000, .kp_ma_per_c = 300, .ki_ma_per_c_s = 5,
+    .kd_ma_s_per_c = PD_DEFAULT_KD,
     .limits = default_limits, .runtime = default_runtime};
 }
 bool pd_electrical_in_band(uint16_t mv, uint16_t ma) {
   return mv >= PD_MIN_MV && mv <= PD_MAX_MV && ma >= PD_MIN_MA && ma <= PD_MAX_MA &&
          mv % 100u == 0u && ma % 50u == 0u;
 }
-bool pd_gains_in_band(uint16_t kp, uint16_t ki) { return kp <= PD_MAX_KP && ki && ki <= PD_MAX_KI; }
+bool pd_gains_in_band(uint16_t kp, uint16_t ki, uint16_t kd) {
+  return kp <= PD_MAX_KP && ki && ki <= PD_MAX_KI && kd <= PD_MAX_KD;
+}
 static bool temperature_valid(int16_t cc) { return cc >= PD_PROBE_MIN_CC && cc <= PD_PROBE_MAX_CC; }
 
 bool pd_settings_valid(const pd_settings *s) {
@@ -42,12 +45,11 @@ bool pd_settings_valid(const pd_settings *s) {
   return s->voltage_mv >= PD_MIN_REF_MV && s->voltage_mv <= PD_MAX_REF_MV &&
          s->current_ma <= PD_MAX_REF_MA && s->current_ma % 50u == 0u &&
          (s->mode == PD_MODE_FIXED || s->mode == PD_MODE_TEMP) &&
-         temperature_valid(l->hot_cutoff_cc) && temperature_valid(l->cold_floor_cc) &&
+         (s->polarity == PD_POLARITY_COOL || s->polarity == PD_POLARITY_HEAT) &&
+         temperature_valid(l->hot_cutoff_cc) &&
          temperature_valid(l->cold_cutoff_cc) && temperature_valid(l->temp_min_cc) &&
          temperature_valid(l->temp_max_cc) && l->temp_min_cc <= l->temp_max_cc &&
          (!pd_check_enabled(s, PD_CHECK_COLD_CUTOFF) || l->temp_max_cc <= l->cold_cutoff_cc) &&
-         (!(pd_check_enabled(s, PD_CHECK_COLD_CUTOFF) && pd_check_enabled(s, PD_CHECK_COLD_FLOOR)) ||
-          l->cold_floor_cc < l->cold_cutoff_cc) &&
          s->target_centi_c == pd_clamp_target(l, s->target_centi_c) &&
          l->fan_mode <= PD_FAN_OFF && l->fan_min_rpm && l->fan_min_rpm < l->fan_max_rpm &&
          r->pd_min_mv <= r->pd_max_mv && r->margin_pct <= 100 &&
@@ -58,7 +60,7 @@ bool pd_defaults_band(const pd_settings *s) {
   const pd_setup_limits *l = &s->limits;
   const pd_runtime_limits *r = &s->runtime, *dr = &default_runtime;
   if (!pd_electrical_in_band(s->voltage_mv, s->current_ma) ||
-      !pd_gains_in_band(s->kp_ma_per_c, s->ki_ma_per_c_s) ||
+      !pd_gains_in_band(s->kp_ma_per_c, s->ki_ma_per_c_s, s->kd_ma_s_per_c) ||
       s->core0_stall_disabled || r->checks != dr->checks || r->reserve_mw < dr->reserve_mw ||
       r->margin_pct < dr->margin_pct || r->pd_min_mv < dr->pd_min_mv ||
       r->pd_max_mv > dr->pd_max_mv || r->pd_qualify_ms < dr->pd_qualify_ms ||
@@ -67,7 +69,7 @@ bool pd_defaults_band(const pd_settings *s) {
       !r->probe_failures || r->probe_failures > dr->probe_failures) return false;
   const pd_setup_limits *d = &default_limits;
   return l->hot_cutoff_cc <= d->hot_cutoff_cc && l->cold_cutoff_cc <= d->cold_cutoff_cc &&
-         l->cold_floor_cc >= d->cold_floor_cc && l->temp_min_cc >= d->temp_min_cc &&
+         l->temp_min_cc >= d->temp_min_cc &&
          l->temp_max_cc <= d->temp_max_cc && l->fan_mode == PD_FAN_REQUIRED &&
          l->fan_min_rpm >= d->fan_min_rpm && l->fan_max_rpm <= d->fan_max_rpm;
 }

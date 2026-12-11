@@ -10,7 +10,7 @@ import time
 
 LIMIT_GROUPS = {
     "hot": ("hot_cutoff_cc",),
-    "cold": ("cold_floor_cc", "cold_cutoff_cc"),
+    "cold": ("cold_cutoff_cc",),
     "temp": ("temp_min_cc", "temp_max_cc"),
     "fan": ("fan_min_rpm", "fan_max_rpm"),
     "budget": ("margin_pct", "reserve_mw"),
@@ -20,7 +20,7 @@ LIMIT_GROUPS = {
 }
 CHECK_NAMES = frozenset((
     "budget", "pd-window", "fan-voltage", "delivery", "driver-fault",
-    "output-present", "output-limit", "hot-cutoff", "cold-cutoff", "cold-floor", "probes",
+    "output-present", "output-limit", "hot-cutoff", "cold-cutoff", "probes",
     "input-efuse", "core0-stall",
 ))
 LIMIT_BOUNDS = {
@@ -94,17 +94,27 @@ def limit_command(group, values):
     return " ".join((prefix, *rendered))
 
 
-def gains_command(kp, ki, *, unlocked=False):
+def gains_command(*gains, unlocked=False):
+    if len(gains) not in (2, 3):
+        raise ValueError("Use KP KI [KD]")
+    kp, ki = gains[:2]
+    kd = gains[2] if len(gains) == 3 else 0
     if unlocked:
-        if not 0 <= kp <= 65535 or not 0 <= ki <= 65535:
+        if any(not 0 <= gain <= 65535 for gain in gains):
             raise ValueError("Unlocked gains must be between 0 and 65535")
-    elif not 0 <= kp <= 2000 or not 1 <= ki <= 200:
-        raise ValueError("Kp must be 0–2000 mA/°C and Ki must be 1–200 mA/(°C·s)")
-    return f"GAINS {kp} {ki}"
+    elif not (0 <= kp <= 2000 and 1 <= ki <= 200 and 0 <= kd <= 2000):
+        raise ValueError("Kp must be 0–2000 mA/°C, Ki 1–200 mA/(°C·s), and Kd 0–2000 mA·s/°C")
+    return "GAINS " + " ".join(map(str, gains))
+
+
+def polarity_command(polarity):
+    if polarity not in ("cool", "heat"):
+        raise ValueError("Polarity must be cool or heat")
+    return f"POLARITY {polarity.upper()}"
 
 
 def configure_commands(voltage, current, run=False, *, mode=None, target=None, gains=None,
-                       allow_subambient=None, unlock_limits=False):
+                       polarity=None, unlock_limits=False):
     result = ["STOP"]
     if unlock_limits:
         if not 0 <= voltage <= 65535 or not 0 <= current <= 65535:
@@ -120,14 +130,12 @@ def configure_commands(voltage, current, run=False, *, mode=None, target=None, g
         if mode not in ("fixed", "temp"):
             raise ValueError("Mode must be fixed or temp")
         result.append(f"MODE {mode.upper()}")
+    if polarity is not None:
+        result.append(polarity_command(polarity))
     if target is not None:
         result.append(target_command(target))
     if gains is not None:
         result.append(gains_command(*gains, unlocked=unlock_limits))
-    if allow_subambient is not None:
-        if allow_subambient not in ("on", "off"):
-            raise ValueError("Allow subambient must be on or off")
-        result.append(f"ALLOW-SUBAMBIENT {allow_subambient.upper()}")
     result.append("SAVE")
     if run:
         result.append("RUN")
@@ -158,7 +166,7 @@ def parse_status(text):
         raise ValueError("The selected serial port is not a compatible PD driver")
     faults = {"NONE", "ADC", "PD", "SETTINGS", "BUS", "LOAD", "LIMIT", "SAVE",
               "OVERTEMP", "HOT_SENSOR", "COLD_SENSOR", "COLD_OVERTEMP", "FAN_FAULT",
-              "STOP", "COLD_FLOOR", "DRIVER_EN_SENSE", "OUTPUT_LOST", "OUTPUT_PRESENT",
+              "STOP", "DRIVER_EN_SENSE", "OUTPUT_LOST", "OUTPUT_PRESENT",
               "INPUT_EFUSE", "CORE0_STALL", "CHARGER_WEAK", "FAN_VOLTAGE"}
     fault = result["fault"]
     if not isinstance(fault, str) or fault not in faults:
@@ -177,13 +185,18 @@ def parse_status(text):
                 raise ValueError(f"Invalid {name} temperature")
         elif temperature is not None:
             raise ValueError(f"Invalid {name} probe must report null temperature")
-    for name in ("fan_ready", "stopped", "allow_subambient"):
+    for name in ("fan_ready", "stopped"):
         if name in result and (type(result[name]) is not int or result[name] not in (0, 1)):
             raise ValueError(f"Invalid {name} value")
     has_overrides = "checks" in result or "overrides" in result
     thermal_bounds = {"active": (0, 1), "kp": (0, 65535 if has_overrides else 2000),
                       "ki": (0, 65535) if has_overrides else (1, 200),
-                      "drive_ma": (0, 6350), "demand_ma": (0, 6350), "duty_pct": (0, 100)}
+                      "drive_ma": (0, 6350), "demand_ma": (-6350, 6350), "duty_pct": (0, 100)}
+    if "kd" in result:
+        thermal_bounds["kd"] = (0, 65535 if has_overrides else 2000)
+    if result.keys() & {"polarity", "direction"}:
+        if result.get("polarity") not in ("COOL", "HEAT") or result.get("direction") not in ("COOL", "HEAT"):
+            raise ValueError("Invalid driver polarity")
     if result.keys() & (thermal_bounds.keys() | {"mode", "target_c"}):
         if result.get("mode") not in ("FIXED", "TEMP"):
             raise ValueError("Invalid driver mode")
@@ -215,8 +228,6 @@ def parse_status(text):
                 raise ValueError(f"Invalid setup limit {name}")
         if (limits["temp_min_cc"] > limits["temp_max_cc"] or
                 (checks.get("cold-cutoff", 1) and limits["temp_max_cc"] > limits["cold_cutoff_cc"]) or
-                (checks.get("cold-cutoff", 1) and checks.get("cold-floor", 1) and
-                 limits["cold_floor_cc"] >= limits["cold_cutoff_cc"]) or
                 limits["fan_min_rpm"] >= limits["fan_max_rpm"]):
             raise ValueError("Inconsistent setup limits")
         if has_overrides and (limits["pd_min_mv"] > limits["pd_max_mv"] or limits["temp_drive_floor_ma"] % 50):
@@ -247,12 +258,12 @@ def main():
     configure.add_argument("--run", action="store_true", help="Start now when power and required probes are ready")
     configure.add_argument("--mode", choices=("fixed", "temp"))
     configure.add_argument("--target", help="Cold-side target in Celsius")
-    configure.add_argument("--allow-subambient", choices=("on", "off"),
-                           help="Legacy FIXED floor toggle. ON on current firmware requires unlock-limits first")
-    configure.add_argument("--gains", nargs=2, type=int, metavar=("KP", "KI"))
+    configure.add_argument("--polarity", choices=("cool", "heat"))
+    configure.add_argument("--gains", nargs="+", type=int, metavar="GAIN", help="KP KI [KD]")
     commands.add_parser("mode").add_argument("mode", choices=("fixed", "temp"))
+    commands.add_parser("polarity").add_argument("polarity", choices=("cool", "heat"))
     commands.add_parser("target").add_argument("target", help="Cold-side target in Celsius")
-    commands.add_parser("gains").add_argument("gains", nargs=2, type=int, metavar=("KP", "KI"))
+    commands.add_parser("gains").add_argument("gains", nargs="+", type=int, metavar="GAIN", help="KP KI [KD]")
     limits = commands.add_parser("limits", help="Edit a setup limit while the driver is stopped")
     limits.add_argument("group", choices=(*LIMIT_GROUPS, "check"))
     limits.add_argument("values", nargs="+", metavar="VALUE",
@@ -266,9 +277,11 @@ def main():
         if args.action == "configure":
             selected = configure_commands(args.voltage, args.current, args.run,
                                           mode=args.mode, target=args.target, gains=args.gains,
-                                          allow_subambient=args.allow_subambient, unlock_limits=args.unlock_limits)
+                                          polarity=args.polarity, unlock_limits=args.unlock_limits)
         elif args.action == "mode":
             selected = [f"MODE {args.mode.upper()}"]
+        elif args.action == "polarity":
+            selected = [polarity_command(args.polarity)]
         elif args.action == "target":
             selected = [target_command(args.target)]
         elif args.action == "gains":
@@ -297,6 +310,8 @@ def main():
                 return 0
             if "mode" not in identity and any(cmd.startswith(("MODE ", "TARGET ", "GAINS ")) for cmd in selected):
                 raise ValueError("This firmware lacks temperature control")
+            if "polarity" not in identity and any(cmd.startswith("POLARITY ") for cmd in selected):
+                raise ValueError("This firmware lacks polarity control")
             if args.action in ("limits", "unlock-limits", "lock-limits") and "limits" not in identity:
                 raise ValueError("This firmware lacks runtime setup limits")
             if "checks" not in identity and (

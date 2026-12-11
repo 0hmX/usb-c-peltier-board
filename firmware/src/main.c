@@ -34,11 +34,15 @@
 #define OUTPUT_BAD_MS 250u
 #define OUTPUT_GOOD_RESET_MS 2000u
 #define READBACK_SETTLE_MS 15u
+#define BRIDGE_ZERO_MA 50u
+#define BRIDGE_ZERO_MS 100u
+#define BRIDGE_SAMPLE_GAP_MS 50u
+#define BRIDGE_GATE_SETTLE_MS 20u
 #define LIMIT_WINDOW_SAMPLES 4u
 #define I2C_TIMEOUT_US 10000u
 #define MODE_OFF_TIMEOUT_US 1000u
 #define MIN_TEC_BUDGET_UW 5000000u
-#define FULL_TEC_BUDGET_UW 90000000u
+#define FULL_TEC_BUDGET_UW 80000000u /* 100 W charger: 100 x 0.88 - 3 = 85 W; 65 W charger: 54 W. */
 #define CORE0_STALL_MS 2000u
 #define FLASH_LOCKOUT_MS 25u
 #define PROFILE_OFFSET (PD_PROFILE_ADDRESS - XIP_BASE)
@@ -52,7 +56,7 @@ _Static_assert(sizeof(pd_profile) <= FLASH_PAGE_SIZE, "Profile fits one flash pa
 typedef enum {
   FAULT_NONE, FAULT_ADC, FAULT_PD, FAULT_SETTINGS, FAULT_BUS, FAULT_LOAD,
   FAULT_LIMIT, FAULT_SAVE, FAULT_OVERTEMP, FAULT_HOT_SENSOR, FAULT_COLD_SENSOR,
-  FAULT_COLD_OVERTEMP, FAULT_FAN, FAULT_STOP, FAULT_COLD_FLOOR, FAULT_DRIVER_EN,
+  FAULT_COLD_OVERTEMP, FAULT_FAN, FAULT_STOP, FAULT_DRIVER_EN,
   FAULT_OUTPUT_LOST, FAULT_OUTPUT_PRESENT, FAULT_INPUT_EFUSE, FAULT_CORE0_STALL,
   FAULT_CHARGER_WEAK, FAULT_FAN_VOLTAGE
 } fault_code;
@@ -62,7 +66,7 @@ static const char *const fault_names[] = {
   [FAULT_LIMIT] = "LIMIT", [FAULT_SAVE] = "SAVE", [FAULT_OVERTEMP] = "OVERTEMP",
   [FAULT_HOT_SENSOR] = "HOT_SENSOR", [FAULT_COLD_SENSOR] = "COLD_SENSOR",
   [FAULT_COLD_OVERTEMP] = "COLD_OVERTEMP", [FAULT_FAN] = "FAN_FAULT",
-  [FAULT_STOP] = "STOP", [FAULT_COLD_FLOOR] = "COLD_FLOOR",
+  [FAULT_STOP] = "STOP",
   [FAULT_DRIVER_EN] = "DRIVER_EN_SENSE", [FAULT_OUTPUT_LOST] = "OUTPUT_LOST",
   [FAULT_OUTPUT_PRESENT] = "OUTPUT_PRESENT", [FAULT_INPUT_EFUSE] = "INPUT_EFUSE",
   [FAULT_CORE0_STALL] = "CORE0_STALL", [FAULT_CHARGER_WEAK] = "CHARGER_WEAK",
@@ -87,6 +91,11 @@ static uint16_t measured_mv, measured_ma, input_mv, program_mv, programmed_ma, p
 static uint16_t settling_ref, load_mohm;
 static uint32_t ref_changed_at;
 static uint32_t thermal_sampled_at, ramp_at, ramp_ma_ms;
+static struct {
+  enum { BRIDGE_DRIVE, BRIDGE_WAIT_ZERO, BRIDGE_GATES_OFF, BRIDGE_DIRECTION_SET, BRIDGE_GATES_ON } phase;
+  uint32_t phase_at, sampled_at;
+  bool zero_seen;
+} bridge;
 static uint32_t permission_changed_at, output_changed_at, output_checked_at, output_bad_ms, output_last_bad_at;
 static bool permission, pd_qualified, input_fault_seen;
 static uint32_t limit_mv_sum, limit_ma_sum;
@@ -117,12 +126,17 @@ static void set_permission(bool commanded) {
   permission = commanded;
   gpio_put(PD_PERMISSION_PIN, commanded);
 }
-static void disable_output(void) {
+static void disable_converter(void) {
   if (permission || running) output_transition();
   set_permission(false);
-  gpio_put(PD_BRIDGE_EN_PIN, false);
   gpio_put(PD_RUN_LED_PIN, false);
   running = constant_current = false;
+}
+static void disable_output(void) {
+  disable_converter();
+  gpio_put(PD_BRIDGE_EN_PIN, false);
+  bridge.phase = BRIDGE_DRIVE;
+  bridge.zero_seen = false;
 }
 static void kill(void) {
   disable_output();
@@ -385,8 +399,6 @@ static fault_code temperature_fault(uint32_t now, const pd_settings *profile) {
   bool probes_required = pd_check_enabled(profile, PD_CHECK_PROBES);
   if (!hot_fresh && probes_required) return FAULT_HOT_SENSOR;
   if (!cold_fresh && (probes_required || profile->mode == PD_MODE_TEMP)) return FAULT_COLD_SENSOR;
-  if (cold_fresh && profile->mode == PD_MODE_FIXED && pd_check_enabled(profile, PD_CHECK_COLD_FLOOR) &&
-      cold_sensor.sixteenths_c * 100 < limits->cold_floor_cc * 16) return FAULT_COLD_FLOOR;
   return FAULT_NONE;
 }
 static void configure_probes(void) {
@@ -449,13 +461,13 @@ static bool start_drive(pd_drive drive) {
   uint16_t available = pd_input_current_limit(&output_settings, input_budget(), drive.mv);
   if (drive.ma > available && !program_current(available)) { fail(FAULT_BUS); return false; }
   settling_ref = 0;
-  gpio_put(PD_BRIDGE_EN_PIN, true);
   if (!enable_output(true)) { fail(FAULT_BUS); return false; }
   return true;
 }
-static bool stop_drive(void) {
+static bool stop_drive(bool keep_bridge) {
   bool verified = !running || enable_output(false);
-  disable_output();
+  if (keep_bridge) disable_converter();
+  else disable_output();
   if (!verified) fail(FAULT_BUS);
   return verified;
 }
@@ -498,7 +510,7 @@ static void start_output(void) {
   gpio_put(PD_FAULT_LED_PIN, false);
 }
 static bool stop_output(void) {
-  if (!stop_drive()) return false;
+  if (!stop_drive(false)) return false;
   fail(FAULT_STOP);
   return true;
 }
@@ -516,7 +528,65 @@ static void check_limits(void) {
   excessive_windows = excessive ? excessive_windows + 1 : 0;
   if (excessive_windows >= 2) fail(FAULT_LIMIT);
 }
+static pd_polarity applied_direction(void) {
+  return gpio_get(PD_TEC_DIR_PIN) ? PD_POLARITY_HEAT : PD_POLARITY_COOL;
+}
+
+/* The converter is disabled throughout this sequence. GPIO changes are
+ * separated so both gate drivers have time to release before re-enabling. */
+static bool prepare_bridge(pd_polarity wanted, uint32_t now) {
+  if (bridge.phase == BRIDGE_DRIVE) {
+    if (wanted == applied_direction()) {
+      if (gpio_get(PD_BRIDGE_EN_PIN)) return true;
+      gpio_put(PD_BRIDGE_EN_PIN, true);
+      bridge.phase = BRIDGE_GATES_ON;
+    } else {
+      bridge.phase = BRIDGE_WAIT_ZERO;
+    }
+    bridge.phase_at = bridge.sampled_at = now;
+    bridge.zero_seen = false;
+    return false;
+  }
+  bool continuous = now - bridge.sampled_at <= BRIDGE_SAMPLE_GAP_MS;
+  bridge.sampled_at = now;
+  if (!continuous || measured_ma >= BRIDGE_ZERO_MA) {
+    bridge.phase = BRIDGE_WAIT_ZERO;
+    bridge.zero_seen = false;
+    return false;
+  }
+  if (bridge.phase == BRIDGE_WAIT_ZERO) {
+    if (!bridge.zero_seen) {
+      bridge.phase_at = now;
+      bridge.zero_seen = true;
+    }
+    if (now - bridge.phase_at >= BRIDGE_ZERO_MS) {
+      gpio_put(PD_BRIDGE_EN_PIN, false);
+      bridge.phase = BRIDGE_GATES_OFF;
+      bridge.phase_at = now;
+    }
+    return false;
+  }
+  if (now - bridge.phase_at < BRIDGE_GATE_SETTLE_MS) return false;
+  bridge.phase_at = now;
+  if (bridge.phase == BRIDGE_GATES_OFF) {
+    gpio_put(PD_TEC_DIR_PIN, wanted == PD_POLARITY_HEAT);
+    bridge.phase = BRIDGE_DIRECTION_SET;
+  } else if (wanted != applied_direction()) {
+    bridge.phase = BRIDGE_WAIT_ZERO;
+    bridge.zero_seen = false;
+  } else if (bridge.phase == BRIDGE_DIRECTION_SET) {
+    gpio_put(PD_BRIDGE_EN_PIN, true);
+    bridge.phase = BRIDGE_GATES_ON;
+  } else {
+    bridge.phase = BRIDGE_DRIVE;
+    load_mohm = 0;
+    return true;
+  }
+  return false;
+}
+
 static void regulate_drive(uint32_t now) {
+  pd_polarity wanted = output_settings.polarity;
   pd_drive drive = {output_settings.voltage_mv, output_settings.current_ma};
   drive = pd_budget_drive(&output_settings, input_budget(), drive, load_mohm);
   if (output_settings.mode == PD_MODE_TEMP) {
@@ -524,39 +594,68 @@ static void regulate_drive(uint32_t now) {
       thermal_sampled_at = cold_sensor.sampled_at;
       pd_thermal_step(&thermal, &output_settings, drive.ma, cold_sensor.sixteenths_c, now);
     }
-    if (thermal.demand_ma <= 0) {
-      if (running) stop_drive();
+    float demand = thermal.demand_ma;
+    if (demand == 0) {
+      if (running || gpio_get(PD_BRIDGE_EN_PIN) || bridge.phase != BRIDGE_DRIVE) stop_drive(false);
       ramp_at = now;
       ramp_ma_ms = 0;
       return;
     }
-    uint16_t ma = (uint16_t)thermal.demand_ma / 50u * 50u;
+    wanted = demand < 0 ? PD_POLARITY_HEAT : PD_POLARITY_COOL;
+    float magnitude = demand < 0 ? -demand : demand;
+    uint16_t ma = (uint16_t)magnitude / 50u * 50u;
     uint16_t floor_ma = pd_temp_drive_floor(&output_settings);
     if (ma < floor_ma) {
       /* Use the measured load resistance. Stay conservative when
        * no usable measurement exists. The converter cannot regulate below 0.8 V. */
       uint32_t floor_mv = load_mohm ? load_mohm * (uint32_t)floor_ma / 1000u : PD_MIN_MV;
       if (floor_mv > drive.mv) floor_mv = drive.mv;
-      uint16_t mv = (uint16_t)(floor_mv * thermal.demand_ma / floor_ma);
+      uint16_t mv = (uint16_t)(floor_mv * magnitude / floor_ma);
       drive = (pd_drive){mv < PD_MIN_REF_MV ? PD_MIN_REF_MV : mv, floor_ma};
     } else {
       drive = pd_budget_drive(&output_settings, input_budget(), (pd_drive){output_settings.voltage_mv, ma}, load_mohm);
     }
   }
-  uint32_t target_ma_ms = drive.ma * 1000u;
-  uint32_t slew = output_settings.runtime.slew_ma_per_s;
-  uint64_t reachable = ramp_ma_ms + (uint64_t)slew * (now - ramp_at);
-  ramp_ma_ms = slew && reachable < target_ma_ms ? (uint32_t)reachable : target_ma_ms;
-  ramp_at = now;
-  drive.ma = (uint16_t)(ramp_ma_ms / 50000u * 50u);
-  if (!drive.ma) {
-    if (running) stop_drive();
+  if (!drive.ma && !running) {
+    if (gpio_get(PD_BRIDGE_EN_PIN) || bridge.phase != BRIDGE_DRIVE) disable_output();
+    ramp_at = now;
+    ramp_ma_ms = 0;
     return;
   }
-  if (!running) {
-    start_drive(drive);
-  } else if (!apply_drive(drive, now)) fail(FAULT_BUS);
+  if (!running && !prepare_bridge(wanted, now)) {
+    ramp_at = now;
+    ramp_ma_ms = 0;
+    return;
+  }
+  bool reversing = running && wanted != applied_direction();
+  uint32_t slew = output_settings.runtime.slew_ma_per_s;
+  if (reversing && !slew) slew = PD_DEFAULT_SLEW_MA_PER_S;
+  uint64_t step = (uint64_t)slew * (now - ramp_at);
+  ramp_at = now;
+  if (reversing) {
+    drive.mv = pd_reference_mv(programmed_ref);
+    ramp_ma_ms = step < ramp_ma_ms ? ramp_ma_ms - (uint32_t)step : 0;
+  } else {
+    uint32_t target_ma_ms = drive.ma * 1000u;
+    uint64_t reachable = ramp_ma_ms + step;
+    ramp_ma_ms = slew && reachable < target_ma_ms ? (uint32_t)reachable : target_ma_ms;
+  }
+  drive.ma = (uint16_t)(ramp_ma_ms / 50000u * 50u);
+  if (!drive.ma) {
+    if (reversing) {
+      if (!program_current(0)) fail(FAULT_BUS);
+      else if (stop_drive(true)) {
+        bridge.phase = BRIDGE_WAIT_ZERO;
+        bridge.sampled_at = milliseconds();
+        bridge.zero_seen = false;
+      }
+    } else if (running) stop_drive(false);
+    return;
+  }
+  if (!running) start_drive(drive);
+  else if (!apply_drive(drive, now)) fail(FAULT_BUS);
 }
+
 static bool check_delivery(uint32_t now) {
   if (now - permission_changed_at >= READBACK_SETTLE_MS) {
     fault_code reason = readback_fault(permission);
@@ -656,7 +755,7 @@ static void status_overrides(char *text, size_t size) {
   offsetof(pd_settings, last) + sizeof(((pd_settings *)0)->last) - offsetof(pd_settings, first)
   static const struct { const char *name; size_t offset, size; } groups[] = {
     {"hot", FIELD_RANGE(limits.hot_cutoff_cc, limits.hot_cutoff_cc)},
-    {"cold", FIELD_RANGE(limits.cold_floor_cc, limits.cold_cutoff_cc)},
+    {"cold", FIELD_RANGE(limits.cold_cutoff_cc, limits.cold_cutoff_cc)},
     {"temp", FIELD_RANGE(limits.temp_min_cc, limits.temp_max_cc)},
     {"fan", FIELD_RANGE(limits.fan_mode, limits.fan_max_rpm)},
     {"budget", FIELD_RANGE(runtime.margin_pct, runtime.reserve_mw)},
@@ -672,7 +771,7 @@ static void status_overrides(char *text, size_t size) {
   *text = '\0';
   if (!pd_electrical_in_band(settings.voltage_mv, settings.current_ma))
     length += snprintf(text + length, size - length, "\"set\"");
-  if (!pd_gains_in_band(settings.kp_ma_per_c, settings.ki_ma_per_c_s))
+  if (!pd_gains_in_band(settings.kp_ma_per_c, settings.ki_ma_per_c_s, settings.kd_ma_s_per_c))
     length += snprintf(text + length, size - length, "%s\"gains\"", length ? "," : "");
   for (unsigned i = 0; i < count_of(groups); ++i) {
     if (memcmp(selected + groups[i].offset, baseline + groups[i].offset, groups[i].size) != 0)
@@ -711,15 +810,16 @@ static void status(void) {
   pd_temp_json(&hot_sensor, now, "hot", hot, sizeof hot);
   pd_temp_json(&cold_sensor, now, "cold", cold, sizeof cold);
   target_text(target, sizeof target, settings.target_centi_c);
-  unsigned demand = active && settings.mode == PD_MODE_TEMP ? (unsigned)thermal.demand_ma : 0u;
+  int demand = active && settings.mode == PD_MODE_TEMP ? (int)thermal.demand_ma : 0;
+  unsigned magnitude = (unsigned)(demand < 0 ? -demand : demand);
   const pd_setup_limits *l = &settings.limits;
   const pd_runtime_limits *r = &settings.runtime;
   uint16_t floor_ma = pd_temp_drive_floor(&settings);
   const char *fan_mode = l->fan_mode == PD_FAN_REQUIRED ? "REQUIRED" : l->fan_mode == PD_FAN_ANY ? "ANY" : "OFF";
   snprintf(reply_text, sizeof reply_text,
     "{\"run\":%u,\"cc\":%u,\"pd\":%u,\"fault\":\"%s\",\"set_mv\":%u,\"limit_ma\":%u,\"approx_mv\":%u,\"approx_ma\":%u,\"input_mv\":%u,\"saved\":%u,\"boot_ready\":1,"
-    "\"active\":%u,\"fan_ready\":%u,\"stopped\":%u,\"mode\":\"%s\",\"target_c\":%s,\"kp\":%u,\"ki\":%u,\"drive_ma\":%u,\"demand_ma\":%u,\"duty_pct\":%u,"
-    "\"limits\":{\"unlocked\":%u,\"hot_cutoff_cc\":%d,\"cold_floor_cc\":%d,\"cold_cutoff_cc\":%d,\"temp_min_cc\":%d,\"temp_max_cc\":%d,"
+    "\"active\":%u,\"fan_ready\":%u,\"stopped\":%u,\"mode\":\"%s\",\"polarity\":\"%s\",\"direction\":\"%s\",\"target_c\":%s,\"kp\":%u,\"ki\":%u,\"kd\":%u,\"drive_ma\":%u,\"demand_ma\":%d,\"duty_pct\":%u,"
+    "\"limits\":{\"unlocked\":%u,\"hot_cutoff_cc\":%d,\"cold_cutoff_cc\":%d,\"temp_min_cc\":%d,\"temp_max_cc\":%d,"
     "\"fan_mode\":\"%s\",\"fan_min_rpm\":%u,\"fan_max_rpm\":%u,"
     "\"margin_pct\":%u,\"reserve_mw\":%u,\"pd_min_mv\":%u,\"pd_max_mv\":%u,\"pd_qualify_ms\":%u,"
     "\"slew_ma_per_s\":%u,\"temp_drive_floor_ma\":%u,\"probe_age_ms\":%u,\"probe_failures\":%u},\"checks\":{%s},\"overrides\":[%s],%s,%s,\"pd_status\":\"%s\"}\r\n%s",
@@ -727,10 +827,12 @@ static void status(void) {
     (unsigned)settings.voltage_mv, (unsigned)settings.current_ma, (unsigned)measured_mv,
     (unsigned)measured_ma, (unsigned)input_mv, (unsigned)saved_valid,
     (unsigned)active, (unsigned)fan_ready(), (unsigned)(fault == FAULT_STOP),
-    settings.mode == PD_MODE_TEMP ? "TEMP" : "FIXED", target,
-    (unsigned)settings.kp_ma_per_c, (unsigned)settings.ki_ma_per_c_s,
-    running ? (unsigned)programmed_ma : 0u, demand, !demand ? 0u : demand >= floor_ma ? 100u : demand * 100u / floor_ma,
-    (unsigned)settings.limits_unlocked, l->hot_cutoff_cc, l->cold_floor_cc, l->cold_cutoff_cc, l->temp_min_cc, l->temp_max_cc,
+    settings.mode == PD_MODE_TEMP ? "TEMP" : "FIXED",
+    settings.polarity == PD_POLARITY_HEAT ? "HEAT" : "COOL",
+    applied_direction() == PD_POLARITY_HEAT ? "HEAT" : "COOL", target,
+    (unsigned)settings.kp_ma_per_c, (unsigned)settings.ki_ma_per_c_s, (unsigned)settings.kd_ma_s_per_c,
+    running ? (unsigned)programmed_ma : 0u, demand, !magnitude ? 0u : magnitude >= floor_ma ? 100u : magnitude * 100u / floor_ma,
+    (unsigned)settings.limits_unlocked, l->hot_cutoff_cc, l->cold_cutoff_cc, l->temp_min_cc, l->temp_max_cc,
     fan_mode, l->fan_min_rpm, l->fan_max_rpm,
     r->margin_pct, r->reserve_mw, r->pd_min_mv, r->pd_max_mv, r->pd_qualify_ms,
     r->slew_ma_per_s, r->temp_drive_floor_ma, r->probe_age_ms, r->probe_failures, checks, overrides, hot, cold, pd_message, pd_message);
@@ -742,13 +844,11 @@ static void change_setup_limits(const pd_command *c) {
   pd_setup_limits *l = &next.limits;
   pd_runtime_limits *r = &next.runtime;
   const uint16_t *v = c->values;
-  if (c->kind == CMD_ALLOW_SUBAMBIENT) {
-    l->cold_floor_cc = c->enabled ? PD_PROBE_MIN_CC : PD_FLOOR_DEFAULT_CC;
-  } else switch (c->limit) {
+  switch (c->limit) {
   case LIMIT_HOT:
     l->hot_cutoff_cc = c->temperatures[0]; break;
   case LIMIT_COLD:
-    l->cold_floor_cc = c->temperatures[0]; l->cold_cutoff_cc = c->temperatures[1]; break;
+    l->cold_cutoff_cc = c->temperatures[0]; break;
   case LIMIT_TEMP:
     l->temp_min_cc = c->temperatures[0]; l->temp_max_cc = c->temperatures[1]; break;
   case LIMIT_FAN:
@@ -788,7 +888,7 @@ static void change_setup_limits(const pd_command *c) {
   }
   if (fan_changed || pd_changed) configure_fan();
   configure_probes();
-  reply(c->kind == CMD_ALLOW_SUBAMBIENT ? "OK ALLOW-SUBAMBIENT" : "OK LIMITS");
+  reply("OK LIMITS");
 }
 static void execute_command(pd_command c) {
   if (boot_pending) { reply("ERR BOOT_PENDING"); return; }
@@ -813,7 +913,10 @@ static void execute_command(pd_command c) {
       reply(reply_text);
     } else reply("OK TARGET");
     break;
-  case CMD_ALLOW_SUBAMBIENT:
+  case CMD_POLARITY:
+    if (active && settings.mode == PD_MODE_TEMP) { reply("ERR STOP_FIRST"); break; }
+    settings.polarity = output_settings.polarity = c.polarity;
+    reply("OK POLARITY"); break;
   case CMD_LIMITS:
     change_setup_limits(&c); break;
   case CMD_UNLOCK_LIMITS:
@@ -826,10 +929,12 @@ static void execute_command(pd_command c) {
     reply(settings.limits_unlocked ? "OK UNLOCK LIMITS" : "OK LOCK LIMITS"); break;
   case CMD_GAINS:
     if (active) { reply("ERR STOP_FIRST"); return; }
-    if (!settings.limits_unlocked && !pd_gains_in_band(c.kp_ma_per_c, c.ki_ma_per_c_s)) {
+    if (!c.enabled) c.kd_ma_s_per_c = settings.kd_ma_s_per_c;
+    if (!settings.limits_unlocked && !pd_gains_in_band(c.kp_ma_per_c, c.ki_ma_per_c_s, c.kd_ma_s_per_c)) {
       reply("ERR UNLOCK_LIMITS"); return;
     }
     settings.kp_ma_per_c = c.kp_ma_per_c; settings.ki_ma_per_c_s = c.ki_ma_per_c_s;
+    settings.kd_ma_s_per_c = c.kd_ma_s_per_c;
     reply("OK GAINS"); break;
   case CMD_RUN:
     if (!active) start_output();
@@ -858,10 +963,10 @@ static void execute_command(pd_command c) {
     } else status();
     break;
   case CMD_BOOT:
-    stop_drive(); kill(); reply("OK BOOT");
+    stop_drive(false); kill(); reply("OK BOOT");
     boot_pending = true; boot_deadline = milliseconds() + 50u; break;
   case CMD_HELP:
-    reply("SET <mV> <mA> | MODE FIXED/TEMP | TARGET <C> | GAINS <Kp> <Ki> | "
+    reply("SET <mV> <mA> | MODE FIXED/TEMP | POLARITY COOL/HEAT | TARGET <C> | GAINS <Kp> <Ki> [Kd] | "
           "UNLOCK LIMITS | LOCK LIMITS | LIMITS HOT/COLD/TEMP/FAN/BUDGET/PD/CONTROL/PROBES | LIMITS CHECK <name> ON/OFF | SAVE | RUN/START | STOP | STATUS | BOOT"); break;
   default: reply("ERR COMMAND"); break;
   }
