@@ -14,7 +14,7 @@ ngspice -b rev2/power/screening.cir
 - AP33772S FA01 is at 0x52. The two INA226s per channel are at 0x40/0x41 and 0x42/0x43. Firmware must clear the AP's EPR capability on the SPR population and confirm the source contract before requesting drive. The independent hardware window declines input below about 13.7 V and above about 22.2 V, nominal. The fan's regulator power-good and the protected-bus range both gate the bridges.
 - Fit the heartbeat supervisor and leave `JP_KEEPALIVE_BYPASS` open. Allow the heartbeat and PWM qualifiers to settle with CH_EN low before enabling. Hold DIR stable across the CH_EN rising edge and while enabled. The edge detector checks for missing pulses. Firmware enforces the 250 kHz commanded PWM and 10–90% duty window.
 - Fit the local thermal cutoff and leave `JP_THERM_BYPASS` open. The external STOP and thermostat contacts or their fitted jumper complete the path on Control. `TP_LOOP_TEST` sinks the return on Power for fixture proof testing. This switch can only remove loop current from the receiver.
-- Use `TP_EFUSE_SHDN` to pull the eFuse's internally biased shutdown input low for fixture reset. Keep TEC A and B floating. Place the Kelvin takeoffs directly at the shunt lands in layout. Keep the TEC lead polarity marking and four reserved mounting sites in the layout review.
+- Use `TP_EFUSE_SHDN` to pull the eFuse's internally biased shutdown input low for fixture reset. Keep TEC A and B floating. Use the A/B markings next to each TEC connector.
 - Bare test pads and open copper solder jumpers are PCB features. [Sourcing snapshot](sourcing.csv)
 
 ## PCB design basis
@@ -37,7 +37,7 @@ The attach rail uses a 3 mm bottom trunk and two banks of nine Ø0.30/0.60 mm th
 
 The 83 drill sites named `POFV_*` in `routing-data.json` are the FET and eFuse thermal arrays. Specify epoxy fill, planarization and copper caps for those sites. The low-side FET drain arrays terminate locally on the switching nets. Keep their bottom spreading copper small and confirm the effect on switch-node capacitance and emissions. The remaining vias use solder-mask tenting on both sides. [Rev-1 POFV fabrication basis](../../docs/pcb-fabrication.md#manufacturing-rules)
 
-The draft includes saved power copper and a solid inner1 ground plane. Remaining routing is required before fabrication. The root build and Rev-1 tests still use the original board.
+The draft includes saved power and signal copper and a solid inner1 ground plane. The physical copper check reports 153 incompletely routed nets. Finish those connections before fabrication. The root build and Rev-1 tests still use the original board.
 
 ## Ideal simulation
 
@@ -45,4 +45,4 @@ The ngspice fixture uses 20 V ideal complementary switching nodes, 22 µH on eac
 
 The model's isolated 100 µF protected bus cycles between 22.35 V and 23.05 V with the switched 150 Ω dump and a constant 2.25 W of returned energy. Simulated thresholds are fixed. Actual thresholds, the dump FET's switching and thermal behavior, and source isolation need bench validation.
 
-Hardware is untested. The model omits switch parasitics, clamp behavior, magnetic saturation, fault response time and MOSFET SOA. The placement reserves space for power copper, Kelvin takeoffs and an independent inner1 ground plane.
+Hardware is untested. The model omits switch parasitics, clamp behavior, magnetic saturation, fault response time and MOSFET SOA.
