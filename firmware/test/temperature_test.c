@@ -51,6 +51,11 @@ static void decoding(void) {
   /* Fixed Dallas/Maxim scratchpad golden CRC, independent of data generation. */
   assert(pd_temp_crc(probes[0].data, 8) == 0x1C);
   assert(pd_temp_decode(probes[0].data, &value) == PD_TEMP_OK && value == 85 * 16);
+  probes[0].data[5] = 0xA5;
+  probes[0].data[7] = 0x66;
+  set_temperature(0, 401, 3);
+  assert(pd_temp_decode(probes[0].data, &value) == PD_TEMP_OK && value == 401);
+  fixture(0);
   const int16_t readings[] = {2000, 1360, 401, 162, 8, 0, -8, -162, -401, -880};
   for (unsigned i = 0; i < sizeof readings / sizeof readings[0]; ++i) {
     set_temperature(0, readings[i], 3);

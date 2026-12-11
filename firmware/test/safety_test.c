@@ -1327,6 +1327,72 @@ static void development_current_ramp_and_leds(void) {
   CHECK(strstr(send("STATUS"), "charger too weak") != NULL);
 }
 
+static void reversal_with_charge_after_shunt(void) {
+  run_cool();
+  CHECK(strcmp(send("POLARITY HEAT"), "OK POLARITY\r\n") == 0);
+  for (unsigned i = 0; i < 1500 && running; ++i) {
+    if (i % 100 == 0) {
+      hot_sample(35 * 16);
+      cold_sample(25);
+    }
+    safety_tick(true);
+  }
+  CHECK(!running && gpio_state[PD_BRIDGE_EN_PIN]);
+  manual_output = true;
+  adc_values[0] = 0; /* No shunt current while the bridge-side capacitor is charged. */
+  adc_values[1] = 280; /* About 1.96 V on DRIVER_OUT. */
+  for (unsigned i = 0; i < 20; ++i) safety_tick(true);
+  CHECK(gpio_state[PD_BRIDGE_EN_PIN] && !gpio_state[PD_TEC_DIR_PIN]);
+  CHECK(gpio_state[PD_PERMISSION_PIN] && converter_registers[6] == TPS_MODE_OFF);
+  adc_values[1] = 100; /* About 0.70 V, below the discharge threshold. */
+  for (unsigned i = 0; i < 9; ++i) safety_tick(true);
+  CHECK(gpio_state[PD_BRIDGE_EN_PIN] && !gpio_state[PD_TEC_DIR_PIN]);
+  manual_output = false;
+  safety_seconds(1, 35, 25, true);
+  CHECK(running && gpio_state[PD_TEC_DIR_PIN]);
+  CHECK(!unsafe_direction_change && direction_changed_at - bridge_disabled_at >= BRIDGE_GATE_SETTLE_MS);
+}
+
+static void stop_discharges_converter_output(void) {
+  run_cool();
+  manual_output = true;
+  CHECK(strcmp(send("STOP"), "OK STOP\r\n") == 0);
+  CHECK(!active && !running && gpio_state[PD_BRIDGE_EN_PIN] && gpio_state[PD_PERMISSION_PIN]);
+  CHECK(converter_registers[6] == TPS_MODE_OFF);
+  for (unsigned i = 0; i < 20; ++i) safety_tick(true);
+  CHECK(gpio_state[PD_BRIDGE_EN_PIN] && gpio_state[PD_PERMISSION_PIN]);
+  adc_values[0] = adc_values[1] = 0;
+  for (unsigned i = 0; i < 20; ++i) safety_tick(true);
+  CHECK(!gpio_state[PD_PERMISSION_PIN] && !gpio_state[PD_BRIDGE_EN_PIN] && fault == FAULT_STOP);
+}
+
+static void discharge_does_not_hide_first_fault(void) {
+  run_cool();
+  manual_output = true;
+  while (now_ms % 1000u < 500u) safety_tick(true);
+  gpio_state[TEST_EFUSE_FLT_PIN] = false;
+  adc_values[2] = 0;
+  pd_registers[0] = pd_registers[1] = 0;
+  safety_tick(true);
+  CHECK(fault == FAULT_INPUT_EFUSE && !gpio_state[PD_BRIDGE_EN_PIN]);
+  CHECK(gpio_state[PD_FAULT_LED_PIN]);
+  for (unsigned i = 0; i < 150; ++i) safety_tick(true);
+  CHECK(fault == FAULT_INPUT_EFUSE && gpio_state[PD_FAULT_LED_PIN]);
+  CHECK(!gpio_state[PD_PERMISSION_PIN] && !gpio_state[PD_TEC_DIR_PIN]);
+}
+
+static void unlocked_high_resistance_uses_full_width(void) {
+  CHECK(strcmp(send("UNLOCK LIMITS"), "OK UNLOCK LIMITS\r\n") == 0);
+  CHECK(strcmp(send("LIMITS CONTROL 500 50"), "OK LIMITS\r\n") == 0);
+  run_cool();
+  manual_output = true;
+  adc_values[0] = 13; /* Approximately 52 mA. */
+  adc_values[1] = 1600; /* Approximately 11.2 V. */
+  safety_tick(true);
+  unsigned expected = (uint32_t)measured_mv * 1000u / measured_ma + 10u;
+  CHECK(expected > UINT16_MAX && load_mohm == expected);
+}
+
 typedef struct { const char *name; void (*check)(void); } scenario;
 
 int main(void) {
@@ -1401,6 +1467,10 @@ int main(void) {
     {"heartbeat override persists and core1 still enforces the other checks", heartbeat_override_persists_and_keeps_other_checks},
     {"TEMP heats below its target", development_temp_heats},
     {"TEMP reversal waits for measured zero current", development_direction_waits_for_zero},
+    {"reversal waits for bridge-side charge with zero shunt current", reversal_with_charge_after_shunt},
+    {"STOP discharges the rail before disabling the bridge", stop_discharges_converter_output},
+    {"a latched input fault keeps its code and LED through shutdown", discharge_does_not_hide_first_fault},
+    {"low current does not truncate the load resistance", unlocked_high_resistance_uses_full_width},
   };
   unsigned failed = 0;
   for (unsigned i = 0; i < count_of(tests); ++i) {
