@@ -11,6 +11,8 @@ export function assemblyReferenceSvg(circuit: AnyCircuitElement[], side: "top" |
     switch (element.type) {
       case "pcb_component":
         return componentIds.has(element.pcb_component_id)
+      case "pcb_port":
+        return element.pcb_component_id !== undefined && componentIds.has(element.pcb_component_id)
       case "pcb_smtpad":
         return element.layer === side
       case "source_component":

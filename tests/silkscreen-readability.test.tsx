@@ -1,4 +1,5 @@
 import { beforeAll, expect, test } from "bun:test"
+import { assemblyReferenceSvg } from "../scripts/helpers/assembly-reference-svg"
 import { boardMounts } from "../src/board/board-outline"
 import { boardFixture, FIXTURE_RENDER_TIMEOUT, productionGerberFixture } from "./fixtures"
 import { findPcbPart } from "./helpers/find-pcb-part"
@@ -40,6 +41,17 @@ test("the top and bottom legend identify bring-up components", () => {
     return !text.some(label => label.text === name && label.layer === part.layer)
   })
   expect(missing).toEqual([])
+})
+
+test("assembly drawings label unsilkscreened parts on the correct side", () => {
+  const json = board.getCircuitJson()
+  const top = assemblyReferenceSvg(json, "top")
+  const bottom = assemblyReferenceSvg(json, "bottom")
+  for (const name of ["R_SENSE", "U_PD_EFUSE", "Q_TEC_A_HIGH"]) {
+    const side = findPcbPart(board, name)!.layer
+    expect(side === "top" ? top : bottom).toContain(`>${name}</text>`)
+    expect(side === "top" ? bottom : top).not.toContain(`>${name}</text>`)
+  }
 })
 
 const disk = (at: P, r: number): Opening => ({ kind: "disk", a: at, b: at, r })
