@@ -25,9 +25,9 @@ int main(void) {
   assert(!pd_set(&s, 15000, 6050) && memcmp(&s, &before, sizeof s) == 0);
   const pd_drive full = {15000, 6000};
   uint32_t budget = pd_tec_budget_uw(&s, (pd_offer){20000, 5000});
-  assert(pd_budget_drive(&s, budget, full, 0).ma == 5650);
-  assert(pd_budget_drive(&s, budget, full, 1600).ma == 6000);
-  assert(pd_budget_drive(&s, budget, full, 30000).ma == 5650);
+  assert(pd_budget_drive(&s, budget, full, 0).ma == 3900);
+  assert(pd_budget_drive(&s, budget, full, 1600).ma == 5900);
+  assert(pd_budget_drive(&s, budget, full, 30000).ma == 3900);
   for (unsigned input = 18000; input <= 22000; input += 100) {
     for (unsigned mohms = 0; mohms <= 30000; mohms += 100) {
       budget = pd_tec_budget_uw(&s, (pd_offer){(uint16_t)input, 5000});
@@ -44,7 +44,7 @@ int main(void) {
   assert(pd_set(&s, 900, 149) && s.voltage_mv == 900 && s.current_ma == 100);
   s.runtime.reserve_mw = 10000;
   s.runtime.margin_pct = 50;
-  assert(pd_input_current_limit(&s, pd_tec_budget_uw(&s, (pd_offer){20000, 5000}), 15000) == 2650);
+  assert(pd_input_current_limit(&s, pd_tec_budget_uw(&s, (pd_offer){20000, 5000}), 15000) == 1750);
   s.runtime.checks &= ~PD_CHECK_BIT(PD_CHECK_BUDGET);
   assert(pd_budget_drive(&s, 0, full, 0).ma == full.ma);
   pd_command c;

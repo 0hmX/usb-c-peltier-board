@@ -107,9 +107,10 @@ uint8_t pd_current_code(uint16_t current_ma) {
 }
 
 uint32_t pd_tec_budget_uw(const pd_settings *s, pd_offer input) {
-  uint32_t usable_uw = (uint32_t)input.mv * input.ma / 100u * (100u - s->runtime.margin_pct);
+  uint32_t ma = input.ma < PD_INPUT_MAX_MA ? input.ma : PD_INPUT_MAX_MA;
+  uint32_t usable_uw = (uint32_t)input.mv * ma / 100u * (100u - s->runtime.margin_pct);
   uint32_t reserve_uw = (uint32_t)s->runtime.reserve_mw * 1000u;
-  return usable_uw > reserve_uw ? usable_uw - reserve_uw : 0;
+  return usable_uw > reserve_uw ? (usable_uw - reserve_uw) / 100u * PD_CONVERTER_EFFICIENCY_PCT : 0;
 }
 
 uint16_t pd_input_current_limit(const pd_settings *s, uint32_t budget_uw, uint16_t output_mv) {
