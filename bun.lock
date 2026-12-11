@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "tec-usbc-board",
+      "name": "@tsci/0hmX.dual-usb-peltier-assembly",
       "devDependencies": {
         "@flatten-js/core": "1.6.14",
         "@types/bun": "^1.4.2",

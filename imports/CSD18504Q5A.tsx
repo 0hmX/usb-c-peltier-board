@@ -1,3 +1,4 @@
+import { Fragment } from "react"
 import type { ChipProps } from "@tscircuit/props"
 
 const pinLabels = {
@@ -12,10 +13,47 @@ const pinLabels = {
   pin9: ["D5"]
 } as const
 
-export const CSD18504Q5A = (props: ChipProps<typeof pinLabels>) => {
+const drains = [5, 6, 7, 8, 9] as const
+const sources = [1, 2, 3] as const
+export const CSD18504Q5A = ({ gateRight = false, ...props }: ChipProps<typeof pinLabels> & {
+  gateRight?: boolean
+}) => {
+  const side = gateRight ? -1 : 1
   return (
     <chip
       pinLabels={pinLabels}
+      pinAttributes={{
+        pin1: { isPassive: true }, pin2: { isPassive: true }, pin3: { isPassive: true },
+        pin4: { isInput: true },
+        pin5: { isPassive: true }, pin6: { isPassive: true }, pin7: { isPassive: true },
+        pin8: { isPassive: true }, pin9: { isPassive: true },
+      }}
+      symbol={<symbol>
+        {drains.map((pin, index) => <Fragment key={pin}>
+          <port name={`pin${pin}`} pinNumber={pin} schX={(index - 2) * 0.5} schY={1.35}
+            direction="up" schStemLength={0.25} />
+        </Fragment>)}
+        {sources.map((pin, index) => <Fragment key={pin}>
+          <port name={`pin${pin}`} pinNumber={pin} schX={(index - 1) * 0.5} schY={-1.35}
+            direction="down" schStemLength={0.25} />
+        </Fragment>)}
+        <port name="pin4" pinNumber={4} schX={-1.6 * side} schY={0}
+          direction={gateRight ? "right" : "left"} schStemLength={0.25} />
+        {/* Draw the parallel package pads on common source and drain bars. */}
+        <schematicpath svgPath={`M -1 1.10 H 1 M -0.5 -1.10 H 0.5 M 0 1.10 V 0.46 M 0 -1.10 V -0.46
+          M ${-1.35 * side} 0 H ${-0.6 * side} M ${-0.6 * side} -0.45 V 0.45
+          M ${-0.49 * side} -0.45 V -0.25 M ${-0.49 * side} -0.1 V 0.1 M ${-0.49 * side} 0.25 V 0.45`}
+          strokeColor="#880000" />
+        <schematicpath svgPath={`M ${-0.49 * side} 0.35 H 0 V 0.46 H ${0.5 * side} V 0.10
+          M ${-0.49 * side} -0.35 H 0 V -0.46 H ${0.5 * side} V -0.15
+          M ${-0.49 * side} 0 H 0 V -0.35 M ${0.35 * side} 0.10 H ${0.65 * side}`}
+          strokeColor="#880000" />
+        <schematicpath svgPath={`M ${-0.39 * side} 0 L ${-0.12 * side} 0.10 V -0.10 Z
+          M ${0.5 * side} 0.10 L ${0.65 * side} -0.15 H ${0.35 * side} Z`}
+          strokeColor="#880000" isFilled fillColor="#880000" />
+        <schematictext schX={0.83 * side} schY={0.29} text="{NAME}" fontSize={0.2}
+          anchor={gateRight ? "right" : "left"} />
+      </symbol>}
       supplierPartNumbers={{
   "jlcpcb": [
     "C78118"

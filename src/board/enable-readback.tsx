@@ -4,7 +4,7 @@ import { A_0603WAF1001T5E as Resistor0603 } from "../../imports/A_0603WAF1001T5E
 
 export function EnableReadback() {
   return <>
-    <schematicsheet name="EN_READBACK" displayName="Converter EN readback" sheetIndex={15} />
+    <schematicsheet name="EN_READBACK" displayName="Converter EN readback" sheetIndex={6} />
     <group schSheetName="EN_READBACK">
       <schematictext text="GP13 reads the TPS55289 EN node through a 0.88 V threshold buffer." schX={0} schY={5} fontSize={0.3} />
     </group>

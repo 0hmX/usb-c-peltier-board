@@ -17,7 +17,7 @@ export function ProgrammingAndLogicPower() {
     <ProgrammingInputProtection />
     <group name="LOGIC_NOTES" schSheetName="LOGIC" schX={0} schY={0}>
       <schematictext text="USB PROGRAM: data, CC detection and host 5 V" schX={-5} schY={10.2} fontSize={0.35} />
-      <schematictext text="Logic supplies: PD 5–20 V / host 5 V → isolated 5 V → 3.3 V" schX={0} schY={1} fontSize={0.35} />
+      <schematictext text="Logic supplies: PD 5–20 V / host 5 V → power-ORed 5 V → 3.3 V" schX={0} schY={1} fontSize={0.35} />
       <netlabel net="PROGRAM_VBUS" connectsTo={[".U_LOGIC_MUX > .pin6", ".C_PROGRAM_IN > .pin1"]} schX={0} schY={-3.4} anchorSide="bottom" />
       <schematictext text="TPS2116: MODE = 0, PR1 = 0 → higher-voltage 5 V source, reverse blocking" schX={0} schY={0} fontSize={0.28} />
     </group>
