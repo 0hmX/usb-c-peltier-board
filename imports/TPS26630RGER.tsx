@@ -20,12 +20,12 @@ const pinLabels = {
   pin16: ["PGOOD"],
   pin17: ["OUT2"],
   pin18: ["OUT1"],
-  pin19: ["N_C_6"],
-  pin20: ["N_C_5"],
-  pin21: ["N_C_4"],
-  pin22: ["N_C_3"],
-  pin23: ["N_C_2"],
-  pin24: ["N_C_1"],
+  pin19: ["NC6"],
+  pin20: ["NC5"],
+  pin21: ["NC4"],
+  pin22: ["NC3"],
+  pin23: ["NC2"],
+  pin24: ["NC1"],
   pin25: ["EP"]
 } as const
 

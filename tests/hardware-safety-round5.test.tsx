@@ -50,18 +50,23 @@ test("PD input passes the initial 5 V contract and disconnects on overvoltage", 
   expect(pinGroupNets(nets, "U_PD_EFUSE.7")).toEqual(["PD_OVP_SET"])
 })
 
-test("PROGRAM OVLO passes USB power and trips near 5.5 V", () => {
+test("PROGRAM OVLO passes USB power and trips by the power mux operating limit", () => {
   const part = (name: string) => board.db.source_component.list().find(candidate => candidate.name === name)
-  const upper = 35_700
+  const upper = 34_800
   const lower = 10_000
-  expect(part("R_PROGRAM_OVLO_TOP")).toMatchObject({ resistance: upper })
-  expect(part("R_PROGRAM_OVLO_BOTTOM")).toMatchObject({ resistance: lower })
+  expect(part("R_PROGRAM_OVLO_TOP")).toMatchObject({ resistance: upper, manufacturer_part_number: "TD03G3482BT" })
+  expect(part("R_PROGRAM_OVLO_BOTTOM")).toMatchObject({ resistance: lower, manufacturer_part_number: "RT0603BRD0710KL" })
   expect(part("R_PROGRAM_OVP_EN")).toMatchObject({ resistance: 360_000 })
-  expect(1.2 * (1 + upper / lower)).toBeWithin(5.45, 5.55)
-  const lowTrip = 1.183 * (1 + upper * 0.999 / (lower * 1.01)) - upper * 1.001 * 0.1e-6
-  const highTrip = 1.223 * (1 + upper * 1.001 / (lower * 0.99)) + upper * 1.001 * 0.1e-6
+  // Include 0.1% initial tolerance, 25 ppm/°C drift from 25 °C over the
+  // 0–50 °C screening range, and 100 nA of OVLO pin leakage (§6.5).
+  const tolerance = 0.001 + 25e-6 * 25
+  const high = upper * (1 + tolerance)
+  const low = upper * (1 - tolerance)
+  const lowTrip = 1.183 * (1 + low / (lower * (1 + tolerance))) - high * 100e-9
+  const highTrip = 1.223 * (1 + high / (lower * (1 - tolerance))) + high * 100e-9
   expect(lowTrip).toBeGreaterThan(5.25)
-  expect(highTrip).toBeLessThan(5.7)
+  // TPS2116 §6.3 sets 5.5 V as the maximum recommended VIN.
+  expect(highTrip).toBeLessThanOrEqual(5.5)
 })
 
 test("bottom PD input and eFuse output copper maintain 0.5 mm separation", () => {

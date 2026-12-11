@@ -1,3 +1,4 @@
+import { RecoverySwitch } from "./recovery-switch"
 import { KT_0603Y } from "../../imports/KT_0603Y"
 import { KT_0603YG } from "../../imports/KT_0603YG"
 import { KT_0603R } from "../../imports/KT_0603R"
@@ -14,8 +15,7 @@ export function StatusAndDebug() {
       <schematictext text="Red: latched protection" schX={7.5} schY={1.55} fontSize={0.25} />
       <schematictext text="PROGRAMMING / RECOVERY" schX={-9.75} schY={1} fontSize={0.35} anchor="left" />
       <schematictext text="POWER RAILS / REFERENCE" schX={-9.75} schY={-2} fontSize={0.35} anchor="left" />
-      <schematictext text="CONVERTER ENABLE" schX={-9.75} schY={-5} fontSize={0.35} anchor="left" />
-      <schematictext text="I2C CONTROL BUS" schX={-9.75} schY={-8} fontSize={0.35} anchor="left" />
+      <schematictext text="I2C CONTROL BUS" schX={-9.75} schY={-5} fontSize={0.35} anchor="left" />
       <schematictext text="BOOTSEL: short to GND during MCU_RUN reset, then release when RPI-RP2 appears." schX={-9.75} schY={-10.5} fontSize={0.25} anchor="left" />
       <schematictext text="All testpoints are fitted 1.5 mm copper pads; doNotPlace excludes them from the purchased BOM." schX={-9.75} schY={-11.1} fontSize={0.25} anchor="left" />
     </group>
@@ -43,6 +43,9 @@ export function StatusAndDebug() {
       pcbStyle={{ silkscreenTextVisibility: "hidden" }} pcbX={1.5} pcbY={-28.5} schSheetName="DEBUG"
       connections={{ pin1: "net.SWCLK" }} />
 
+    <RecoverySwitch name="SW_BOOTSEL" pcbX={3.72} pcbY={-31.5} pcbRotation={180}
+      schX={-6} schY={-12.8} schSheetName="DEBUG"
+      connections={{ pin1: "net.BOOTSEL_PAD", pin2: "net.GND" }} />
     <testpoint name="TP_BOOTSEL" schX={0.75} schY={0} schRotation={0} footprintVariant="pad" padDiameter={1.5} doNotPlace
       pcbStyle={{ silkscreenTextVisibility: "hidden" }} pcbX={7.5} pcbY={-31.7} schSheetName="DEBUG"
       connections={{ pin1: "net.BOOTSEL_PAD" }} />
@@ -63,11 +66,11 @@ export function StatusAndDebug() {
       pcbStyle={{ silkscreenTextVisibility: "hidden" }} pcbX={-22} pcbY={-18.699976} schSheetName="DEBUG"
       connections={{ pin1: "net.LOGIC_5V" }} />
 
-    <testpoint name="TP_SCL" schX={-8.25} schY={-9} schRotation={0} footprintVariant="pad" padDiameter={1.5} doNotPlace
+    <testpoint name="TP_SCL" schX={-8.25} schY={-6} schRotation={0} footprintVariant="pad" padDiameter={1.5} doNotPlace
       pcbStyle={{ silkscreenTextVisibility: "hidden" }} pcbX={-11} pcbY={-7.8} schSheetName="DEBUG"
       connections={{ pin1: "net.I2C_SCL" }} />
 
-    <testpoint name="TP_SDA" schX={-3.75} schY={-9} schRotation={0} footprintVariant="pad" padDiameter={1.5} doNotPlace
+    <testpoint name="TP_SDA" schX={-3.75} schY={-6} schRotation={0} footprintVariant="pad" padDiameter={1.5} doNotPlace
       pcbStyle={{ silkscreenTextVisibility: "hidden" }} pcbX={-11} pcbY={-10.7} schSheetName="DEBUG"
       connections={{ pin1: "net.I2C_SDA" }} />
 

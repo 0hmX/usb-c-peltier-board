@@ -4,18 +4,18 @@
 #include "usb_identity.h"
 static char usb_serial[17];
 void pd_usb_identity_init(void) { pico_get_unique_board_id_string(usb_serial, sizeof usb_serial); }
-/* TinyUSB development VID/PID; allocate a product VID/PID before distribution. */
+/* Shared Raspberry Pi Pico SDK CDC VID/PID for RP2040, identified by iProduct. */
 static const tusb_desc_device_t device = {
   .bLength = sizeof(tusb_desc_device_t), .bDescriptorType = TUSB_DESC_DEVICE,
   .bcdUSB = 0x0200, .bDeviceClass = TUSB_CLASS_MISC, .bDeviceSubClass = MISC_SUBCLASS_COMMON,
   .bDeviceProtocol = MISC_PROTOCOL_IAD, .bMaxPacketSize0 = CFG_TUD_ENDPOINT0_SIZE,
-  .idVendor = 0xCAFE, .idProduct = 0x4001, .bcdDevice = 0x0100,
+  .idVendor = 0x2E8A, .idProduct = 0x000A, .bcdDevice = 0x0100,
   .iManufacturer = 1, .iProduct = 2, .iSerialNumber = 3, .bNumConfigurations = 1
 };
 const uint8_t *tud_descriptor_device_cb(void) { return (const uint8_t *)&device; }
 static const uint8_t configuration[] = {
   TUD_CONFIG_DESCRIPTOR(1, 2, 0, TUD_CONFIG_DESC_LEN + TUD_CDC_DESC_LEN,
-    TUSB_DESC_CONFIG_ATT_SELF_POWERED, 100),
+    0, 200),
   TUD_CDC_DESCRIPTOR(0, 4, 0x81, 8, 0x02, 0x82, 64)
 };
 const uint8_t *tud_descriptor_configuration_cb(uint8_t index) { (void)index; return configuration; }

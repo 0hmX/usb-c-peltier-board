@@ -19,6 +19,7 @@
 #include "temperature.h"
 #include "thermal_control.h"
 #include "tusb_config.h"
+#include <stdarg.h>
 #include <stdatomic.h>
 #include <stddef.h>
 #include <stdio.h>
@@ -34,24 +35,30 @@
 #define OUTPUT_BAD_MS 250u
 #define OUTPUT_GOOD_RESET_MS 2000u
 #define READBACK_SETTLE_MS 15u
-#define BRIDGE_ZERO_MA 50u
-#define BRIDGE_ZERO_MS 100u
+/* TI's internal discharge pulls VOUT below 0.8 V. Allow ADC and divider error. */
+#define BRIDGE_SAFE_MV 900u
+#define DISCHARGE_LOW_MS 100u
+#define DISCHARGE_TIMEOUT_MS 750u
 #define BRIDGE_SAMPLE_GAP_MS 50u
 #define BRIDGE_GATE_SETTLE_MS 20u
 #define LIMIT_WINDOW_SAMPLES 4u
 #define I2C_TIMEOUT_US 10000u
-#define MODE_OFF_TIMEOUT_US 1000u
 #define MIN_TEC_BUDGET_UW 5000000u
 #define FULL_TEC_BUDGET_UW 70000000u /* 100 W charger leaves 72.3 W; 90 W charger leaves 64.8 W. */
 #define CORE0_STALL_MS 2000u
 #define FLASH_LOCKOUT_MS 25u
 #define PROFILE_OFFSET (PD_PROFILE_ADDRESS - XIP_BASE)
+#define PROFILE_ALT_OFFSET (PROFILE_OFFSET - FLASH_SECTOR_SIZE)
 #ifndef FLASH_VIEW
 #define FLASH_VIEW(offset) ((const uint8_t *)(XIP_BASE + (offset)))
 #endif
 _Static_assert(PICO_FLASH_SIZE_BYTES == 16u * 1024u * 1024u, "W25Q128JVSIQ is 16 MiB");
 _Static_assert(PROFILE_OFFSET + FLASH_SECTOR_SIZE == PICO_FLASH_SIZE_BYTES, "Profile reserves the final sector");
-_Static_assert(sizeof(pd_profile) <= FLASH_PAGE_SIZE, "Profile fits one flash page");
+typedef struct {
+  pd_profile profile;
+  uint32_t generation, inverse_generation;
+} stored_profile;
+_Static_assert(sizeof(stored_profile) <= FLASH_PAGE_SIZE, "Profile fits one flash page");
 
 typedef enum {
   FAULT_NONE, FAULT_ADC, FAULT_PD, FAULT_SETTINGS, FAULT_BUS, FAULT_LOAD,
@@ -82,20 +89,25 @@ static struct {
   bool sampling;
 } fan;
 static pd_settings settings, saved_settings, output_settings;
+static uint32_t saved_offset, saved_generation;
 static pd_session session;
 static pd_power power;
 static pd_temperature hot_sensor, cold_sensor;
 static pd_thermal_control thermal;
 static bool active, running, constant_current, measurement_ok, saved_valid, flash_valid;
 static uint16_t measured_mv, measured_ma, input_mv, program_mv, programmed_ma, programmed_ref;
-static uint16_t settling_ref, load_mohm;
+static uint16_t settling_ref;
+static uint32_t load_mohm;
 static uint32_t ref_changed_at;
 static uint32_t thermal_sampled_at, ramp_at, ramp_ma_ms;
 static struct {
-  enum { BRIDGE_DRIVE, BRIDGE_WAIT_ZERO, BRIDGE_GATES_OFF, BRIDGE_DIRECTION_SET, BRIDGE_GATES_ON } phase;
-  uint32_t phase_at, sampled_at;
-  bool zero_seen;
+  enum { BRIDGE_DRIVE, BRIDGE_GATES_OFF, BRIDGE_DIRECTION_SET, BRIDGE_GATES_ON } phase;
+  uint32_t phase_at;
 } bridge;
+static struct {
+  uint32_t started_at, sampled_at, low_since;
+  bool active, low_seen;
+} discharge;
 static uint32_t permission_changed_at, output_changed_at, output_checked_at, output_bad_ms, output_last_bad_at;
 static bool permission, pd_qualified, input_fault_seen;
 static uint32_t limit_mv_sum, limit_ma_sum;
@@ -126,17 +138,13 @@ static void set_permission(bool commanded) {
   permission = commanded;
   gpio_put(PD_PERMISSION_PIN, commanded);
 }
-static void disable_converter(void) {
+static void disable_output(void) {
   if (permission || running) output_transition();
   set_permission(false);
-  gpio_put(PD_RUN_LED_PIN, false);
-  running = constant_current = false;
-}
-static void disable_output(void) {
-  disable_converter();
   gpio_put(PD_BRIDGE_EN_PIN, false);
+  gpio_put(PD_RUN_LED_PIN, false);
+  running = constant_current = discharge.active = false;
   bridge.phase = BRIDGE_DRIVE;
-  bridge.zero_seen = false;
 }
 static void kill(void) {
   disable_output();
@@ -154,18 +162,17 @@ static void restart_tach_window(void) {
 typedef struct {
   uint32_t offset;
   const uint8_t *page;
-  bool erase;
 } flash_write;
 static void program_flash(void *context) {
   const flash_write *write = context;
-  if (write->erase) flash_range_erase(write->offset, FLASH_SECTOR_SIZE);
+  flash_range_erase(write->offset, FLASH_SECTOR_SIZE);
   flash_range_program(write->offset, write->page, FLASH_PAGE_SIZE);
 }
-static bool write_flash_page(uint32_t offset, const void *record, size_t size, bool erase) {
+static bool write_flash_page(uint32_t offset, const void *record, size_t size) {
   uint8_t page[FLASH_PAGE_SIZE];
   memset(page, 0xFF, sizeof page);
   memcpy(page, record, size);
-  flash_write write = {.offset = offset, .page = page, .erase = erase};
+  flash_write write = {.offset = offset, .page = page};
   watchdog_update();
   int result = flash_safe_execute(program_flash, &write, FLASH_LOCKOUT_MS);
   /* Keep prior fan qualification only until the first complete window. */
@@ -174,17 +181,6 @@ static bool write_flash_page(uint32_t offset, const void *record, size_t size, b
   restore_interrupts(interrupts);
   watchdog_update();
   return result == 0 && memcmp(page, FLASH_VIEW(offset), sizeof page) == 0;
-}
-static void fail(fault_code reason) {
-  bool was_permitted = permission;
-  kill();
-  if (was_permitted) {
-    const uint8_t off[] = {TPS_MODE_REG, TPS_MODE_OFF};
-    /* EN is already low. The converter may no longer answer. */
-    (void)i2c_write_timeout_us(i2c0, TPS_ADDRESS, off, sizeof off, false, MODE_OFF_TIMEOUT_US);
-  }
-  fault = reason;
-  gpio_put(PD_FAULT_LED_PIN, reason != FAULT_STOP);
 }
 void isr_hardfault(void) {
   if (get_core_num() == 1) kill();
@@ -388,6 +384,55 @@ static bool enable_output(bool enable) {
   limit_mv_sum = limit_ma_sum = 0;
   return true;
 }
+/* OE=0 with EN high activates DISCHG. EN low resets the converter, including DISCHG. */
+static bool stop_drive(void) {
+  if (discharge.active) return true;
+  if (!permission) {
+    disable_output();
+    return true;
+  }
+  if (!enable_output(false)) {
+    disable_output();
+    return false;
+  }
+  gpio_put(PD_RUN_LED_PIN, false);
+  discharge.started_at = discharge.sampled_at = milliseconds();
+  discharge.low_seen = false;
+  discharge.active = true;
+  return true;
+}
+static bool fault_latched(void) { return fault != FAULT_NONE && fault != FAULT_STOP; }
+static void fail(fault_code reason) {
+  if (!fault_latched()) fault = reason;
+  active = false;
+  /* A fault isolates the load immediately. Discharge the rail only if OE reads back off. */
+  gpio_put(PD_BRIDGE_EN_PIN, false);
+  (void)stop_drive();
+  gpio_put(PD_FAULT_LED_PIN, true);
+}
+static void check_discharge(uint32_t now) {
+  if (readback_fault(true) != FAULT_NONE) {
+    fail(FAULT_DRIVER_EN);
+    disable_output();
+    return;
+  }
+  if (now - discharge.started_at >= DISCHARGE_TIMEOUT_MS) {
+    fail(FAULT_OUTPUT_PRESENT);
+    disable_output();
+    return;
+  }
+  if (now - discharge.sampled_at > BRIDGE_SAMPLE_GAP_MS) discharge.low_seen = false;
+  discharge.sampled_at = now;
+  if (!measurement_ok || measured_mv > BRIDGE_SAFE_MV) {
+    discharge.low_seen = false;
+    return;
+  }
+  if (!discharge.low_seen) {
+    discharge.low_seen = true;
+    discharge.low_since = now;
+  }
+  if (now - discharge.low_since >= DISCHARGE_LOW_MS) disable_output();
+}
 static fault_code temperature_fault(uint32_t now, const pd_settings *profile) {
   const pd_setup_limits *limits = &profile->limits;
   bool hot_fresh = pd_temp_fresh(&hot_sensor, now);
@@ -407,7 +452,7 @@ static void configure_probes(void) {
 }
 static bool output_present(void) {
   if (!pd_check_enabled(&settings, PD_CHECK_OUTPUT_PRESENT)) return false;
-  unsigned off_mv = 600u; /* ADC zero error and residual voltage. */
+  unsigned off_mv = BRIDGE_SAFE_MV;
   uint32_t now = milliseconds();
   if (pd_temp_fresh(&hot_sensor, now) && pd_temp_fresh(&cold_sensor, now)) {
     /* The unpowered TEC can generate voltage from its temperature gradient.
@@ -415,7 +460,8 @@ static bool output_present(void) {
     int delta = hot_sensor.sixteenths_c - cold_sensor.sixteenths_c;
     off_mv += (unsigned)(delta < 0 ? -delta : delta) * 5u;
   }
-  return measured_mv > off_mv || measured_ma > 150u;
+  /* The shunt monitor is unavailable with EN low and out of spec at low VOUT. */
+  return measured_mv > off_mv;
 }
 static bool check_input_fault(bool qualified) {
   if (!pd_check_enabled(&settings, PD_CHECK_INPUT_EFUSE) || gpio_get(PD_EFUSE_FLT_PIN)) {
@@ -450,7 +496,7 @@ static bool start_drive(pd_drive drive) {
   pd_power_tick(&power, &husb238_sink, milliseconds(), false, fan_needs_voltage());
   reason = pd_fault();
   if (reason != FAULT_NONE) { fail(reason); return false; }
-  if (output_present()) { fail(FAULT_OUTPUT_PRESENT); return false; }
+  if (measured_mv > BRIDGE_SAFE_MV) { fail(FAULT_OUTPUT_PRESENT); return false; }
   if (pd_check_enabled(&output_settings, PD_CHECK_DRIVER_FAULT)) {
     if (!driver_read(7, &status)) { fail(FAULT_BUS); return false; }
     if (status & TPS_FATAL_STATUS) { fail(FAULT_LOAD); return false; }
@@ -463,13 +509,6 @@ static bool start_drive(pd_drive drive) {
   settling_ref = 0;
   if (!enable_output(true)) { fail(FAULT_BUS); return false; }
   return true;
-}
-static bool stop_drive(bool keep_bridge) {
-  bool verified = !running || enable_output(false);
-  if (keep_bridge) disable_converter();
-  else disable_output();
-  if (!verified) fail(FAULT_BUS);
-  return verified;
 }
 static bool core0_stalled(void) {
   uint32_t last = atomic_load_explicit(&core0_heartbeat, memory_order_relaxed);
@@ -495,11 +534,6 @@ static void start_output(void) {
   if (!fan_ready()) { fail(FAULT_FAN); return; }
 
   output_settings = settings;
-  bool temp_mode = settings.mode == PD_MODE_TEMP;
-  if (temp_mode && saved_valid) {
-    if (output_settings.voltage_mv > saved_settings.voltage_mv) output_settings.voltage_mv = saved_settings.voltage_mv;
-    if (output_settings.current_ma > saved_settings.current_ma) output_settings.current_ma = saved_settings.current_ma;
-  }
   load_mohm = 0;
   ramp_at = milliseconds();
   ramp_ma_ms = 0;
@@ -510,8 +544,9 @@ static void start_output(void) {
   gpio_put(PD_FAULT_LED_PIN, false);
 }
 static bool stop_output(void) {
-  if (!stop_drive(false)) return false;
-  fail(FAULT_STOP);
+  active = false;
+  if (!stop_drive()) { fail(FAULT_BUS); return false; }
+  if (!fault_latched()) fault = FAULT_STOP;
   return true;
 }
 static void check_limits(void) {
@@ -532,55 +567,36 @@ static pd_polarity applied_direction(void) {
   return gpio_get(PD_TEC_DIR_PIN) ? PD_POLARITY_HEAT : PD_POLARITY_COOL;
 }
 
-/* The converter is disabled throughout this sequence. GPIO changes are
- * separated so both gate drivers have time to release before re-enabling. */
+/* The converter stays off during GPIO commutation. Verify the post-shunt
+ * rail, then give the photovoltaic drivers time to release and settle. */
 static bool prepare_bridge(pd_polarity wanted, uint32_t now) {
+  if (measured_mv > BRIDGE_SAFE_MV) {
+    if (now - output_changed_at >= OUTPUT_SETTLE_MS) fail(FAULT_OUTPUT_PRESENT);
+    return false;
+  }
   if (bridge.phase == BRIDGE_DRIVE) {
-    if (wanted == applied_direction()) {
-      if (gpio_get(PD_BRIDGE_EN_PIN)) return true;
-      gpio_put(PD_BRIDGE_EN_PIN, true);
-      bridge.phase = BRIDGE_GATES_ON;
-    } else {
-      bridge.phase = BRIDGE_WAIT_ZERO;
-    }
-    bridge.phase_at = bridge.sampled_at = now;
-    bridge.zero_seen = false;
-    return false;
-  }
-  bool continuous = now - bridge.sampled_at <= BRIDGE_SAMPLE_GAP_MS;
-  bridge.sampled_at = now;
-  if (!continuous || measured_ma >= BRIDGE_ZERO_MA) {
-    bridge.phase = BRIDGE_WAIT_ZERO;
-    bridge.zero_seen = false;
-    return false;
-  }
-  if (bridge.phase == BRIDGE_WAIT_ZERO) {
-    if (!bridge.zero_seen) {
-      bridge.phase_at = now;
-      bridge.zero_seen = true;
-    }
-    if (now - bridge.phase_at >= BRIDGE_ZERO_MS) {
-      gpio_put(PD_BRIDGE_EN_PIN, false);
-      bridge.phase = BRIDGE_GATES_OFF;
-      bridge.phase_at = now;
-    }
+    if (gpio_get(PD_BRIDGE_EN_PIN) && wanted == applied_direction()) return true;
+    gpio_put(PD_BRIDGE_EN_PIN, false);
+    bridge.phase = BRIDGE_GATES_OFF;
+    bridge.phase_at = now;
     return false;
   }
   if (now - bridge.phase_at < BRIDGE_GATE_SETTLE_MS) return false;
   bridge.phase_at = now;
-  if (bridge.phase == BRIDGE_GATES_OFF) {
+  if (bridge.phase == BRIDGE_GATES_ON) {
+    if (wanted == applied_direction()) {
+      bridge.phase = BRIDGE_DRIVE;
+      load_mohm = 0;
+      return true;
+    }
+    gpio_put(PD_BRIDGE_EN_PIN, false);
+    bridge.phase = BRIDGE_GATES_OFF;
+  } else if (wanted != applied_direction()) {
     gpio_put(PD_TEC_DIR_PIN, wanted == PD_POLARITY_HEAT);
     bridge.phase = BRIDGE_DIRECTION_SET;
-  } else if (wanted != applied_direction()) {
-    bridge.phase = BRIDGE_WAIT_ZERO;
-    bridge.zero_seen = false;
-  } else if (bridge.phase == BRIDGE_DIRECTION_SET) {
+  } else {
     gpio_put(PD_BRIDGE_EN_PIN, true);
     bridge.phase = BRIDGE_GATES_ON;
-  } else {
-    bridge.phase = BRIDGE_DRIVE;
-    load_mohm = 0;
-    return true;
   }
   return false;
 }
@@ -596,7 +612,7 @@ static void regulate_drive(uint32_t now) {
     }
     float demand = thermal.demand_ma;
     if (demand == 0) {
-      if (running || gpio_get(PD_BRIDGE_EN_PIN) || bridge.phase != BRIDGE_DRIVE) stop_drive(false);
+      if (!stop_drive()) fail(FAULT_BUS);
       ramp_at = now;
       ramp_ma_ms = 0;
       return;
@@ -642,14 +658,7 @@ static void regulate_drive(uint32_t now) {
   }
   drive.ma = (uint16_t)(ramp_ma_ms / 50000u * 50u);
   if (!drive.ma) {
-    if (reversing) {
-      if (!program_current(0)) fail(FAULT_BUS);
-      else if (stop_drive(true)) {
-        bridge.phase = BRIDGE_WAIT_ZERO;
-        bridge.sampled_at = milliseconds();
-        bridge.zero_seen = false;
-      }
-    } else if (running) stop_drive(false);
+    if (running && !stop_drive()) fail(FAULT_BUS);
     return;
   }
   if (!running) start_drive(drive);
@@ -660,7 +669,7 @@ static bool check_delivery(uint32_t now) {
   if (now - permission_changed_at >= READBACK_SETTLE_MS) {
     fault_code reason = readback_fault(permission);
     if (reason != FAULT_NONE) {
-      if (fault != reason || active) fail(reason);
+      fail(reason);
       return false;
     }
   }
@@ -687,7 +696,7 @@ static bool check_delivery(uint32_t now) {
   }
   if (output_bad_ms < OUTPUT_BAD_MS) return true;
   fault_code reason = running ? FAULT_OUTPUT_LOST : FAULT_OUTPUT_PRESENT;
-  if (fault != reason || active) fail(reason);
+  fail(reason);
   return false;
 }
 static void check_output(void) {
@@ -698,6 +707,10 @@ static void check_output(void) {
     reason = temperature_fault(now, &output_settings);
     if (reason != FAULT_NONE) { fail(reason); return; }
     if (!fan_ready()) { fail(FAULT_FAN); return; }
+  }
+  if (discharge.active) {
+    check_discharge(now);
+    return;
   }
   if (running) {
     uint8_t mode, status;
@@ -721,35 +734,80 @@ static void check_output(void) {
     if (measured_mv >= 2000u && measured_mv <= pd_reference_mv(programmed_ref) + 100u &&
         measured_ma && measured_ma >= pd_temp_drive_floor(&output_settings) && measured_ma <= programmed_ma * 105u / 100u &&
         now - ref_changed_at >= OUTPUT_SETTLE_MS)
-      load_mohm = (uint16_t)((uint32_t)measured_mv * 1000u / measured_ma + 10u); /* Include shunt. */
+      load_mohm = (uint32_t)measured_mv * 1000u / measured_ma + 10u; /* Include shunt. */
   }
   regulate_drive(now);
 }
+static bool read_saved_profile(uint32_t offset, pd_settings *selected, uint32_t *generation) {
+  stored_profile record;
+  memcpy(&record, FLASH_VIEW(offset), sizeof record);
+  if (!pd_profile_read(&record.profile, selected)) return false;
+  if (offset == PROFILE_OFFSET && record.generation == UINT32_MAX &&
+      record.inverse_generation == UINT32_MAX) {
+    *generation = 0; /* Untagged v1–v7 record from before two-sector saves. */
+    return true;
+  }
+  if (record.generation == 0 || record.inverse_generation != ~record.generation) return false;
+  *generation = record.generation;
+  return true;
+}
+static bool load_saved_profile(void) {
+  uint32_t primary = 0, alternate = 0;
+  pd_settings alternate_settings;
+  bool primary_ok = read_saved_profile(PROFILE_OFFSET, &saved_settings, &primary);
+  bool alternate_ok = read_saved_profile(PROFILE_ALT_OFFSET, &alternate_settings, &alternate);
+  saved_offset = primary_ok ? PROFILE_OFFSET : 0;
+  saved_generation = primary;
+  if (alternate_ok && (!primary_ok || primary == 0 || (int32_t)(alternate - primary) > 0)) {
+    saved_offset = PROFILE_ALT_OFFSET;
+    saved_generation = alternate;
+    saved_settings = alternate_settings;
+  }
+  return saved_offset != 0;
+}
 static bool save_profile(void) {
   if (active || !flash_valid || !pd_valid(&settings)) return false;
-  pd_profile record; pd_profile_make(&record, &settings);
-  const void *stored = FLASH_VIEW(PROFILE_OFFSET);
-  if (!saved_valid || memcmp(&record, stored, sizeof record) != 0) {
-    kill();
-    saved_valid = write_flash_page(PROFILE_OFFSET, &record, sizeof record, true) &&
-                  pd_profile_read(stored, &saved_settings);
-  }
-  return saved_valid;
+  uint32_t generation = saved_generation + 1u;
+  if (generation == 0) generation = 1; /* Zero is reserved for legacy profiles. */
+  stored_profile record = {.generation = generation, .inverse_generation = ~generation};
+  pd_profile_make(&record.profile, &settings);
+  if (saved_valid && saved_offset &&
+      memcmp(&record.profile, FLASH_VIEW(saved_offset), sizeof record.profile) == 0) return true;
+
+  uint32_t offset = saved_offset == PROFILE_OFFSET ? PROFILE_ALT_OFFSET : PROFILE_OFFSET;
+  if (!write_flash_page(offset, &record, sizeof record)) return false;
+  saved_offset = offset;
+  saved_generation = generation;
+  saved_settings = settings;
+  saved_valid = true;
+  return true;
 }
 static void reply(const char *text) { mailbox.reply = text; }
 static void target_text(char *text, size_t size, int centi_c) {
   unsigned magnitude = centi_c < 0 ? (unsigned)-centi_c : (unsigned)centi_c;
   snprintf(text, size, "%s%u.%02u", centi_c < 0 ? "-" : "", magnitude / 100u, magnitude % 100u);
 }
-static void status_checks(char *text, size_t size) {
+static bool append_status(char *text, size_t size, size_t *length, const char *format, ...) {
+  va_list args;
+  va_start(args, format);
+  int written = vsnprintf(text + *length, size - *length, format, args);
+  va_end(args);
+  if (written < 0 || (size_t)written >= size - *length) return false;
+  *length += (size_t)written;
+  return true;
+}
+static bool status_checks(char *text, size_t size) {
+  if (!size) return false;
   size_t length = 0;
+  *text = '\0';
   for (unsigned i = 0; i < PD_CHECK_COUNT; ++i) {
     if (!pd_check_names[i]) continue;
-    length += snprintf(text + length, size - length, "%s\"%s\":%u",
-                       length ? "," : "", pd_check_names[i], (unsigned)pd_check_enabled(&settings, (pd_check)i));
+    if (!append_status(text, size, &length, "%s\"%s\":%u", length ? "," : "", pd_check_names[i],
+                       (unsigned)pd_check_enabled(&settings, (pd_check)i))) return false;
   }
+  return true;
 }
-static void status_overrides(char *text, size_t size) {
+static bool status_overrides(char *text, size_t size) {
   /* Each group covers consecutive fields in order of the command arguments. */
 #define FIELD_RANGE(first, last) offsetof(pd_settings, first), \
   offsetof(pd_settings, last) + sizeof(((pd_settings *)0)->last) - offsetof(pd_settings, first)
@@ -767,16 +825,18 @@ static void status_overrides(char *text, size_t size) {
   pd_settings defaults;
   pd_defaults(&defaults);
   const uint8_t *selected = (const uint8_t *)&settings, *baseline = (const uint8_t *)&defaults;
+  if (!size) return false;
   size_t length = 0;
   *text = '\0';
-  if (!pd_electrical_in_band(settings.voltage_mv, settings.current_ma))
-    length += snprintf(text + length, size - length, "\"set\"");
-  if (!pd_gains_in_band(settings.kp_ma_per_c, settings.ki_ma_per_c_s, settings.kd_ma_s_per_c))
-    length += snprintf(text + length, size - length, "%s\"gains\"", length ? "," : "");
+  if (!pd_electrical_in_band(settings.voltage_mv, settings.current_ma) &&
+      !append_status(text, size, &length, "\"set\"")) return false;
+  if (!pd_gains_in_band(settings.kp_ma_per_c, settings.ki_ma_per_c_s, settings.kd_ma_s_per_c) &&
+      !append_status(text, size, &length, "%s\"gains\"", length ? "," : "")) return false;
   for (unsigned i = 0; i < count_of(groups); ++i) {
-    if (memcmp(selected + groups[i].offset, baseline + groups[i].offset, groups[i].size) != 0)
-      length += snprintf(text + length, size - length, "%s\"%s\"", length ? "," : "", groups[i].name);
+    if (memcmp(selected + groups[i].offset, baseline + groups[i].offset, groups[i].size) != 0 &&
+        !append_status(text, size, &length, "%s\"%s\"", length ? "," : "", groups[i].name)) return false;
   }
+  return true;
 }
 static void pd_status_text(char *text, size_t size) {
   pd_offer contract = power.contract;
@@ -804,8 +864,10 @@ static void status(void) {
   static char checks[320], overrides[160];
   char target[12], pd_message[144];
   pd_status_text(pd_message, sizeof pd_message);
-  status_checks(checks, sizeof checks);
-  status_overrides(overrides, sizeof overrides);
+  if (!status_checks(checks, sizeof checks) || !status_overrides(overrides, sizeof overrides)) {
+    reply("ERR STATUS_TOO_LONG");
+    return;
+  }
   uint32_t now = milliseconds();
   pd_temp_json(&hot_sensor, now, "hot", hot, sizeof hot);
   pd_temp_json(&cold_sensor, now, "cold", cold, sizeof cold);
@@ -816,17 +878,17 @@ static void status(void) {
   const pd_runtime_limits *r = &settings.runtime;
   uint16_t floor_ma = pd_temp_drive_floor(&settings);
   const char *fan_mode = l->fan_mode == PD_FAN_REQUIRED ? "REQUIRED" : l->fan_mode == PD_FAN_ANY ? "ANY" : "OFF";
-  snprintf(reply_text, sizeof reply_text,
-    "{\"run\":%u,\"cc\":%u,\"pd\":%u,\"fault\":\"%s\",\"set_mv\":%u,\"limit_ma\":%u,\"approx_mv\":%u,\"approx_ma\":%u,\"input_mv\":%u,\"saved\":%u,\"boot_ready\":1,"
-    "\"active\":%u,\"fan_ready\":%u,\"stopped\":%u,\"mode\":\"%s\",\"polarity\":\"%s\",\"direction\":\"%s\",\"target_c\":%s,\"kp\":%u,\"ki\":%u,\"kd\":%u,\"drive_ma\":%u,\"demand_ma\":%d,\"duty_pct\":%u,"
+  int length = snprintf(reply_text, sizeof reply_text,
+    "{\"status_version\":2,\"run\":%u,\"cc\":%u,\"pd\":%u,\"fault\":\"%s\",\"set_mv\":%u,\"limit_ma\":%u,\"approx_mv\":%u,\"approx_ma\":%u,\"input_mv\":%u,\"saved\":%u,\"boot_ready\":1,"
+    "\"active\":%u,\"discharging\":%u,\"fan_ready\":%u,\"stopped\":%u,\"mode\":\"%s\",\"polarity\":\"%s\",\"direction\":\"%s\",\"target_c\":%s,\"kp\":%u,\"ki\":%u,\"kd\":%u,\"drive_ma\":%u,\"demand_ma\":%d,\"drive_floor_pct\":%u,"
     "\"limits\":{\"unlocked\":%u,\"hot_cutoff_cc\":%d,\"cold_cutoff_cc\":%d,\"temp_min_cc\":%d,\"temp_max_cc\":%d,"
     "\"fan_mode\":\"%s\",\"fan_min_rpm\":%u,\"fan_max_rpm\":%u,"
     "\"margin_pct\":%u,\"reserve_mw\":%u,\"pd_min_mv\":%u,\"pd_max_mv\":%u,\"pd_qualify_ms\":%u,"
-    "\"slew_ma_per_s\":%u,\"temp_drive_floor_ma\":%u,\"probe_age_ms\":%u,\"probe_failures\":%u},\"checks\":{%s},\"overrides\":[%s],%s,%s,\"pd_status\":\"%s\"}\r\n%s",
+    "\"slew_ma_per_s\":%u,\"temp_drive_floor_ma\":%u,\"probe_age_ms\":%u,\"probe_failures\":%u},\"checks\":{%s},\"overrides\":[%s],%s,%s,\"pd_status\":\"%s\"}",
     (unsigned)running, (unsigned)constant_current, (unsigned)pd_ready(), fault_names[fault],
     (unsigned)settings.voltage_mv, (unsigned)settings.current_ma, (unsigned)measured_mv,
     (unsigned)measured_ma, (unsigned)input_mv, (unsigned)saved_valid,
-    (unsigned)active, (unsigned)fan_ready(), (unsigned)(fault == FAULT_STOP),
+    (unsigned)active, (unsigned)discharge.active, (unsigned)fan_ready(), (unsigned)(fault == FAULT_STOP),
     settings.mode == PD_MODE_TEMP ? "TEMP" : "FIXED",
     settings.polarity == PD_POLARITY_HEAT ? "HEAT" : "COOL",
     applied_direction() == PD_POLARITY_HEAT ? "HEAT" : "COOL", target,
@@ -835,8 +897,8 @@ static void status(void) {
     (unsigned)settings.limits_unlocked, l->hot_cutoff_cc, l->cold_cutoff_cc, l->temp_min_cc, l->temp_max_cc,
     fan_mode, l->fan_min_rpm, l->fan_max_rpm,
     r->margin_pct, r->reserve_mw, r->pd_min_mv, r->pd_max_mv, r->pd_qualify_ms,
-    r->slew_ma_per_s, r->temp_drive_floor_ma, r->probe_age_ms, r->probe_failures, checks, overrides, hot, cold, pd_message, pd_message);
-  reply(reply_text);
+    r->slew_ma_per_s, r->temp_drive_floor_ma, r->probe_age_ms, r->probe_failures, checks, overrides, hot, cold, pd_message);
+  reply(length >= 0 && (size_t)length < sizeof reply_text ? reply_text : "ERR STATUS_TOO_LONG");
 }
 static void change_setup_limits(const pd_command *c) {
   if (active) { reply("ERR STOP_FIRST"); return; }
@@ -937,12 +999,14 @@ static void execute_command(pd_command c) {
     settings.kd_ma_s_per_c = c.kd_ma_s_per_c;
     reply("OK GAINS"); break;
   case CMD_RUN:
+    if (discharge.active) { reply("ERR OUTPUT_DISCHARGING"); break; }
     if (!active) start_output();
     reply(active ? "OK RUN" : "ERR RUN_CHECK_STATUS"); break;
   case CMD_STOP:
     reply(stop_output() ? "OK STOP" : "ERR STOP_BUS"); break;
   case CMD_SAVE:
     if (active) reply("ERR STOP_FIRST");
+    else if (discharge.active) reply("ERR OUTPUT_DISCHARGING");
     else {
       bool ok = save_profile(); if (!ok) fail(FAULT_SAVE);
       reply(ok ? "OK SAVE" : "ERR SAVE");
@@ -963,7 +1027,7 @@ static void execute_command(pd_command c) {
     } else status();
     break;
   case CMD_BOOT:
-    stop_drive(false); kill(); reply("OK BOOT");
+    (void)stop_output(); reply("OK BOOT");
     boot_pending = true; boot_deadline = milliseconds() + 50u; break;
   case CMD_HELP:
     reply("SET <mV> <mA> | MODE FIXED/TEMP | POLARITY COOL/HEAT | TARGET <C> | GAINS <Kp> <Ki> [Kd] | "
@@ -1045,11 +1109,11 @@ static void usb_task(void) {
 static void poll_power(void) {
   measurement_ok = measure();
   uint32_t now = milliseconds();
-  pd_power_tick(&power, &husb238_sink, now, !active, fan_needs_voltage());
+  pd_power_tick(&power, &husb238_sink, now, !active && !discharge.active, fan_needs_voltage());
   bool was_qualified = pd_qualified;
   pd_qualified = pd_session_tick(&session, pd_ready(), now, settings.runtime.pd_qualify_ms);
   bool input_fault = check_input_fault(was_qualified || pd_qualified || active);
-  if (!measurement_ok && (active || fault != FAULT_ADC)) fail(FAULT_ADC);
+  if (!measurement_ok && (active || !fault_latched())) fail(FAULT_ADC);
   update_fan(now, pd_qualified && !input_fault);
   if (active && core0_stalled()) fail(FAULT_CORE0_STALL);
   check_output();
@@ -1058,12 +1122,12 @@ static void poll_power(void) {
   fault_code charger_fault = pd_fault();
   bool weak = charger_fault == FAULT_CHARGER_WEAK || charger_fault == FAULT_FAN_VOLTAGE;
   gpio_put(PD_RUN_LED_PIN, running && (input_budget() >= FULL_TEC_BUDGET_UW || slow_blink));
-  gpio_put(PD_FAULT_LED_PIN, weak ? slow_blink : fault != FAULT_NONE && fault != FAULT_STOP);
+  gpio_put(PD_FAULT_LED_PIN, fault_latched() || (weak && slow_blink));
 }
 static void supervise_once(void) {
   poll_power();
   service_mailbox();
-  if (boot_pending && (int32_t)(milliseconds() - boot_deadline) >= 0) {
+  if (boot_pending && (int32_t)(milliseconds() - boot_deadline) >= 0 && !discharge.active) {
     kill(); watchdog_disable(); reset_usb_boot(0, 0); /* No ROM activity GPIO. */
   }
   if (!boot_pending) {
@@ -1080,7 +1144,7 @@ static void supervisor(void) {
   watchdog_enable(500, false);
   flash_valid = flash_identify();
   pd_defaults(&settings);
-  saved_valid = flash_valid && pd_profile_read(FLASH_VIEW(PROFILE_OFFSET), &saved_settings);
+  saved_valid = flash_valid && load_saved_profile();
   if (saved_valid) settings = saved_settings;
   configure_fan();
   configure_probes();
