@@ -15,9 +15,9 @@ export function PdInputProtection() {
       schPinArrangement={{ leftSide: [1, 2, 5, 6, 7], rightSide: [17, 18, 13, 14, 16], bottomSide: [8, 9, 10, 15, 25],
         topSide: [3, 4, 11, 12, 19, 20, 21, 22, 23, 24] }}
       connections={{ pin1: "net.PD_SURGE_IN", pin2: "net.PD_SURGE_IN", pin5: "net.PD_SURGE_IN", pin6: "net.PD_UVLO_SET",
-        pin7: "net.PD_OVP_SET", pin8: "net.GND", pin9: "net.PD_EFUSE_SLEW", pin10: "net.PD_EFUSE_ILIM",
+        pin7: "net.PD_OVP_SET", pin8: "net.GND", pin9: "net.PD_EFUSE_SLEW", pin10: "net.PD_EFUSE_ILIM", pin11: "net.GND",
         pin14: "net.EFUSE_FLT", pin15: "net.GND", pin17: "net.VBUS_FUSED", pin18: "net.VBUS_FUSED", pin25: "net.GND" }}
-      noConnect={["pin3", "pin4", "pin11", "pin12", "pin13", "pin16", "pin19", "pin20", "pin21", "pin22", "pin23", "pin24"]} />
+      noConnect={["pin3", "pin4", "pin12", "pin13", "pin16", "pin19", "pin20", "pin21", "pin22", "pin23", "pin24"]} />
     <Resistor0603 name="R_EFUSE_FLT_PULLUP" resistance="10k" pcbX={-8.5} pcbY={-23} pcbRotation={90} layer="bottom"
       schX={4} schY={4} schRotation={270} schSheetName={sheet}
       manufacturerPartNumber="0603WAF1002T5E" supplierPartNumbers={{ jlcpcb: ["C25804"] }}

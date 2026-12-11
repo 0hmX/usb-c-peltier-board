@@ -106,6 +106,12 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
     <Resistor0603 name="R_GATE_OFF" resistance="49.9k" pcbX={-18.7} pcbY={12.5} pcbRotation={0} schX={10.5} schY={2} schRotation={90} schSheetName="PD"
       manufacturerPartNumber="0603WAF4992T5E" supplierPartNumbers={{ jlcpcb: ["C23184"] }}
       connections={{ pin1: "net.PFET_SOURCE", pin2: "net.PD_GATE" }} />
+    <diode name="D_PD_GATE_CLAMP" variant="zener" pcbX={-17.95} pcbY={15.1}
+      schX={11.5} schY={-0.5} schRotation={90} schSheetName="PD"
+      manufacturerPartNumber="BZT52C15S" supplierPartNumbers={{ jlcpcb: ["C2903906"] }}
+      pinLabels={{ pin1: ["cathode", "neg"], pin2: ["anode", "pos"] }}
+      footprint="diode_p2.5999mm_pw0.90mm_ph0.70mm_rounded0_cyw4mm_cyh1.80mm_cathodepin1"
+      connections={{ pin1: "net.PFET_SOURCE", pin2: "net.PD_GATE" }} />
     <group schSheetName="PD">
       <schematictext text="USB-C PD INPUT · 5–20 V" schX={-11} schY={9.5} fontSize={0.35} anchor="left" />
       <schematictext text="HUSB238 address 0x08. RP2040 can select a source offer over I2C." schX={-11} schY={8.7} fontSize={0.22} anchor="left" />
