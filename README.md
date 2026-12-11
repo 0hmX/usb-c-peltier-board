@@ -75,7 +75,11 @@ After a fault, the output stays off until you send `run` again. It starts once t
 
 Retain each probe firmly against the surface it measures and strain-relieve its cable. Keep the PCB clear of condensation and route cables with drip loops. Enclose the assembly or guard exposed hot and cold surfaces, wiring and fan blades. See [assembly and qualification](docs/general-pd-driver.md#assembly-and-qualification).
 
-Both USB ports have an eFuse and a surge clamp. Only **PD POWER** has a separate input fuse. The converter stays off at power-up and reset until the firmware enables it.
+**PD POWER** has a 10 A backup fuse, an eFuse and surge clamps. The PD eFuse automatically retries after an overload. A 15 V Zener limits the voltage between the PD switch gates and sources.
+
+**USB PROGRAM** has a TVS surge clamp and an eFuse that cuts power above about 5.38 V. PROGRAM has no upstream fuse.
+
+The converter stays off at power-up and reset until the firmware enables it.
 
 ## Parts you add
 
@@ -106,6 +110,7 @@ At 25 °C room temperature with 72 W going into the TEC and 28 W pumped from the
 - **Power path:** `USB-C charger → fuse → eFuse → PD-qualified switch → TPS55289 buck-boost → 10 mΩ shunt → H-bridge → Peltier`
 - **Control:** RP2040, 16 MiB flash, 12 MHz crystal. It shares one I²C bus with the HUSB238 (0x08) and the TPS55289 (0x75).
 - **Debug pads:** nine pads for SWDIO, SWCLK, BOOTSEL, RST, 3V3, GND, 5V (logic supply), SCL and SDA.
+- **Firmware recovery:** hold the BOOTSEL button and briefly short the reset pad (`TP_RUN`) to GND. Release BOOTSEL when the USB boot drive appears.
 
 | RP2040 pin | Use |
 |---|---|
@@ -124,7 +129,7 @@ At 25 °C room temperature with 72 W going into the TEC and 28 W pumped from the
 | GP28 / ADC2 | Qualified PD input voltage |
 | GP29 / ADC3 | PROGRAM input voltage |
 
-**Ordering cost.** Four layers, 2 oz outer copper, filled and capped via-in-pad (POFV), and double-sided assembly all affect the quote. The BOM identifies 37 distinct JLCPCB Extended parts, which can incur feeder setup fees. [Fabrication requirements](docs/pcb-fabrication.md) · [BOM](docs/component-sourcing.csv) · [JLCPCB assembly fees](https://jlcpcb.com/help/article/pcb-assembly-price)
+**Ordering cost.** Four layers, 2 oz outer copper, filled and capped via-in-pad (POFV), and double-sided assembly all affect the quote. JLCPCB Extended parts listed in the BOM can incur feeder setup fees. [Fabrication requirements](docs/pcb-fabrication.md) · [BOM](docs/component-sourcing.csv) · [JLCPCB assembly fees](https://jlcpcb.com/help/article/pcb-assembly-price)
 
 ## Why it’s built this way
 
@@ -135,7 +140,7 @@ At 25 °C room temperature with 72 W going into the TEC and 28 W pumped from the
 - **Fixed USB PD.** The HUSB238 requests a fixed offer and the onboard converter adjusts TEC voltage and current. This works with fixed-voltage chargers without Programmable Power Supply (PPS) support.
 - **Different HOT and COLD plugs.** The JST PH and XA housings are physically keyed differently to prevent swapping the probes.
 
-[Design notes and pinouts](docs/general-pd-driver.md) · [Firmware guide](firmware/README.md).
+[Design notes and pinouts](docs/general-pd-driver.md) · [Firmware guide](firmware/README.md) · [Open hardware findings](https://github.com/0hmX/usb-c-peltier-board/issues/147).
 
 ## Build from source
 
