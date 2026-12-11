@@ -23,7 +23,11 @@ The [Hebei reference datasheet](https://www.hebeiltd.com.cn/peltier.datasheet/TE
 
 Voltage is regulated **before the 10 mΩ shunt**, which drops approximately 55 mV at 5.5 A plus wiring losses. USB STATUS reports approximate voltage at the TEC terminal. The 2.1 V setting floor provides nominal margin above the converter's 2 V current-sense common-mode accuracy boundary after the shunt. CC operation can bring the terminal below 2 V, and TEMP can deliberately lower the reference to about 0.8 V. Bench validation must cover current-sense accuracy, regulation and fault detection below 2 V. IC, shunt and divider tolerances remain uncalibrated.
 
-For other modules, set ceilings within their allowed operating limits, allowing for tolerances. A two-wire Peltier provides no identity or ratings to the driver. This revision supplies fixed-polarity output, provides a HOT probe cutoff and optional COLD-side temperature regulation, reports both temperatures, and powers a fan.
+For other modules, set ceilings within their allowed operating limits, allowing for tolerances. A two-wire Peltier provides no identity or ratings to the driver.
+
+The 6.00 A firmware ceiling sits below the Hebei TEC1-12706 rating of 6.4 A, so the default module cannot reach its rated maximum current. Near ΔT = 0, its 1.98 Ω resistance needs about 12.7 V at 6.4 A; Vmax rises from 14.4 V at a 25 °C hot side to 16.4 V at 50 °C. Full current is rarely the efficient point. With an ideal-material model, the current for best COP rises with ΔT: roughly 10–30% of Imax at ΔT = 10–20 °C and 40–70% only near ΔT = 28–48 °C. Size the current from the measured heat load and ΔT. [TE Technology FAQ](https://tetech.com/faqs/)
+
+Larger modules run only at reduced power. TEC1-12710 and 12715 parts (10–15 A), 199- and 241-couple modules (about 24–30 V Vmax) and two 12706 modules in series (28.8–32.8 V Vmax) exceed the 15 V / 6 A ceilings, but can run below their ratings when the reduced heat pumping meets the load. Two series 12706 modules generate about 100 mV/K while unpowered. The off-state output check allows 600 mV plus 80 mV/K across HOT and COLD, so a series pair can report an unexpected output fault when re-armed at large ΔT. This revision supplies fixed-polarity output, provides a HOT probe cutoff and optional COLD-side temperature regulation, reports both temperatures, and powers a fan.
 
 ## Power and control architecture
 
