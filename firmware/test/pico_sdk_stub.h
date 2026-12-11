@@ -28,6 +28,9 @@ static struct { uint32_t scratch[8]; } watchdog_regs;
 static uint32_t now_ms;
 static unsigned test_core, adc_core_mask, usb_core_mask, watchdog_core_mask;
 static void (*on_sleep)(uint32_t);
+static void (*on_idle)(void);
+static bool flash_lockout_available;
+static unsigned get_core_num(void) { return test_core; }
 static void (*launch_core1)(void (*)(void));
 static inline void multicore_launch_core1(void (*entry)(void)) { launch_core1(entry); }
 static bool gpio_state[30];
@@ -142,7 +145,17 @@ static void tud_cdc_write_str(const char *text) {
 #define adc_gpio_init(pin) ((void)(pin))
 #define save_and_disable_interrupts() 0u
 #define restore_interrupts(state) ((void)(state))
-#define flash_do_cmd(tx, rx, size) ((void)(tx), memset(rx, 0, size))
+static void flash_do_cmd(const uint8_t *tx, uint8_t *rx, size_t size) {
+  (void)tx;
+  const uint8_t id[] = {0, 0xEF, 0x40, 0x18};
+  memcpy(rx, id, size);
+}
+static bool flash_safe_execute_core_init(void) { return true; }
+static int flash_safe_execute(void (*callback)(void *), void *context, uint32_t timeout_ms) {
+  if (!flash_lockout_available) { now_ms += timeout_ms; return -1; }
+  callback(context);
+  return 0;
+}
 static void flash_range_erase(uint32_t offset, size_t size) {
   ++flash_erases;
   now_ms += flash_erase_ms;
@@ -157,7 +170,7 @@ static void flash_range_program(uint32_t offset, const uint8_t *data, size_t siz
 #define watchdog_enable_caused_reboot() false
 #define watchdog_enable(delay, debug) ((void)(delay), (void)(debug))
 #define watchdog_disable() ((void)0)
-#define tight_loop_contents() ((void)0)
+static void tight_loop_contents(void) { if (on_idle) on_idle(); }
 #define reset_usb_boot(mask, disable) ((void)(mask), (void)(disable))
 #define tusb_init(port, init) ((void)(port), (void)(init), true)
 #define tud_disconnect() ((void)0)

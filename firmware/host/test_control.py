@@ -57,6 +57,7 @@ class HostControlTests(unittest.TestCase):
             ("pilot", ["1000", "2000"], "LIMITS PILOT 1000 2000"),
             ("response", "12 16 2 8 10 45 75".split(), "LIMITS RESPONSE 12 16 2 8 10 45 75"),
             ("check", ["autostart", "on"], "LIMITS CHECK AUTOSTART ON"),
+            ("check", ["core0-stall", "off"], "LIMITS CHECK CORE0-STALL OFF"),
             ("check", ["pd-fault", "off"], "LIMITS CHECK PD-FAULT OFF"),
             ("budget", ["5000", "4000", "90"], "LIMITS BUDGET 5000 4000 90"),
             ("pd", ["9000", "17000"], "LIMITS PD 9000 17000"),
@@ -82,7 +83,7 @@ class HostControlTests(unittest.TestCase):
         for fault in ("OVERTEMP", "HOT_SENSOR", "COLD_SENSOR", "RESET_OR_PROTECTION",
                       "COLD_OVERTEMP", "POLARITY_OR_PROBE_SWAP", "PROBE_DETACHED", "FAN_FAULT",
                       "STOP", "INTERLOCK_OPEN", "COLD_FLOOR", "TEC_PATH_SENSE", "DRIVER_EN_SENSE",
-                      "OUTPUT_LOST", "OUTPUT_PRESENT", "INTERLOCK_SELFTEST", "INPUT_EFUSE"):
+                      "OUTPUT_LOST", "OUTPUT_PRESENT", "INTERLOCK_SELFTEST", "INPUT_EFUSE", "CORE0_STALL"):
             with self.subTest(fault=fault):
                 self.assertEqual(parse_status(json.dumps(status | {"fault": fault}))["fault"], fault)
         status.update(cold_c=-10.125, cold_valid=1, cold_age_ms=0, cold_status="OK", fan_ready=1, stopped=0, commissioning=1, allow_subambient=1)
@@ -121,6 +122,8 @@ class HostControlTests(unittest.TestCase):
         status.update(limits=limits, checks=checks, overrides=["set", "budget", "temp"], kp=65535, ki=0,
                       drive_ma=6350, demand_ma=6350)
         self.assertEqual(parse_status(json.dumps(status)), status)
+        legacy_checks = {name: value for name, value in checks.items() if name != "core0-stall"}
+        self.assertEqual(parse_status(json.dumps(status | {"checks": legacy_checks}))["checks"], legacy_checks)
         for changes in ({"checks": checks | {"budget": True}}, {"checks": {"budget": 0}},
                         {"overrides": ["budget", "budget"]}, {"overrides": [{}]},
                         {"limits": limits | {"pd_min_mv": 20000}}):

@@ -27,7 +27,7 @@ LIMIT_GROUPS = {
 CHECK_NAMES = frozenset((
     "budget", "pd-window", "pd-fault", "interlock-test", "delivery", "driver-fault",
     "output-present", "output-limit", "hot-cutoff", "cold-cutoff", "cold-floor", "probes",
-    "response", "pilot", "input-efuse", "autostart",
+    "response", "pilot", "input-efuse", "autostart", "core0-stall",
 ))
 LIMIT_BOUNDS = {
     "unlocked": (0, 1),
@@ -162,7 +162,7 @@ def parse_status(text):
               "OVERTEMP", "HOT_SENSOR", "COLD_SENSOR", "RESET_OR_PROTECTION",
               "COLD_OVERTEMP", "POLARITY_OR_PROBE_SWAP", "PROBE_DETACHED", "FAN_FAULT",
               "STOP", "INTERLOCK_OPEN", "COLD_FLOOR", "TEC_PATH_SENSE", "DRIVER_EN_SENSE",
-              "OUTPUT_LOST", "OUTPUT_PRESENT", "INTERLOCK_SELFTEST", "INPUT_EFUSE"}
+              "OUTPUT_LOST", "OUTPUT_PRESENT", "INTERLOCK_SELFTEST", "INPUT_EFUSE", "CORE0_STALL"}
     fault = result["fault"]
     if not isinstance(fault, str) or fault not in faults:
         raise ValueError("Invalid driver fault")
@@ -199,7 +199,7 @@ def parse_status(text):
                 raise ValueError(f"Invalid {name} value")
     checks = result.get("checks", {})
     if has_overrides:
-        if (not isinstance(checks, dict) or checks.keys() != CHECK_NAMES or
+        if (not isinstance(checks, dict) or checks.keys() not in (CHECK_NAMES, CHECK_NAMES - {"core0-stall"}) or
                 any(type(value) is not int or value not in (0, 1) for value in checks.values())):
             raise ValueError("Invalid protection checks")
         overrides = result.get("overrides")
