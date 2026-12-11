@@ -35,7 +35,8 @@ static uint32_t irq_events[30];
 static void (*gpio_irq_callback)(unsigned, uint32_t);
 static uint16_t adc_values[4];
 static unsigned adc_channel;
-static bool i2c_ok;
+static bool i2c_ok, pd_i2c_ok, pd_auto_contract;
+static unsigned pd_requests;
 static bool corrupt_live_current_readback;
 static unsigned live_writes[8];
 static uint8_t converter_registers[8], pd_registers[10], read_register;
@@ -97,9 +98,20 @@ static int i2c_write_timeout_us(int bus, uint8_t address, const uint8_t *data, s
                                 bool restart, unsigned timeout) {
   (void)bus; (void)restart; (void)timeout;
   if (address == 0x08) {
-    if (!i2c_ok || data[0] + size - 1 > sizeof pd_registers) return -1;
+    if (!pd_i2c_ok || data[0] + size - 1 > sizeof pd_registers) return -1;
     read_register = data[0];
     if (size == 2 && read_register < sizeof pd_registers) pd_registers[read_register] = data[1];
+    if (size == 2 && read_register == 9 && data[1] == 1) {
+      ++pd_requests;
+      if (pd_auto_contract) {
+        unsigned select = pd_registers[8] >> 4;
+        unsigned index = select >= 8 ? select - 4 : select;
+        if (index >= 1 && index <= 6 && (pd_registers[index + 1] & 0x80)) {
+          pd_registers[0] = (uint8_t)(index << 4 | (pd_registers[index + 1] & 0x0F));
+          pd_registers[1] = 0x48;
+        }
+      }
+    }
     return (int)size;
   }
   if (size == 2 && data[0] == 6 && data[1] == 0x30) ++mode_off_writes;
@@ -120,12 +132,12 @@ static int i2c_write_timeout_us(int bus, uint8_t address, const uint8_t *data, s
 static int i2c_read_timeout_us(int bus, uint8_t address, uint8_t *data, size_t size,
                                bool restart, unsigned timeout) {
   (void)bus; (void)restart; (void)timeout;
-  if (!i2c_ok) return -1;
   if (address == 0x08) {
-    if (read_register + size > sizeof pd_registers) return -1;
+    if (!pd_i2c_ok || read_register + size > sizeof pd_registers) return -1;
     memcpy(data, pd_registers + read_register, size);
     return (int)size;
   }
+  if (!i2c_ok) return -1;
   *data = converter_registers[read_register];
   if (corrupt_live_current_readback && read_register == 2 && (converter_registers[6] & 0x80u))
     *data ^= 1;

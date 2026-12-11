@@ -23,7 +23,7 @@ typedef struct {
 _Static_assert(sizeof(pd_profile_v1) == 16 && offsetof(pd_profile_v1, crc) == 12, "v1 flash record layout");
 _Static_assert(sizeof(pd_profile_v3) == 24 && offsetof(pd_profile_v3, crc) == 20, "v2/v3 flash record layout");
 _Static_assert(sizeof(pd_profile) == 96 && offsetof(pd_profile, limits) == 20 &&
-               offsetof(pd_profile, runtime) == 68 && offsetof(pd_profile, crc) == 92, "v5 flash record layout");
+               offsetof(pd_profile, runtime) == 68 && offsetof(pd_profile, crc) == 92, "v5/v6 flash record layout");
 
 static uint32_t checksum(const void *record, size_t length) {
   uint32_t crc = 0xFFFFFFFFu;
@@ -35,7 +35,7 @@ static uint32_t checksum(const void *record, size_t length) {
   return ~crc;
 }
 void pd_profile_make(pd_profile *profile, const pd_settings *settings) {
-  *profile = (pd_profile){.magic = PROFILE_MAGIC, .version = 5,
+  *profile = (pd_profile){.magic = PROFILE_MAGIC, .version = 6,
     .voltage_mv = settings->voltage_mv, .current_ma = settings->current_ma,
     .flags = PROFILE_PRESENT | (settings->mode == PD_MODE_TEMP ? PROFILE_TEMP : 0u) |
              (settings->limits_unlocked ? PROFILE_LIMITS_UNLOCKED : 0u) |
@@ -70,7 +70,7 @@ bool pd_profile_read(const void *record, pd_settings *settings) {
     next.target_centi_c = pd_clamp_target(&next.limits, profile.target_centi_c);
     next.kp_ma_per_c = profile.kp_ma_per_c;
     next.ki_ma_per_c_s = profile.ki_ma_per_c_s;
-  } else if (prefix.version == 4 || prefix.version == 5) {
+  } else if (prefix.version == 4 || prefix.version == 5 || prefix.version == 6) {
     pd_profile profile;
     size_t crc_offset = prefix.version == 4 ? offsetof(pd_profile, runtime) : offsetof(pd_profile, crc);
     uint32_t crc;
@@ -78,9 +78,21 @@ bool pd_profile_read(const void *record, pd_settings *settings) {
     if (crc != checksum(record, crc_offset)) return false;
     memcpy(&profile, record, crc_offset);
     unsigned options = PROFILE_TEMP | PROFILE_LIMITS_UNLOCKED;
-    if (prefix.version == 5) options |= PROFILE_CORE0_STALL_DISABLED;
+    if (prefix.version >= 5) options |= PROFILE_CORE0_STALL_DISABLED;
     if ((profile.flags & ~options) != PROFILE_PRESENT || profile.reserved) return false;
-    if (prefix.version == 5) next.runtime = profile.runtime;
+    if (prefix.version >= 5) next.runtime = profile.runtime;
+    if (prefix.version == 5) {
+      /* Older records stored a fixed input current and efficiency. Ignore the fixed
+       * current and migrate user-set reserves, efficiency and PD windows. */
+      next.runtime.margin_pct = profile.runtime.reserved_budget == 85u ? 12u :
+                                (uint16_t)(100u - profile.runtime.reserved_budget);
+      next.runtime.reserved_budget = 0;
+      if (next.runtime.reserve_mw == 6000u) next.runtime.reserve_mw = 3000u;
+      if (next.runtime.pd_min_mv == 18000u && next.runtime.pd_max_mv == 22000u)
+        next.runtime.pd_min_mv = 4500u;
+      if (next.runtime.slew_ma_per_s == 100u) next.runtime.slew_ma_per_s = 500u;
+      next.runtime.checks |= PD_CHECK_BIT(PD_CHECK_FAN_VOLTAGE);
+    }
     next.core0_stall_disabled = (profile.flags & PROFILE_CORE0_STALL_DISABLED) != 0;
     next.voltage_mv = profile.voltage_mv;
     next.current_ma = profile.current_ma;

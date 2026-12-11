@@ -9,7 +9,7 @@ static const pd_setup_limits default_limits = {
 };
 
 const char *const pd_check_names[PD_CHECK_COUNT] = {
-  [PD_CHECK_BUDGET] = "budget", [PD_CHECK_PD_WINDOW] = "pd-window", [PD_CHECK_PD_FAULT] = "pd-fault",
+  [PD_CHECK_BUDGET] = "budget", [PD_CHECK_PD_WINDOW] = "pd-window", [PD_CHECK_FAN_VOLTAGE] = "fan-voltage",
   [PD_CHECK_DELIVERY] = "delivery", [PD_CHECK_DRIVER_FAULT] = "driver-fault",
   [PD_CHECK_OUTPUT_PRESENT] = "output-present", [PD_CHECK_OUTPUT_LIMIT] = "output-limit",
   [PD_CHECK_HOT_CUTOFF] = "hot-cutoff", [PD_CHECK_COLD_CUTOFF] = "cold-cutoff",
@@ -18,9 +18,9 @@ const char *const pd_check_names[PD_CHECK_COUNT] = {
 };
 static const pd_runtime_limits default_runtime = {
   .checks = PD_PROFILE_CHECK_MASK,
-  .input_ma = 4100, .reserve_mw = 6000, .efficiency_pct = 85,
-  .pd_min_mv = 18000, .pd_max_mv = 22000, .pd_qualify_ms = PD_SESSION_QUALIFY_MS,
-  .slew_ma_per_s = 100, .temp_drive_floor_ma = PD_MIN_MA,
+  .margin_pct = 12, .reserve_mw = 3000,
+  .pd_min_mv = 4500, .pd_max_mv = 22000, .pd_qualify_ms = PD_SESSION_QUALIFY_MS,
+  .slew_ma_per_s = 500, .temp_drive_floor_ma = PD_MIN_MA,
   .probe_age_ms = PD_PROBE_AGE_MS, .probe_failures = PD_PROBE_FAILURES,
 };
 
@@ -50,7 +50,7 @@ bool pd_settings_valid(const pd_settings *s) {
           l->cold_floor_cc < l->cold_cutoff_cc) &&
          s->target_centi_c == pd_clamp_target(l, s->target_centi_c) &&
          l->fan_mode <= PD_FAN_OFF && l->fan_min_rpm && l->fan_min_rpm < l->fan_max_rpm &&
-         r->pd_min_mv <= r->pd_max_mv && r->efficiency_pct <= 100 &&
+         r->pd_min_mv <= r->pd_max_mv && r->margin_pct <= 100 &&
          r->temp_drive_floor_ma <= PD_MAX_REF_MA && r->temp_drive_floor_ma % 50u == 0u &&
          r->probe_failures <= UINT8_MAX;
 }
@@ -59,8 +59,8 @@ bool pd_defaults_band(const pd_settings *s) {
   const pd_runtime_limits *r = &s->runtime, *dr = &default_runtime;
   if (!pd_electrical_in_band(s->voltage_mv, s->current_ma) ||
       !pd_gains_in_band(s->kp_ma_per_c, s->ki_ma_per_c_s) ||
-      s->core0_stall_disabled || r->checks != dr->checks || r->input_ma > dr->input_ma || r->reserve_mw < dr->reserve_mw ||
-      r->efficiency_pct > dr->efficiency_pct || r->pd_min_mv < dr->pd_min_mv ||
+      s->core0_stall_disabled || r->checks != dr->checks || r->reserve_mw < dr->reserve_mw ||
+      r->margin_pct < dr->margin_pct || r->pd_min_mv < dr->pd_min_mv ||
       r->pd_max_mv > dr->pd_max_mv || r->pd_qualify_ms < dr->pd_qualify_ms ||
       !r->slew_ma_per_s || r->slew_ma_per_s > dr->slew_ma_per_s ||
       r->temp_drive_floor_ma != dr->temp_drive_floor_ma || !r->probe_age_ms || r->probe_age_ms > dr->probe_age_ms ||
@@ -104,24 +104,21 @@ uint8_t pd_current_code(uint16_t current_ma) {
   return (uint8_t)(0x80u | current_ma / 50u);
 }
 
-static uint32_t output_budget_uw(const pd_settings *s, uint16_t input_mv) {
-  /* Defaults model the fan and logic reserve and measured-input derating.
-   * See docs/general-pd-driver.md. */
-  const pd_runtime_limits *r = &s->runtime;
-  uint32_t input_uw = (uint32_t)r->input_ma * input_mv;
-  uint32_t reserve_uw = (uint32_t)r->reserve_mw * 1000u;
-  return input_uw > reserve_uw ? (input_uw - reserve_uw) / 100u * r->efficiency_pct : 0;
+uint32_t pd_tec_budget_uw(const pd_settings *s, pd_offer input) {
+  uint32_t usable_uw = (uint32_t)input.mv * input.ma / 100u * (100u - s->runtime.margin_pct);
+  uint32_t reserve_uw = (uint32_t)s->runtime.reserve_mw * 1000u;
+  return usable_uw > reserve_uw ? usable_uw - reserve_uw : 0;
 }
 
-uint16_t pd_input_current_limit(const pd_settings *s, uint16_t input_mv, uint16_t output_mv) {
+uint16_t pd_input_current_limit(const pd_settings *s, uint32_t budget_uw, uint16_t output_mv) {
   if (!pd_check_enabled(s, PD_CHECK_BUDGET)) return PD_MAX_REF_MA;
   if (output_mv < PD_MIN_REF_MV) return 0;
-  uint32_t ma = output_budget_uw(s, input_mv) / output_mv;
+  uint32_t ma = budget_uw / output_mv;
   return (uint16_t)(ma > PD_MAX_REF_MA ? PD_MAX_REF_MA : ma / 50u * 50u);
 }
 
-pd_drive pd_budget_drive(const pd_settings *s, uint16_t input_mv, pd_drive ceilings, uint16_t load_mohm) {
-  uint16_t conservative = pd_input_current_limit(s, input_mv, ceilings.mv);
+pd_drive pd_budget_drive(const pd_settings *s, uint32_t budget_uw, pd_drive ceilings, uint16_t load_mohm) {
+  uint16_t conservative = pd_input_current_limit(s, budget_uw, ceilings.mv);
   if (ceilings.ma <= conservative) return ceilings;
   if (!load_mohm) return (pd_drive){ceilings.mv, conservative};
 
@@ -129,7 +126,7 @@ pd_drive pd_budget_drive(const pd_settings *s, uint16_t input_mv, pd_drive ceili
    * 5% headroom when predicting its voltage. The final REF is capped by
    * the power budget independently of the accuracy of this estimate. */
   unsigned low = conservative / 50u, high = ceilings.ma / 50u;
-  uint32_t budget = output_budget_uw(s, input_mv);
+  uint32_t budget = budget_uw;
   while (low < high) {
     unsigned step = (low + high + 1u) / 2u;
     uint32_t ma = step * 50u;

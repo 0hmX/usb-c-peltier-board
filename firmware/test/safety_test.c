@@ -6,6 +6,7 @@
 /* Exercise the application paths, including the actual STATUS and STOP replies. */
 #define main firmware_main
 #include "../src/main.c"
+#include "../src/husb238.c"
 #undef main
 
 void pd_onewire_init(unsigned pin) { (void)pin; }
@@ -15,6 +16,7 @@ void pd_usb_identity_init(void) {}
 
 static bool passed, manual_output;
 static void follow_output(void);
+static void charger_fixture(unsigned volts, unsigned current_code, unsigned offer_register);
 static unsigned applied_current(void);
 static unsigned applied_voltage(void) {
   return pd_reference_mv((uint16_t)(converter_registers[0] | converter_registers[1] << 8));
@@ -67,13 +69,15 @@ static void reset_fixture(void) {
   flash_program_bytes = FLASH_PAGE_SIZE;
   gpio_init_safe();
   memset(converter_registers, 0, sizeof converter_registers);
-  memset(pd_registers, 0, sizeof pd_registers);
+  pd_i2c_ok = pd_auto_contract = true;
+  pd_requests = 0;
+  power = (pd_power){.scan_at = now_ms};
+  charger_fixture(20, 15, 7);
   memset(live_writes, 0, sizeof live_writes);
   peak_live_ref_product = 0;
   i2c_ok = true;
   corrupt_live_current_readback = false;
   adc_values[0] = adc_values[1] = 0;
-  adc_values[2] = 3333; /* About 21 V. */
   pd_defaults(&settings);
   configure_fan();
   pd_set(&settings, 12000, 6000);
@@ -124,7 +128,7 @@ static void safety_seconds(unsigned seconds, int hot, int cold, bool fan_spinnin
 }
 
 static void spin_up(void) {
-  for (unsigned tick = 0; tick <= 300; ++tick) safety_tick(true);
+  for (unsigned tick = 0; tick <= 310; ++tick) safety_tick(true);
   CHECK(fan_ready());
 }
 
@@ -134,6 +138,7 @@ static void run_cool(void) {
   hot_sample(35 * 16);
   if (!pd_temp_fresh(&cold_sensor, now_ms)) cold_sample(25);
   CHECK(strcmp(send("RUN"), "OK RUN\r\n") == 0);
+  if (settings.mode == PD_MODE_FIXED) safety_seconds(13, 35, 25, true);
 }
 
 static void stop_bus_failure(void) {
@@ -216,7 +221,7 @@ static void current_sample(uint16_t raw) {
 static void adc_noise(void) {
   run_cool();
   safety_seconds(3, 37, 25, true);
-  CHECK(applied_current() == pd_input_current_limit(&settings, input_mv, 12000));
+  CHECK(applied_current() == 6000);
   for (unsigned i = 0; i < 8; ++i) current_sample(1365); /* About 5500 mA. */
   for (unsigned i = 0; i < 3; ++i) current_sample(1651); /* About 6652 mA. */
   for (unsigned i = 0; i < 8; ++i) current_sample(1365);
@@ -227,7 +232,7 @@ static void sustained_adc_excess(void) {
   const uint16_t sustained_current = 1700; /* About 6850 mA. */
   run_cool();
   safety_seconds(3, 37, 25, true);
-  CHECK(applied_current() == pd_input_current_limit(&settings, input_mv, 12000));
+  CHECK(applied_current() == 6000);
   limit_samples = 0;
   limit_mv_sum = limit_ma_sum = 0;
   for (unsigned i = 0; i < LIMIT_WINDOW_SAMPLES; ++i) current_sample(sustained_current);
@@ -240,18 +245,14 @@ static void sustained_adc_excess(void) {
   CHECK(strstr(send("STATUS"), "\"fault\":\"LIMIT\"") != NULL);
 }
 
-
 static unsigned applied_current(void) {
   return gpio_state[PD_PERMISSION_PIN] && (converter_registers[6] & 0x80u)
          ? (converter_registers[2] & 0x7Fu) * 50u : 0u;
 }
 
-
-
-
-
 static void cold_overtemperature(void) {
   begin_trace(35, 50);
+  trace_second(35, 50);
   CHECK(running);
   cold_sample(50.0625f);
   safety_tick(true);
@@ -343,11 +344,11 @@ static void thermal_control(void) {
     thermal_second(45);
     unsigned ma = applied_current();
     CHECK(ma >= 500 && ma <= 4800);
-    CHECK(100ull * applied_voltage() * ma <= 85ull * (4100u * input_mv - 6000000u));
-    CHECK(ma <= previous + 100 && previous <= ma + 100);
+    CHECK(100ull * applied_voltage() * ma <= 100ull * input_budget());
+    CHECK(ma <= previous + 500);
     previous = ma;
   }
-  CHECK(previous == pd_input_current_limit(&settings, input_mv, 15000) && live_writes[2] > 0);
+  CHECK(previous == 4800 && live_writes[2] > 0);
 
   /* Release saturation into a plant with a reachable 15 C equilibrium. */
   float cold = 25, lowest = cold;
@@ -416,7 +417,7 @@ static void legacy_profile_loads_fixed(void) {
   CHECK(running && applied_current() == 5500);
   CHECK(strstr(send("STATUS"), "\"mode\":\"FIXED\"") != NULL);
   pd_profile_make(&record, &saved_settings);
-  CHECK(record.version == 5);
+  CHECK(record.version == 6);
 }
 
 static void saved_temperature_profile(void) {
@@ -452,6 +453,7 @@ static void saved_temperature_profile(void) {
 static void power_on_reset(void) {
   kill();
   now_ms = 0;
+  power = (pd_power){0};
   fault = FAULT_NONE;
   session = (pd_session){0};
   pd_qualified = input_fault_seen = false;
@@ -461,13 +463,9 @@ static void power_on_reset(void) {
   output_checked_at = output_changed_at = permission_changed_at = output_bad_ms = output_last_bad_at = 0;
 }
 
-
-
-
-
-
 static void warm_restart(void) {
   begin_trace(40, 25);
+  trace_second(40, 25);
   CHECK(running);
   safety_seconds(35, 38, 19, true);
   CHECK(running);
@@ -493,7 +491,6 @@ static void warm_load(void) {
   CHECK(active && running);
 }
 
-
 static void tach_noise(void) {
   run_cool();
   for (unsigned tick = 0; tick < 90; ++tick) {
@@ -515,8 +512,6 @@ static void cold_floor(void) {
   CHECK(strstr(send("STATUS"), "\"fault\":\"COLD_FLOOR\"") != NULL);
 }
 
-
-
 static void reattach_after_active_pd_loss(void) {
   run_cool();
   adc_values[2] = 0;
@@ -527,7 +522,6 @@ static void reattach_after_active_pd_loss(void) {
   CHECK(!active);
   CHECK(strcmp(send("RUN"), "OK RUN\r\n") == 0);
 }
-
 
 static void quiet_fan(void) {
   for (unsigned tick = 0; tick < 425; ++tick) {
@@ -555,6 +549,7 @@ static void cold_floor_opt_in_persists_on_save(void) {
   CHECK(strcmp(send("LOCK LIMITS"), "ERR RESTORE_SAFE_LIMITS\r\n") == 0);
   safety_seconds(5, 35, 9, true);
   CHECK(strcmp(send("RUN"), "OK RUN\r\n") == 0);
+  safety_seconds(1, 35, 9, true);
   CHECK(active && running);
   CHECK(strcmp(send("STOP"), "OK STOP\r\n") == 0);
   CHECK(strcmp(send("SAVE"), "OK SAVE\r\n") == 0);
@@ -581,7 +576,7 @@ static void status_fits(void) {
   hot_sensor.status = cold_sensor.status = PD_TEMP_CONVERSION;
   fault = FAULT_COLD_OVERTEMP;
   const char *response = send("STATUS");
-  CHECK(strstr(response, ",\"cold_age_ms\":4294967295,\"cold_status\":\"CONVERSION\"}\r\n") != NULL);
+  CHECK(strstr(response, ",\"cold_age_ms\":4294967295,\"cold_status\":\"CONVERSION\",") != NULL);
   CHECK(strstr(response, "\"target_c\":-55.00") != NULL);
   CHECK(strlen(response) < CFG_TUD_CDC_TX_BUFSIZE);
 }
@@ -616,7 +611,6 @@ static void converter_shutdown_cycles(void) {
   begin_trace(25, 25);
   for (unsigned s = 1; s <= 12; ++s) trace_second(25 + 0.18f * s, 25 - 0.2f * s);
   CHECK(running && applied_current() > 1500);
-  CHECK(bridge_enable_edges == 1 && gpio_state[PD_BRIDGE_EN_PIN] && !gpio_state[PD_TEC_DIR_PIN]);
   manual_output = true;
   for (unsigned i = 0; i < 180 && active; ++i) {
     hot_sample(27 * 16);
@@ -670,19 +664,21 @@ static void missing_en_during_run(void) {
   expect_trip("DRIVER_EN_SENSE");
 }
 static void input_budget_tracks_pd_voltage(void) {
-  adc_values[2] = 3333; /* About 21 V. */
+  charger_fixture(20, 13, 7);
+  adc_values[2] = 3333; /* About 21 V. Budget still uses at most the contract voltage. */
   begin_trace(25, 25);
   for (unsigned s = 1; s <= 12; ++s) trace_second(25 + 0.18f * s, 25 - 0.2f * s);
-  CHECK(applied_current() == pd_input_current_limit(&settings, input_mv, 12000));
+  unsigned nominal = applied_current();
+  CHECK(nominal == 5600);
   adc_values[2] = 2880; /* About 18.14 V. */
   trace_second(27, 23);
   unsigned ma = applied_current();
-  CHECK(running && ma > 500 && ma < 6000);
-  CHECK(100ull * applied_voltage() * ma <= 85ull * (4100u * input_mv - 6000000u));
+  CHECK(running && ma > 500 && ma < nominal);
+  CHECK(100ull * applied_voltage() * ma <= 100ull * input_budget());
 }
 static void input_budget_uses_loaded_voltage(void) {
   CHECK(strcmp(send("SET 15000 4800"), "OK SET\r\n") == 0);
-  adc_values[2] = 3175; /* About 20 V. */
+  charger_fixture(20, 10, 7);
   begin_trace(25, 25);
   manual_output = true;
   for (unsigned tick = 0; tick < 1500 && active; ++tick) {
@@ -698,34 +694,36 @@ static void input_budget_uses_loaded_voltage(void) {
   }
   CHECK(active && applied_current() == 4800);
   CHECK(applied_voltage() >= 9600 && applied_voltage() < 15000);
-  CHECK(100ull * applied_voltage() * applied_current() <= 85ull * (4100u * input_mv - 6000000u));
+  CHECK(100ull * applied_voltage() * applied_current() <= 100ull * input_budget());
 }
 static void accepts_independent_ceilings(void) {
   CHECK(strcmp(send("SET 15000 6000"), "OK SET\r\n") == 0);
 }
 static void live_drive_writes_stay_within_budget(void) {
-  adc_values[2] = 3175; /* About 20 V. */
+  charger_fixture(20, 12, 7);
   CHECK(strcmp(send("SET 15000 6000"), "OK SET\r\n") == 0);
   begin_trace(25, 25);
-  const pd_drive high_voltage = {14100, 4550}, high_current = {10750, 6000};
+  trace_second(25, 25);
+  const pd_drive high_voltage = {14100, 6000}, high_current = {9700, 6000};
+  unsigned safe_high_voltage_ma = pd_input_current_limit(&settings, input_budget(), high_voltage.mv);
   CHECK(apply_drive(high_voltage, now_ms));
   measured_mv = 14050;
   measured_ma = 4300;
   now_ms += READBACK_SETTLE_MS;
-  CHECK(apply_drive(high_voltage, now_ms) && applied_current() == 4550);
+  CHECK(apply_drive(high_voltage, now_ms) && applied_current() == safe_high_voltage_ma);
 
   /* Lower REF across an MSB boundary with a larger LSB, holding ILIM
    * until the output drops. The stub observes every live byte write. */
-  CHECK(apply_drive(high_current, now_ms) && applied_current() == 4550);
+  CHECK(apply_drive(high_current, now_ms) && applied_current() == safe_high_voltage_ma);
   now_ms += READBACK_SETTLE_MS;
-  CHECK(apply_drive(high_current, now_ms) && applied_current() == 4550);
-  measured_mv = 10650;
+  CHECK(apply_drive(high_current, now_ms) && applied_current() == safe_high_voltage_ma);
+  measured_mv = 9650;
   CHECK(apply_drive(high_current, now_ms) && applied_current() == 6000);
-  CHECK(apply_drive(high_voltage, now_ms) && applied_current() == 4550);
-  CHECK(peak_live_ref_product * 100ull <= 752ull * 85u * (4100u * input_mv - 6000000u));
+  CHECK(apply_drive(high_voltage, now_ms) && applied_current() == safe_high_voltage_ma);
+  CHECK(peak_live_ref_product * 100ull <= 75200ull * input_budget());
 }
-static void reserve_allows_645w_at_20v(void) {
-  CHECK(pd_input_current_limit(&settings, 20000, 15000) == 4300);
+static void nominal_100w_contract_allows_85w(void) {
+  CHECK(pd_tec_budget_uw(&settings, (pd_offer){20000, 5000}) == 85000000u);
 }
 static void continuous_low_drive(void) {
   if (!select_temperature("TARGET 20")) return;
@@ -817,10 +815,6 @@ static void burst_injected_fan_tach(void) {
   CHECK(!fan_ready());
 }
 
-
-
-
-
 static void efuse_fault_while_qualified(void) {
   adc_values[2] = 0;
   gpio_put(TEST_EFUSE_FLT_PIN, false);
@@ -838,18 +832,16 @@ static void efuse_fault_while_qualified(void) {
   expect_trip("INPUT_EFUSE");
 }
 
-
-
-
-
 static void fault_clears_oe_on_i2c(void) {
   begin_trace(30, 25);
+  trace_second(30, 25);
   hot_sample((PD_HOT_DEFAULT_CC * 16 / 100) + 1);
   safety_tick(true);
   expect_trip("OVERTEMP");
   CHECK(converter_registers[6] == TPS_MODE_OFF);
 
   begin_trace(30, 25);
+  trace_second(30, 25);
   unsigned writes = mode_off_writes;
   i2c_ok = false;
   hot_sample((PD_HOT_DEFAULT_CC * 16 / 100) + 1);
@@ -857,8 +849,6 @@ static void fault_clears_oe_on_i2c(void) {
   expect_trip("OVERTEMP");
   CHECK(mode_off_writes == writes + 1);
 }
-
-
 
 static void status_and_target_limits(void) {
   CHECK(strstr(send("STATUS"), "\"limits\":{\"unlocked\":0") != NULL);
@@ -893,13 +883,13 @@ static void runtime_fan_requirement(void) {
   CHECK(!active);
   safety_seconds(4, 35, 25, false);
   CHECK(strcmp(send("RUN"), "OK RUN\r\n") == 0);
+  safety_seconds(1, 35, 25, false);
   CHECK(running);
   CHECK(strcmp(send("UNLOCK LIMITS"), "ERR STOP_FIRST\r\n") == 0);
   now_ms += 2001;
   check_output();
   expect_trip("HOT_SENSOR");
 }
-
 
 static void runtime_cold_limits(void) {
   CHECK(strcmp(send("LIMITS TEMP 10 35"), "OK LIMITS\r\n") == 0);
@@ -945,9 +935,6 @@ static void runtime_fan_any_still_needs_tach(void) {
   expect_trip("FAN_FAULT");
 }
 
-
-
-
 static void override_electrical_settings(void) {
   CHECK(strcmp(send("SET 15965 6350"), "ERR UNLOCK_LIMITS\r\n") == 0);
   CHECK(strcmp(send("LIMITS CHECK BUDGET OFF"), "ERR UNLOCK_LIMITS\r\n") == 0);
@@ -963,8 +950,6 @@ static void override_electrical_settings(void) {
   CHECK(strcmp(send("SAVE"), "OK SAVE\r\n") == 0);
   CHECK(saved_settings.voltage_mv == 15965 && saved_settings.current_ma == 6350);
 }
-
-
 
 static void override_output_checks(void) {
   CHECK(strcmp(send("UNLOCK LIMITS"), "OK UNLOCK LIMITS\r\n") == 0);
@@ -998,10 +983,10 @@ static void override_thermal_checks(void) {
 
 static void override_budget_parameters(void) {
   CHECK(strcmp(send("UNLOCK LIMITS"), "OK UNLOCK LIMITS\r\n") == 0);
-  CHECK(strcmp(send("LIMITS BUDGET 5100 2000 90"), "OK LIMITS\r\n") == 0);
+  CHECK(strcmp(send("LIMITS BUDGET 4 2000"), "OK LIMITS\r\n") == 0);
   CHECK(strcmp(send("SET 15965 6350"), "OK SET\r\n") == 0);
   run_cool();
-  CHECK(running && applied_current() == 5900 && programmed_ref == 2047);
+  CHECK(running && applied_current() == 5850 && programmed_ref == 2047);
   CHECK(strstr(send("STATUS"), "\"overrides\":[\"set\",\"budget\"]") != NULL);
   safety_seconds(3, 35, 25, true);
   CHECK(running);
@@ -1022,7 +1007,6 @@ static void override_probe_age_keeps_temp_feedback(void) {
   for (unsigned tick = 0; tick <= 250; ++tick) safety_tick(true);
   expect_trip("COLD_SENSOR");
 }
-
 
 static jmp_buf foreground_slice, supervisor_slice;
 
@@ -1142,7 +1126,6 @@ static void heartbeat_override_persists_and_keeps_other_checks(void) {
   CHECK(!active && !gpio_state[PD_PERMISSION_PIN] && fault == FAULT_OVERTEMP);
 }
 
-
 /* The USB commands and GPIO checks describe the development board contract. */
 static void charger_fixture(unsigned volts, unsigned current_code, unsigned offer_register) {
   adc_values[2] = (uint16_t)(volts * 1000u * 4095u * 22u / (3300u * 172u));
@@ -1190,6 +1173,7 @@ static void development_run_without_interlock(void) {
   CHECK(strcmp(send("RUN"), "OK RUN\r\n") == 0);
   safety_seconds(5, 35, 25, true);
   CHECK(running && applied_current() > 1500);
+  CHECK(bridge_enable_edges == 1 && gpio_state[PD_BRIDGE_EN_PIN] && !gpio_state[PD_TEC_DIR_PIN]);
 }
 
 static void development_temp_heats(void) {
@@ -1224,10 +1208,92 @@ static void development_direction_waits_for_zero(void) {
   CHECK(gpio_state[11] && gpio_state[14]);
 }
 
+static void development_fan_voltage(void) {
+  charger_fixture(9, 10, 3);
+  safety_seconds(4, 30, 25, true);
+  CHECK(strncmp(send("RUN"), "ERR", 3) == 0 && !gpio_state[PD_PERMISSION_PIN]);
+  CHECK(strstr(send("STATUS"), "fan needs ≥15 V charger") != NULL);
+
+  /* Keep tach supervision and independently allow this input voltage. */
+  CHECK(strcmp(send("UNLOCK LIMITS"), "OK UNLOCK LIMITS\r\n") == 0);
+  CHECK(strcmp(send("LIMITS CHECK FAN-VOLTAGE OFF"), "OK LIMITS\r\n") == 0);
+  safety_seconds(4, 30, 25, false);
+  CHECK(strncmp(send("RUN"), "ERR", 3) == 0 && fault == FAULT_FAN);
+  safety_seconds(4, 30, 25, true);
+  CHECK(strcmp(send("RUN"), "OK RUN\r\n") == 0);
+  safety_seconds(4, 30, 25, true);
+  CHECK(running && applied_current() > 0);
+}
+
+static void development_waits_for_contract(void) {
+  charger_fixture(20, 7, 7);
+  pd_registers[0] = 0x63; /* 20 V / 1.25 A startup. */
+  pd_auto_contract = false;
+  safety_seconds(4, 30, 25, true);
+  CHECK(pd_requests > 0 && pd_registers[8] == 0xA0 && pd_registers[9] == 1);
+  CHECK(strncmp(send("RUN"), "ERR", 3) == 0 && !gpio_state[PD_PERMISSION_PIN]);
+
+  pd_registers[0] = 0x67;
+  safety_seconds(4, 30, 25, true);
+  CHECK(strcmp(send("RUN"), "OK RUN\r\n") == 0);
+  safety_seconds(1, 30, 25, true);
+  CHECK(running);
+  pd_i2c_ok = false;
+  safety_tick(true);
+  CHECK(!active && !gpio_state[PD_PERMISSION_PIN] && !gpio_state[PD_BRIDGE_EN_PIN]);
+}
+
+static void development_current_ramp_and_leds(void) {
+  spin_up();
+  hot_sample(30 * 16);
+  cold_sample(25);
+  CHECK(strcmp(send("RUN"), "OK RUN\r\n") == 0);
+  CHECK(!running && !gpio_state[PD_RUN_LED_PIN]);
+  safety_seconds(1, 30, 25, true);
+  CHECK(running && applied_current() >= 450 && applied_current() <= 500);
+  bool saw_on = false, saw_off = false;
+  for (unsigned tick = 0; tick < 100; ++tick) {
+    safety_tick(true);
+    saw_on |= gpio_state[PD_RUN_LED_PIN];
+    saw_off |= !gpio_state[PD_RUN_LED_PIN];
+  }
+  CHECK(saw_on && saw_off);
+  CHECK(strcmp(send("STOP"), "OK STOP\r\n") == 0);
+  CHECK(strcmp(send("UNLOCK LIMITS"), "OK UNLOCK LIMITS\r\n") == 0);
+  CHECK(strcmp(send("LIMITS BUDGET 5 1000"), "OK LIMITS\r\n") == 0);
+  safety_seconds(1, 30, 25, true);
+  CHECK(strcmp(send("RUN"), "OK RUN\r\n") == 0);
+  safety_seconds(1, 30, 25, true);
+  hot_sample(30 * 16);
+  cold_sample(25);
+  for (unsigned tick = 0; tick < 100; ++tick) {
+    safety_tick(true);
+    CHECK(gpio_state[PD_RUN_LED_PIN]);
+  }
+  charger_fixture(15, 0, 5); /* 7.5 W contract leaves <5 W at default settings. */
+  safety_seconds(1, 30, 25, true);
+  CHECK(!running);
+  CHECK(strcmp(send("LIMITS BUDGET 12 3000"), "OK LIMITS\r\n") == 0);
+  saw_on = saw_off = false;
+  for (unsigned tick = 0; tick < 100; ++tick) {
+    safety_tick(true);
+    saw_on |= gpio_state[PD_FAULT_LED_PIN];
+    saw_off |= !gpio_state[PD_FAULT_LED_PIN];
+  }
+  CHECK(saw_on && saw_off);
+  CHECK(strncmp(send("RUN"), "ERR", 3) == 0 && fault == FAULT_CHARGER_WEAK);
+  CHECK(strstr(send("STATUS"), "charger too weak") != NULL);
+}
+
 typedef struct { const char *name; void (*check)(void); } scenario;
 
 int main(void) {
   const scenario tests[] = {
+    {"charger offers determine the TEC power budget", development_pd_budget},
+    {"5 V-only and legacy sources report a weak charger and keep TEC off", development_weak_charger},
+    {"fan voltage rule is independent of tach qualification", development_fan_voltage},
+    {"startup contract cannot energize the TEC before the request succeeds", development_waits_for_contract},
+    {"current ramps and LEDs show the available TEC budget", development_current_ramp_and_leds},
     {"RUN starts with healthy power, fan and probes", development_run_without_interlock},
     {"STOP reports converter write failure", stop_bus_failure},
     {"fresh probes do not start a saved profile", idle_with_fresh_probes},
@@ -1240,7 +1306,7 @@ int main(void) {
     {"temperature PI converges after saturation and respects slew and power ceilings", thermal_control},
     {"temperature mode stops on invalid and stale COLD readings", thermal_cold_fault},
     {"live current readback mismatch reports a BUS fault", thermal_live_readback},
-    {"v1 profile loads in FIXED and saves as v5", legacy_profile_loads_fixed},
+    {"v1 profile loads in FIXED and saves as v6", legacy_profile_loads_fixed},
     {"saved TEMP ceilings cap explicit RUN", saved_temperature_profile},
     {"STATUS sends a complete JSON line with long probe ages", status_fits},
     {"COLD overtemperature turns output off in FIXED", cold_overtemperature},
@@ -1265,7 +1331,7 @@ int main(void) {
     {"valid loaded voltage allows a lower REF and higher ILIM within budget", input_budget_uses_loaded_voltage},
     {"SET accepts independent 15 V and 6 A ceilings", accepts_independent_ceilings},
     {"each live REF and ILIM write stays within the power budget", live_drive_writes_stay_within_budget},
-    {"fan and logic reserve leaves at least 64.5 W at 20 V", reserve_allows_645w_at_20v},
+    {"100 W contract leaves 85 W by default", nominal_100w_contract_allows_85w},
     {"positive sub-floor demand tapers REF with output continuously enabled", continuous_low_drive},
     {"blank profile defaults to 36 W and 55 C HOT", derated_defaults},
     {"Claude R1 saved profile requires RUN at every boot", saved_profile_always_requires_run},
@@ -1293,8 +1359,6 @@ int main(void) {
     {"heartbeat override persists and core1 still enforces the other checks", heartbeat_override_persists_and_keeps_other_checks},
   };
   const scenario expected_failures[] = {
-    {"charger offers determine the TEC power budget", development_pd_budget},
-    {"5 V-only and legacy sources report a weak charger and keep TEC off", development_weak_charger},
     {"TEMP heats below its target", development_temp_heats},
     {"TEMP reversal waits for measured zero current", development_direction_waits_for_zero},
   };

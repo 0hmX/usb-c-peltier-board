@@ -13,13 +13,13 @@ LIMIT_GROUPS = {
     "cold": ("cold_floor_cc", "cold_cutoff_cc"),
     "temp": ("temp_min_cc", "temp_max_cc"),
     "fan": ("fan_min_rpm", "fan_max_rpm"),
-    "budget": ("input_ma", "reserve_mw", "efficiency_pct"),
+    "budget": ("margin_pct", "reserve_mw"),
     "pd": ("pd_min_mv", "pd_max_mv", "pd_qualify_ms"),
     "control": ("slew_ma_per_s", "temp_drive_floor_ma"),
     "probes": ("probe_age_ms", "probe_failures"),
 }
 CHECK_NAMES = frozenset((
-    "budget", "pd-window", "pd-fault", "delivery", "driver-fault",
+    "budget", "pd-window", "fan-voltage", "delivery", "driver-fault",
     "output-present", "output-limit", "hot-cutoff", "cold-cutoff", "cold-floor", "probes",
     "input-efuse", "core0-stall",
 ))
@@ -30,7 +30,7 @@ LIMIT_BOUNDS = {
 }
 RUNTIME_BOUNDS = {
     **{field: (0, 65535) for group in ("budget", "pd", "control", "probes") for field in LIMIT_GROUPS[group]},
-    "efficiency_pct": (0, 100), "temp_drive_floor_ma": (0, 6350),
+    "margin_pct": (0, 100), "temp_drive_floor_ma": (0, 6350),
     "probe_failures": (0, 255),
 }
 
@@ -137,11 +137,17 @@ def configure_commands(voltage, current, run=False, *, mode=None, target=None, g
 def exchange(connection, command):
     connection.write((command + "\n").encode("ascii"))
     connection.flush()
-    line = connection.readline().decode("ascii", errors="replace").strip()
+    line = connection.readline().decode("utf-8", errors="replace").strip()
     if not line:
         raise RuntimeError(f"No response to {command}; check programming USB-C and firmware")
     if line.startswith("ERR"):
         raise RuntimeError(f"{command}: {line}")
+    if command == "STATUS":
+        status = parse_status(line)
+        if "pd_status" in status:
+            summary = connection.readline().decode("utf-8", errors="replace").strip()
+            if summary != status["pd_status"]:
+                raise RuntimeError("Incomplete or invalid charger status")
     return line
 
 
@@ -153,7 +159,7 @@ def parse_status(text):
     faults = {"NONE", "ADC", "PD", "SETTINGS", "BUS", "LOAD", "LIMIT", "SAVE",
               "OVERTEMP", "HOT_SENSOR", "COLD_SENSOR", "COLD_OVERTEMP", "FAN_FAULT",
               "STOP", "COLD_FLOOR", "DRIVER_EN_SENSE", "OUTPUT_LOST", "OUTPUT_PRESENT",
-              "INPUT_EFUSE", "CORE0_STALL"}
+              "INPUT_EFUSE", "CORE0_STALL", "CHARGER_WEAK", "FAN_VOLTAGE"}
     fault = result["fault"]
     if not isinstance(fault, str) or fault not in faults:
         raise ValueError("Invalid driver fault")
@@ -215,7 +221,17 @@ def parse_status(text):
             raise ValueError("Inconsistent setup limits")
         if has_overrides and (limits["pd_min_mv"] > limits["pd_max_mv"] or limits["temp_drive_floor_ma"] % 50):
             raise ValueError("Inconsistent runtime limits")
+    if "pd_status" in result:
+        summary = result["pd_status"]
+        if not isinstance(summary, str) or not summary.startswith("PD: ") or "\n" in summary or "\r" in summary:
+            raise ValueError("Invalid charger summary")
     return result
+
+
+def print_status(status):
+    print(json.dumps(status, indent=2, ensure_ascii=False))
+    if "pd_status" in status:
+        print(status["pd_status"])
 
 
 def main():
@@ -224,7 +240,7 @@ def main():
     commands = parser.add_subparsers(dest="action", required=True)
     configure = commands.add_parser("configure", help="Save an output profile",
                                     description="Set independent voltage and current ceilings. The firmware applies "
-                                                "a separate power budget (about 64.6 W at 20 V input).")
+                                                "a separate power budget based on the USB-C charger.")
     configure.add_argument("voltage", type=mill_units, help="Volts, e.g. 12.0")
     configure.add_argument("current", type=mill_units, help="Amperes, e.g. 3.0")
     configure.add_argument("--unlock-limits", action="store_true", help="Unlock before SET and save the unlocked profile")
@@ -277,7 +293,7 @@ def main():
             connection.reset_input_buffer()
             identity = parse_status(exchange(connection, "STATUS"))
             if selected == ["STATUS"]:
-                print(json.dumps(identity, indent=2))
+                print_status(identity)
                 return 0
             if "mode" not in identity and any(cmd.startswith(("MODE ", "TARGET ", "GAINS ")) for cmd in selected):
                 raise ValueError("This firmware lacks temperature control")
@@ -289,7 +305,10 @@ def main():
                 raise ValueError("This firmware lacks the requested runtime overrides")
             for command in selected:
                 response = exchange(connection, command)
-                print(json.dumps(parse_status(response), indent=2) if response.startswith("{") else response)
+                if command == "STATUS":
+                    print_status(parse_status(response))
+                else:
+                    print(response)
         if args.action == "boot":
             print("Output disabled. The port now re-enumerates as RPI-RP2; copy general_pd.uf2 to its USB drive.")
     except (ImportError, OSError, ValueError, RuntimeError) as error:

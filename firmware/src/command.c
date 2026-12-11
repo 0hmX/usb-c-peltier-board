@@ -68,7 +68,7 @@ static bool parse_limits(const char **line, pd_command *command) {
   if (word(line, "CHECK")) return parse_check(line, command);
   const struct { const char *name; pd_limit_kind kind; unsigned count; } groups[] = {
     {"HOT", LIMIT_HOT, 1}, {"COLD", LIMIT_COLD, 2}, {"TEMP", LIMIT_TEMP, 2},
-    {"FAN", LIMIT_FAN, 2}, {"BUDGET", LIMIT_BUDGET, 3}, {"PD", LIMIT_PD, 2},
+    {"FAN", LIMIT_FAN, 2}, {"BUDGET", LIMIT_BUDGET, 2}, {"PD", LIMIT_PD, 2},
     {"CONTROL", LIMIT_CONTROL, 2}, {"PROBES", LIMIT_PROBES, 2},
   };
   for (unsigned i = 0; i < sizeof groups / sizeof groups[0]; ++i) {

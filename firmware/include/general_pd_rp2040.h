@@ -11,7 +11,6 @@ pico_board_cmake_set_default(PICO_FLASH_SIZE_BYTES, (16 * 1024 * 1024))
 #define PD_I2C_SCL_PIN 1
 #define PD_PERMISSION_PIN 2
 #define PD_DRIVER_FAULT_PIN 3
-#define PD_PD_FAULT_PIN 4
 #define PD_RUN_LED_PIN 6
 #define PD_FAULT_LED_PIN 7
 #define PD_HOT_SENSOR_PIN 8
