@@ -1,7 +1,8 @@
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
+from types import SimpleNamespace
 import json
-from control import CHECK_NAMES, configure_commands, exchange, gains_command, limit_command, mill_units, parse_status, polarity_command, target_command
+from control import CHECK_NAMES, configure_commands, exchange, gains_command, limit_command, main, mill_units, parse_status, polarity_command, target_command
 
 class HostControlTests(unittest.TestCase):
     def test_decimal_exactness_and_command_order(self):
@@ -123,6 +124,37 @@ class HostControlTests(unittest.TestCase):
                         {"polarity": "OFF"}, {"direction": None}):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 parse_status(json.dumps(status | changes))
+
+    def test_autodiscovery_uses_product_string(self):
+        ports = [
+            SimpleNamespace(device="peltier", vid=0x2E8A, pid=0x000A, product="USB-C Peltier PD Driver"),
+            SimpleNamespace(device="pico", vid=0x2E8A, pid=0x000A, product="Pico"),
+            SimpleNamespace(device="demo", vid=0xCAFE, pid=0x4001, product="TinyUSB Device"),
+        ]
+        serial = Mock()
+        status = {"set_mv": 12000, "limit_ma": 3000, "input_mv": 20000, "saved": 1,
+                  "boot_ready": 1, "fault": "NONE"}
+        for side in ("hot", "cold"):
+            status.update({f"{side}_c": None, f"{side}_valid": 0, f"{side}_age_ms": None,
+                           f"{side}_status": "MISSING"})
+        serial.Serial.return_value.__enter__ = Mock(return_value=Mock(readline=Mock(return_value=json.dumps(status).encode())))
+        serial.Serial.return_value.__exit__ = Mock()
+        tools = SimpleNamespace(list_ports=SimpleNamespace(comports=lambda: ports))
+        with patch.dict("sys.modules", {"serial": serial, "serial.tools": tools}), \
+                patch("sys.argv", ["control.py", "status"]), patch("sys.stdout"), patch("time.sleep"):
+            self.assertEqual(main(), 0)
+        serial.Serial.assert_called_once_with("peltier", 115200, timeout=2, write_timeout=2)
+
+    def test_single_line_status_does_not_consume_next_reply(self):
+        status = {"set_mv": 12000, "limit_ma": 3000, "input_mv": 20000, "saved": 1,
+                  "boot_ready": 1, "fault": "NONE", "status_version": 2, "pd_status": "PD: ready"}
+        for side in ("hot", "cold"):
+            status.update({f"{side}_c": None, f"{side}_valid": 0, f"{side}_age_ms": None,
+                           f"{side}_status": "MISSING"})
+        connection = Mock()
+        connection.readline.side_effect = [json.dumps(status).encode("utf-8") + b"\r\n", b"OK RUN\r\n"]
+        self.assertEqual(parse_status(exchange(connection, "STATUS")), status)
+        self.assertEqual(exchange(connection, "RUN"), "OK RUN")
 
     def test_status_reads_both_lines_before_next_command(self):
         identity = {"set_mv": 12000, "limit_ma": 3000, "input_mv": 9000, "saved": 0,
