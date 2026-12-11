@@ -152,7 +152,7 @@ def exchange(connection, command):
         raise RuntimeError(f"{command}: {line}")
     if command == "STATUS":
         status = parse_status(line)
-        if "pd_status" in status:
+        if "pd_status" in status and status.get("status_version", 1) == 1:
             summary = connection.readline().decode("utf-8", errors="replace").strip()
             if summary != status["pd_status"]:
                 raise RuntimeError("Incomplete or invalid charger status")
@@ -193,13 +193,17 @@ def parse_status(text):
                 raise ValueError(f"Invalid {name} temperature")
         elif temperature is not None:
             raise ValueError(f"Invalid {name} probe must report null temperature")
-    for name in ("fan_ready", "stopped"):
+    version = result.get("status_version", 1)
+    if type(version) is not int or version not in (1, 2):
+        raise ValueError("Unsupported STATUS version")
+    for name in ("fan_ready", "stopped", "discharging"):
         if name in result and (type(result[name]) is not int or result[name] not in (0, 1)):
             raise ValueError(f"Invalid {name} value")
     has_overrides = "checks" in result or "overrides" in result
+    floor_pct = "drive_floor_pct" if version >= 2 else "duty_pct"
     thermal_bounds = {"active": (0, 1), "kp": (0, 65535 if has_overrides else 2000),
                       "ki": (0, 65535) if has_overrides else (1, 200),
-                      "drive_ma": (0, 6350), "demand_ma": (-6350, 6350), "duty_pct": (0, 100)}
+                      "drive_ma": (0, 6350), "demand_ma": (-6350, 6350), floor_pct: (0, 100)}
     if "kd" in result:
         thermal_bounds["kd"] = (0, 65535 if has_overrides else 2000)
     if result.keys() & {"polarity", "direction"}:
@@ -249,8 +253,6 @@ def parse_status(text):
 
 def print_status(status):
     print(json.dumps(status, indent=2, ensure_ascii=False))
-    if "pd_status" in status:
-        print(status["pd_status"])
 
 
 def main():
@@ -305,7 +307,9 @@ def main():
         if args.port:
             port = args.port
         else:
-            matches = [p.device for p in list_ports.comports() if p.vid == 0xCAFE and p.pid == 0x4001]
+            matches = [p.device for p in list_ports.comports()
+                       if p.product == "USB-C Peltier PD Driver" and
+                       (p.vid, p.pid) in {(0x2E8A, 0x000A), (0xCAFE, 0x4001)}]
             if len(matches) != 1:
                 raise RuntimeError("Connect one driver or select its programming port with --port")
             port = matches[0]
