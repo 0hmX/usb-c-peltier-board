@@ -41,7 +41,7 @@ static unsigned adc_channel;
 static bool i2c_ok;
 static bool corrupt_live_current_readback;
 static unsigned live_writes[8];
-static uint8_t converter_registers[8], read_register;
+static uint8_t converter_registers[8], pd_registers[10], read_register;
 static char cdc_reply[CFG_TUD_CDC_TX_BUFSIZE + 1];
 static uint8_t flash_data[3 * FLASH_SECTOR_SIZE];
 static unsigned flash_programs, flash_erases;
@@ -102,7 +102,13 @@ static uint16_t adc_read(void) {
 
 static int i2c_write_timeout_us(int bus, uint8_t address, const uint8_t *data, size_t size,
                                 bool restart, unsigned timeout) {
-  (void)bus; (void)address; (void)restart; (void)timeout;
+  (void)bus; (void)restart; (void)timeout;
+  if (address == 0x08) {
+    if (!i2c_ok || data[0] + size - 1 > sizeof pd_registers) return -1;
+    read_register = data[0];
+    if (size == 2 && read_register < sizeof pd_registers) pd_registers[read_register] = data[1];
+    return (int)size;
+  }
   if (size == 2 && data[0] == 6 && data[1] == 0x30) ++mode_off_writes;
   if (!i2c_ok) return -1;
   read_register = data[0];
@@ -120,8 +126,13 @@ static int i2c_write_timeout_us(int bus, uint8_t address, const uint8_t *data, s
 }
 static int i2c_read_timeout_us(int bus, uint8_t address, uint8_t *data, size_t size,
                                bool restart, unsigned timeout) {
-  (void)bus; (void)address; (void)restart; (void)timeout;
+  (void)bus; (void)restart; (void)timeout;
   if (!i2c_ok) return -1;
+  if (address == 0x08) {
+    if (read_register + size > sizeof pd_registers) return -1;
+    memcpy(data, pd_registers + read_register, size);
+    return (int)size;
+  }
   *data = converter_registers[read_register];
   if (corrupt_live_current_readback && read_register == 2 && (converter_registers[6] & 0x80u))
     *data ^= 1;

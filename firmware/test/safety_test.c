@@ -72,6 +72,7 @@ static void reset_fixture(void) {
   scan_journal();
   gpio_init_safe();
   memset(converter_registers, 0, sizeof converter_registers);
+  memset(pd_registers, 0, sizeof pd_registers);
   memset(live_writes, 0, sizeof live_writes);
   peak_live_ref_product = 0;
   i2c_ok = true;
@@ -1661,8 +1662,94 @@ static void heartbeat_override_persists_and_keeps_other_checks(void) {
   CHECK(!active && !gpio_state[PD_PERMISSION_PIN] && fault == FAULT_OVERTEMP);
 }
 
+
+/* The USB commands and GPIO checks describe the development board contract. */
+static void charger_fixture(unsigned volts, unsigned current_code, unsigned offer_register) {
+  adc_values[2] = (uint16_t)(volts * 1000u * 4095u * 22u / (3300u * 172u));
+  memset(pd_registers, 0, sizeof pd_registers);
+  pd_registers[0] = (uint8_t)(((offer_register - 1u) << 4) | current_code);
+  pd_registers[1] = 0x48; /* Attached, PD success. */
+  pd_registers[2] = 0x8A; /* 5 V / 3 A available. */
+  pd_registers[offer_register] = (uint8_t)(0x80 | current_code);
+}
+
+static void development_pd_budget(void) {
+  const struct { unsigned volts, code, reg; const char *status; } chargers[] = {
+    {20, 7, 7, "PD: 45 W charger (20.0 V 2.25 A), TEC limited to 36.6 W"},
+    {20, 10, 7, "PD: 60 W charger (20.0 V 3.00 A), TEC limited to 49.8 W"},
+    {20, 15, 7, "PD: 100 W charger (20.0 V 5.00 A), TEC limited to 85.0 W"},
+    {9, 10, 3, "PD: 27 W charger (9.0 V 3.00 A), TEC limited to 20.8 W"},
+    {15, 10, 5, "PD: 45 W charger (15.0 V 3.00 A), TEC limited to 36.6 W"},
+  };
+  CHECK(strcmp(send("UNLOCK LIMITS"), "OK UNLOCK LIMITS\r\n") == 0);
+  CHECK(strcmp(send("LIMITS FAN OFF"), "OK LIMITS\r\n") == 0);
+  for (unsigned i = 0; i < count_of(chargers); ++i) {
+    charger_fixture(chargers[i].volts, chargers[i].code, chargers[i].reg);
+    safety_seconds(3, 30, 25, false);
+    CHECK(strstr(send("STATUS"), chargers[i].status) != NULL);
+  }
+}
+
+static void development_weak_charger(void) {
+  charger_fixture(5, 10, 2);
+  safety_seconds(3, 30, 25, false);
+  CHECK(strncmp(send("RUN"), "ERR", 3) == 0 && !gpio_state[PD_PERMISSION_PIN]);
+  CHECK(strstr(send("STATUS"), "charger too weak") != NULL);
+  memset(pd_registers, 0, sizeof pd_registers); /* Legacy USB supply. */
+  pd_registers[1] = 0x44;
+  safety_seconds(3, 30, 25, false);
+  CHECK(strncmp(send("RUN"), "ERR", 3) == 0 && !gpio_state[PD_PERMISSION_PIN]);
+  CHECK(strstr(send("STATUS"), "charger too weak") != NULL);
+}
+
+static void development_run_without_interlock(void) {
+  charger_fixture(20, 15, 7);
+  loop_test_opens = false;
+  spin_up();
+  hot_sample(35 * 16);
+  cold_sample(25);
+  CHECK(strcmp(send("RUN"), "OK RUN\r\n") == 0);
+  safety_seconds(5, 35, 25, true);
+  CHECK(running && applied_current() > 1500);
+  CHECK(loop_test_pulses == 0);
+}
+
+static void development_temp_heats(void) {
+  charger_fixture(20, 15, 7);
+  spin_up();
+  CHECK(select_temperature("TARGET 30"));
+  hot_sample(35 * 16);
+  cold_sample(25);
+  CHECK(strcmp(send("RUN"), "OK RUN\r\n") == 0);
+  safety_seconds(3, 35, 25, true);
+  CHECK(gpio_state[11] && gpio_state[14] && applied_current() > 0);
+}
+
+static void development_direction_waits_for_zero(void) {
+  charger_fixture(20, 15, 7);
+  spin_up();
+  CHECK(select_temperature("TARGET 20"));
+  hot_sample(35 * 16);
+  cold_sample(25);
+  CHECK(strcmp(send("RUN"), "OK RUN\r\n") == 0);
+  safety_seconds(3, 35, 25, true);
+  CHECK(!gpio_state[11] && applied_current() >= 50);
+  CHECK(strcmp(send("TARGET 35"), "OK TARGET\r\n") == 0);
+  manual_output = true;
+  adc_values[0] = 25; /* About 100 mA despite the zero current request. */
+  safety_seconds(3, 35, 25, true);
+  CHECK(!gpio_state[11]);
+  adc_values[0] = 0;
+  for (unsigned tick = 0; tick < 10; ++tick) safety_tick(true);
+  CHECK(!gpio_state[11]);
+  safety_seconds(2, 35, 25, true);
+  CHECK(gpio_state[11] && gpio_state[14]);
+}
+
+typedef struct { const char *name; void (*check)(void); } scenario;
+
 int main(void) {
-  const struct { const char *name; void (*check)(void); } tests[] = {
+  const scenario tests[] = {
     {"STOP reports converter write failure", stop_bus_failure},
     {"fresh probes do not start a saved profile", idle_with_fresh_probes},
     {"RUN requires a fresh HOT sample", run_requires_fresh_hot_sample},
@@ -1771,16 +1858,26 @@ int main(void) {
     {"core0 stall disarms TEMP even at zero demand", core0_stall_disarms_idle_temp},
     {"heartbeat override persists and core1 still enforces the other checks", heartbeat_override_persists_and_keeps_other_checks},
   };
-  unsigned failed = 0;
-  for (unsigned i = 0; i < count_of(tests); ++i) {
+  const scenario expected_failures[] = {
+    {"charger offers determine the TEC power budget", development_pd_budget},
+    {"5 V-only and legacy sources report a weak charger and keep TEC off", development_weak_charger},
+    {"RUN needs no interlock, proof test or commissioning", development_run_without_interlock},
+    {"TEMP heats below its target", development_temp_heats},
+    {"TEMP reversal waits for measured zero current", development_direction_waits_for_zero},
+  };
+  unsigned failed = 0, reproduced = 0;
+  for (unsigned i = 0; i < count_of(tests) + count_of(expected_failures); ++i) {
+    bool expected = i >= count_of(tests);
+    scenario test = expected ? expected_failures[i - count_of(tests)] : tests[i];
     reset_fixture();
     passed = true;
-    tests[i].check();
-    printf("%s %s", passed ? "PASS" : "FAIL", tests[i].name);
+    test.check();
+    printf("%s %s", expected ? (passed ? "XPASS" : "XFAIL") : (passed ? "PASS" : "FAIL"), test.name);
     if (!passed) printf(" (fault %s)", fault_names[fault]);
     putchar('\n');
-    failed += !passed;
+    reproduced += expected && !passed;
+    failed += passed == expected;
   }
-  printf("%zu scenarios, %u failed\n", count_of(tests), failed);
+  printf("%zu scenarios, %u failed, %u expected failures\n", count_of(tests) + count_of(expected_failures), failed, reproduced);
   return failed != 0;
 }
