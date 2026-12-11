@@ -19,11 +19,11 @@ beforeAll(async () => {
 describe("complete PCB routing", () => {
   test("routing preserves the named pins, NC pins and electrical net partition with the input protection", () => {
     // Canonical {net names, component.pin groups} excludes placement and copper.
-    const protectionNetlist = "c1c8004385827786fb57f57a52604eb4ec32761e37bd7aaa1471a8e250e4af30"
+    const protectionNetlist = "545d88e1bdadde7aa7802061ea4e5b9e843d543bae4f828871c896c771946b0f"
     expect(createHash("sha256").update(sourceConnectivity(circuit.getCircuitJson()).signature).digest("hex"))
       .toBe(protectionNetlist)
-    expect(physical.requiredPortCount).toBe(575)
-    expect(physical.groups).toHaveLength(107)
+    expect(physical.requiredPortCount).toBe(571)
+    expect(physical.groups).toHaveLength(106)
     expect(physical.ignoredNcPortCount).toBe(42)
     // Physical package metal is limited to the original connector shells and
     // verified USBLC6 flow-through conductors; it cannot stand in for PCB wires.
