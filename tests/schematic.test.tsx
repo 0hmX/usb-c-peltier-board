@@ -100,3 +100,19 @@ describe("readable functional schematics", () => {
     expect(invalid).toEqual([])
   })
 })
+
+test("sheet numbers are contiguous and follow the power paths", () => {
+  const sheets = circuit.db.schematic_sheet.list().sort((a, b) => a.sheet_index! - b.sheet_index!)
+  expect(sheets.map(sheet => sheet.sheet_index)).toEqual(sheets.map((_, index) => index + 1))
+  const names = sheets.map(sheet => sheet.name)
+  expect(names.slice(0, 4)).toEqual(["PD", "PD_PROTECTION", "POWER", "TEC_BRIDGE"])
+  expect(names.indexOf("PROGRAM_PROTECTION")).toBe(names.indexOf("LOGIC") - 1)
+})
+
+test("the TEC bridge uses MOSFET symbols and the PD eFuse output is named", () => {
+  const parts = circuit.db.source_component.list().filter(part => part.name?.startsWith("Q_TEC_"))
+  expect(parts.map(part => part.ftype)).toEqual(Array(4).fill("simple_mosfet"))
+  const sheet = circuit.db.schematic_sheet.list().find(item => item.name === "PD_PROTECTION")!
+  expect(circuit.db.schematic_net_label.list().some(label =>
+    label.schematic_sheet_id === sheet.schematic_sheet_id && label.text === "VBUS_FUSED")).toBe(true)
+})
