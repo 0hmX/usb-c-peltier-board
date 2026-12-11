@@ -87,6 +87,10 @@ bool pd_profile_read(const void *record, pd_settings *settings) {
     next.mode = profile.flags & PROFILE_TEMP ? PD_MODE_TEMP : PD_MODE_FIXED;
     next.limits_unlocked = (profile.flags & PROFILE_LIMITS_UNLOCKED) != 0;
     next.limits = profile.limits;
+    /* Ignore settings tied to hardware and startup features that were removed. */
+    memset(next.limits.reserved, 0, sizeof next.limits.reserved);
+    next.runtime.reserved = 0;
+    next.runtime.checks &= PD_PROFILE_CHECK_MASK;
     next.target_centi_c = profile.target_centi_c;
     next.kp_ma_per_c = profile.kp_ma_per_c;
     next.ki_ma_per_c_s = profile.ki_ma_per_c_s;

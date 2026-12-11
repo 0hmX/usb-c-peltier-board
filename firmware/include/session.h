@@ -4,7 +4,7 @@
 #include <stdint.h>
 #define PD_SESSION_QUALIFY_MS 1000u
 typedef struct {
-  bool safety_latched, ready_previous;
+  bool ready_previous;
   uint32_t ready_since;
 } pd_session;
 /* Qualify PD continuously before starting the fan readiness windows. */

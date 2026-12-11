@@ -46,6 +46,7 @@ static bool word(const char **line, const char *name) {
 static bool parse_check(const char **line, pd_command *command) {
   for (unsigned i = 0; i < PD_CHECK_COUNT; ++i) {
     const char *name = pd_check_names[i];
+    if (!name) continue;
     const char *token = *line;
     while (*name && *token == (*name >= 'a' && *name <= 'z' ? *name - 'a' + 'A' : *name)) {
       ++token;
@@ -67,10 +68,8 @@ static bool parse_limits(const char **line, pd_command *command) {
   if (word(line, "CHECK")) return parse_check(line, command);
   const struct { const char *name; pd_limit_kind kind; unsigned count; } groups[] = {
     {"HOT", LIMIT_HOT, 1}, {"COLD", LIMIT_COLD, 2}, {"TEMP", LIMIT_TEMP, 2},
-    {"FAN", LIMIT_FAN, 2}, {"PILOT", LIMIT_PILOT, 2},
-    {"RESPONSE", LIMIT_RESPONSE, 7}, {"DETACH", LIMIT_DETACH, 7},
-    {"BUDGET", LIMIT_BUDGET, 3}, {"PD", LIMIT_PD, 2},
-    {"PILOT-START", LIMIT_PILOT_START, 1}, {"CONTROL", LIMIT_CONTROL, 2}, {"PROBES", LIMIT_PROBES, 2},
+    {"FAN", LIMIT_FAN, 2}, {"BUDGET", LIMIT_BUDGET, 3}, {"PD", LIMIT_PD, 2},
+    {"CONTROL", LIMIT_CONTROL, 2}, {"PROBES", LIMIT_PROBES, 2},
   };
   for (unsigned i = 0; i < sizeof groups / sizeof groups[0]; ++i) {
     if (!word(line, groups[i].name)) continue;
@@ -102,7 +101,7 @@ bool pd_parse_command(const char *line, pd_command *command) {
   *command = (pd_command){0};
   const struct { const char *name; pd_command_kind kind; } names[] = {
     {"RUN",CMD_RUN},{"START",CMD_RUN},{"STOP",CMD_STOP},{"STATUS",CMD_STATUS},{"BOOT",CMD_BOOT},
-    {"SAVE",CMD_SAVE},{"CLEAR",CMD_CLEAR},{"HELP",CMD_HELP}
+    {"SAVE",CMD_SAVE},{"HELP",CMD_HELP}
   };
   for (unsigned i = 0; i < sizeof names / sizeof names[0]; ++i) {
     if (!word(&line, names[i].name)) continue;
