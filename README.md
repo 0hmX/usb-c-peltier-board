@@ -87,9 +87,25 @@ These checks are on by default. You can change or turn off the firmware checks o
 - **Peltier:** any two-wire module within **15 V and 6 A**, for example a TEC1-12706. Larger modules work, just at reduced power.
 - **Probes:** two 3-wire DS18B20 probes (red 3V3, yellow DATA, black GND). HOT uses a 3-pin JST PH plug; COLD uses a 4-pin JST XA plug with pin 4 left empty.
 - **Fan:** a 12 V PC fan (3- or 4-pin) on the FAN header, up to 0.30 A. The reference is a Noctua NF-A8 PWM. PWM isn't connected, so the fan runs at full speed. The fan supply needs a charger offer of **15 V or more**. With a 9 V or 12 V charger, the firmware keeps the Peltier off unless you disable the fan voltage check.
+- **Heatsink:** your choice. See [Choosing a heatsink and fan](#choosing-a-heatsink-and-fan).
 - **Mounting:** four M3 holes, one in each corner.
 
 The probe ports are plain 3.3 V GPIO lines, and the I²C bus is on debug pads, so you can use other sensors with your own firmware.
+
+### Choosing a heatsink and fan
+
+The board doesn't depend on any particular heatsink or fan. Any heatsink works if it can get rid of the heat. The fan just has to fit your heatsink and the FAN header limits above. The Noctua NF-A8 in this repo is only an example and doesn't come with a heatsink. Check the hole spacing on whatever pair you pick; you may need an adapter.
+
+The hot side has to dump the Peltier's electrical power **plus** the heat it pumps from the cold side. Keep the heatsink below the 55 °C HOT cutoff:
+
+```
+heatsink rating (°C/W)  ≤  (55 °C − room temperature) ÷ (Peltier power + heat pumped)
+```
+
+- At 25 °C room temperature and the full 72 W, that means about **0.3 °C/W or better**. This usually needs a large finned heatsink with a fan.
+- At lower power, a smaller heatsink is fine. The rule tells you how small.
+
+If the heatsink is too small, the HOT probe reaches 55 °C and the firmware turns the Peltier off. That protects the board, but the Peltier will keep shutting off.
 
 ## Board
 
