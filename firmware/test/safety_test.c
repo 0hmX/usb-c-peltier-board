@@ -63,6 +63,7 @@ static void reset_fixture(void) {
   output_checked_at = output_changed_at = permission_changed_at = output_bad_ms = output_last_bad_at = 0;
   permission = manual_output = pd_qualified = input_fault_seen = false;
   flash_valid = true;
+  saved_offset = saved_generation = 0;
   memset(flash_data, 0xFF, sizeof flash_data);
   flash_programs = flash_erases = flash_erase_ms = 0;
   en_override = -1;
@@ -344,7 +345,7 @@ static void thermal_control(void) {
   CHECK(strstr(send("STATUS"), "\"mode\":\"TEMP\"") != NULL);
   CHECK(strstr(send("STATUS"), "\"target_c\":15.00") != NULL);
   CHECK(strstr(send("STATUS"), "\"drive_ma\":") != NULL);
-  CHECK(strstr(send("STATUS"), "\"duty_pct\":") != NULL);
+  CHECK(strstr(send("STATUS"), "\"drive_floor_pct\":") != NULL);
   CHECK(strcmp(send("SAVE"), "ERR STOP_FIRST\r\n") == 0);
   CHECK(strcmp(send("SET 12000 5500"), "ERR STOP_FIRST\r\n") == 0);
 
@@ -558,6 +559,11 @@ static void status_fits(void) {
   CHECK(strstr(response, ",\"cold_age_ms\":4294967295,\"cold_status\":\"CONVERSION\",") != NULL);
   CHECK(strstr(response, "\"target_c\":-55.00") != NULL);
   CHECK(strlen(response) < CFG_TUD_CDC_TX_BUFSIZE);
+  CHECK(strstr(response, "\"status_version\":2") != NULL && strstr(response, "\"drive_floor_pct\":100") != NULL);
+  CHECK(strchr(response, '\r') == response + strlen(response) - 2);
+  char tiny[5];
+  CHECK(!status_checks(tiny, sizeof tiny));
+  CHECK(!status_overrides(tiny, sizeof tiny));
 }
 
 /* Feed the real polling path with the applied register current and controlled
@@ -1402,9 +1408,20 @@ static void interrupted_save_preserves_profile(void) {
   flash_program_bytes = 8; /* Power failed after erase and before a complete page. */
   CHECK(strcmp(send("SAVE"), "ERR SAVE\r\n") == 0);
   power_on_reset();
-  CHECK(pd_profile_read(FLASH_VIEW(PROFILE_OFFSET), &settings));
-  CHECK(settings.voltage_mv == 12000 && settings.current_ma == 3000);
+  CHECK(saved_valid && load_saved_profile());
+  CHECK(saved_settings.voltage_mv == 12000 && saved_settings.current_ma == 3000);
   CHECK(!active && !running);
+
+  flash_program_bytes = FLASH_PAGE_SIZE;
+  CHECK(strcmp(send("SAVE"), "OK SAVE\r\n") == 0);
+  CHECK(load_saved_profile());
+  CHECK(saved_settings.voltage_mv == 13000 && saved_settings.current_ma == 4000);
+
+  CHECK(strcmp(send("SET 14000 4500"), "OK SET\r\n") == 0);
+  flash_program_bytes = sizeof(pd_profile) + sizeof(uint32_t); /* Torn generation metadata. */
+  CHECK(strcmp(send("SAVE"), "ERR SAVE\r\n") == 0);
+  CHECK(load_saved_profile());
+  CHECK(saved_settings.voltage_mv == 13000 && saved_settings.current_ma == 4000);
 }
 
 typedef struct { const char *name; void (*check)(void); } scenario;

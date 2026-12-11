@@ -19,6 +19,7 @@
 #include "temperature.h"
 #include "thermal_control.h"
 #include "tusb_config.h"
+#include <stdarg.h>
 #include <stdatomic.h>
 #include <stddef.h>
 #include <stdio.h>
@@ -47,12 +48,17 @@
 #define CORE0_STALL_MS 2000u
 #define FLASH_LOCKOUT_MS 25u
 #define PROFILE_OFFSET (PD_PROFILE_ADDRESS - XIP_BASE)
+#define PROFILE_ALT_OFFSET (PROFILE_OFFSET - FLASH_SECTOR_SIZE)
 #ifndef FLASH_VIEW
 #define FLASH_VIEW(offset) ((const uint8_t *)(XIP_BASE + (offset)))
 #endif
 _Static_assert(PICO_FLASH_SIZE_BYTES == 16u * 1024u * 1024u, "W25Q128JVSIQ is 16 MiB");
 _Static_assert(PROFILE_OFFSET + FLASH_SECTOR_SIZE == PICO_FLASH_SIZE_BYTES, "Profile reserves the final sector");
-_Static_assert(sizeof(pd_profile) <= FLASH_PAGE_SIZE, "Profile fits one flash page");
+typedef struct {
+  pd_profile profile;
+  uint32_t generation, inverse_generation;
+} stored_profile;
+_Static_assert(sizeof(stored_profile) <= FLASH_PAGE_SIZE, "Profile fits one flash page");
 
 typedef enum {
   FAULT_NONE, FAULT_ADC, FAULT_PD, FAULT_SETTINGS, FAULT_BUS, FAULT_LOAD,
@@ -83,6 +89,7 @@ static struct {
   bool sampling;
 } fan;
 static pd_settings settings, saved_settings, output_settings;
+static uint32_t saved_offset, saved_generation;
 static pd_session session;
 static pd_power power;
 static pd_temperature hot_sensor, cold_sensor;
@@ -155,18 +162,17 @@ static void restart_tach_window(void) {
 typedef struct {
   uint32_t offset;
   const uint8_t *page;
-  bool erase;
 } flash_write;
 static void program_flash(void *context) {
   const flash_write *write = context;
-  if (write->erase) flash_range_erase(write->offset, FLASH_SECTOR_SIZE);
+  flash_range_erase(write->offset, FLASH_SECTOR_SIZE);
   flash_range_program(write->offset, write->page, FLASH_PAGE_SIZE);
 }
-static bool write_flash_page(uint32_t offset, const void *record, size_t size, bool erase) {
+static bool write_flash_page(uint32_t offset, const void *record, size_t size) {
   uint8_t page[FLASH_PAGE_SIZE];
   memset(page, 0xFF, sizeof page);
   memcpy(page, record, size);
-  flash_write write = {.offset = offset, .page = page, .erase = erase};
+  flash_write write = {.offset = offset, .page = page};
   watchdog_update();
   int result = flash_safe_execute(program_flash, &write, FLASH_LOCKOUT_MS);
   /* Keep prior fan qualification only until the first complete window. */
@@ -732,31 +738,76 @@ static void check_output(void) {
   }
   regulate_drive(now);
 }
+static bool read_saved_profile(uint32_t offset, pd_settings *selected, uint32_t *generation) {
+  stored_profile record;
+  memcpy(&record, FLASH_VIEW(offset), sizeof record);
+  if (!pd_profile_read(&record.profile, selected)) return false;
+  if (offset == PROFILE_OFFSET && record.generation == UINT32_MAX &&
+      record.inverse_generation == UINT32_MAX) {
+    *generation = 0; /* Untagged v1–v7 record from before two-sector saves. */
+    return true;
+  }
+  if (record.generation == 0 || record.inverse_generation != ~record.generation) return false;
+  *generation = record.generation;
+  return true;
+}
+static bool load_saved_profile(void) {
+  uint32_t primary = 0, alternate = 0;
+  pd_settings alternate_settings;
+  bool primary_ok = read_saved_profile(PROFILE_OFFSET, &saved_settings, &primary);
+  bool alternate_ok = read_saved_profile(PROFILE_ALT_OFFSET, &alternate_settings, &alternate);
+  saved_offset = primary_ok ? PROFILE_OFFSET : 0;
+  saved_generation = primary;
+  if (alternate_ok && (!primary_ok || primary == 0 || (int32_t)(alternate - primary) > 0)) {
+    saved_offset = PROFILE_ALT_OFFSET;
+    saved_generation = alternate;
+    saved_settings = alternate_settings;
+  }
+  return saved_offset != 0;
+}
 static bool save_profile(void) {
   if (active || !flash_valid || !pd_valid(&settings)) return false;
-  pd_profile record; pd_profile_make(&record, &settings);
-  const void *stored = FLASH_VIEW(PROFILE_OFFSET);
-  if (!saved_valid || memcmp(&record, stored, sizeof record) != 0) {
-    kill();
-    saved_valid = write_flash_page(PROFILE_OFFSET, &record, sizeof record, true) &&
-                  pd_profile_read(stored, &saved_settings);
-  }
-  return saved_valid;
+  uint32_t generation = saved_generation + 1u;
+  if (generation == 0) generation = 1; /* Zero is reserved for legacy profiles. */
+  stored_profile record = {.generation = generation, .inverse_generation = ~generation};
+  pd_profile_make(&record.profile, &settings);
+  if (saved_valid && saved_offset &&
+      memcmp(&record.profile, FLASH_VIEW(saved_offset), sizeof record.profile) == 0) return true;
+
+  uint32_t offset = saved_offset == PROFILE_OFFSET ? PROFILE_ALT_OFFSET : PROFILE_OFFSET;
+  if (!write_flash_page(offset, &record, sizeof record)) return false;
+  saved_offset = offset;
+  saved_generation = generation;
+  saved_settings = settings;
+  saved_valid = true;
+  return true;
 }
 static void reply(const char *text) { mailbox.reply = text; }
 static void target_text(char *text, size_t size, int centi_c) {
   unsigned magnitude = centi_c < 0 ? (unsigned)-centi_c : (unsigned)centi_c;
   snprintf(text, size, "%s%u.%02u", centi_c < 0 ? "-" : "", magnitude / 100u, magnitude % 100u);
 }
-static void status_checks(char *text, size_t size) {
+static bool append_status(char *text, size_t size, size_t *length, const char *format, ...) {
+  va_list args;
+  va_start(args, format);
+  int written = vsnprintf(text + *length, size - *length, format, args);
+  va_end(args);
+  if (written < 0 || (size_t)written >= size - *length) return false;
+  *length += (size_t)written;
+  return true;
+}
+static bool status_checks(char *text, size_t size) {
+  if (!size) return false;
   size_t length = 0;
+  *text = '\0';
   for (unsigned i = 0; i < PD_CHECK_COUNT; ++i) {
     if (!pd_check_names[i]) continue;
-    length += snprintf(text + length, size - length, "%s\"%s\":%u",
-                       length ? "," : "", pd_check_names[i], (unsigned)pd_check_enabled(&settings, (pd_check)i));
+    if (!append_status(text, size, &length, "%s\"%s\":%u", length ? "," : "", pd_check_names[i],
+                       (unsigned)pd_check_enabled(&settings, (pd_check)i))) return false;
   }
+  return true;
 }
-static void status_overrides(char *text, size_t size) {
+static bool status_overrides(char *text, size_t size) {
   /* Each group covers consecutive fields in order of the command arguments. */
 #define FIELD_RANGE(first, last) offsetof(pd_settings, first), \
   offsetof(pd_settings, last) + sizeof(((pd_settings *)0)->last) - offsetof(pd_settings, first)
@@ -774,16 +825,18 @@ static void status_overrides(char *text, size_t size) {
   pd_settings defaults;
   pd_defaults(&defaults);
   const uint8_t *selected = (const uint8_t *)&settings, *baseline = (const uint8_t *)&defaults;
+  if (!size) return false;
   size_t length = 0;
   *text = '\0';
-  if (!pd_electrical_in_band(settings.voltage_mv, settings.current_ma))
-    length += snprintf(text + length, size - length, "\"set\"");
-  if (!pd_gains_in_band(settings.kp_ma_per_c, settings.ki_ma_per_c_s, settings.kd_ma_s_per_c))
-    length += snprintf(text + length, size - length, "%s\"gains\"", length ? "," : "");
+  if (!pd_electrical_in_band(settings.voltage_mv, settings.current_ma) &&
+      !append_status(text, size, &length, "\"set\"")) return false;
+  if (!pd_gains_in_band(settings.kp_ma_per_c, settings.ki_ma_per_c_s, settings.kd_ma_s_per_c) &&
+      !append_status(text, size, &length, "%s\"gains\"", length ? "," : "")) return false;
   for (unsigned i = 0; i < count_of(groups); ++i) {
-    if (memcmp(selected + groups[i].offset, baseline + groups[i].offset, groups[i].size) != 0)
-      length += snprintf(text + length, size - length, "%s\"%s\"", length ? "," : "", groups[i].name);
+    if (memcmp(selected + groups[i].offset, baseline + groups[i].offset, groups[i].size) != 0 &&
+        !append_status(text, size, &length, "%s\"%s\"", length ? "," : "", groups[i].name)) return false;
   }
+  return true;
 }
 static void pd_status_text(char *text, size_t size) {
   pd_offer contract = power.contract;
@@ -811,8 +864,10 @@ static void status(void) {
   static char checks[320], overrides[160];
   char target[12], pd_message[144];
   pd_status_text(pd_message, sizeof pd_message);
-  status_checks(checks, sizeof checks);
-  status_overrides(overrides, sizeof overrides);
+  if (!status_checks(checks, sizeof checks) || !status_overrides(overrides, sizeof overrides)) {
+    reply("ERR STATUS_TOO_LONG");
+    return;
+  }
   uint32_t now = milliseconds();
   pd_temp_json(&hot_sensor, now, "hot", hot, sizeof hot);
   pd_temp_json(&cold_sensor, now, "cold", cold, sizeof cold);
@@ -823,13 +878,13 @@ static void status(void) {
   const pd_runtime_limits *r = &settings.runtime;
   uint16_t floor_ma = pd_temp_drive_floor(&settings);
   const char *fan_mode = l->fan_mode == PD_FAN_REQUIRED ? "REQUIRED" : l->fan_mode == PD_FAN_ANY ? "ANY" : "OFF";
-  snprintf(reply_text, sizeof reply_text,
-    "{\"run\":%u,\"cc\":%u,\"pd\":%u,\"fault\":\"%s\",\"set_mv\":%u,\"limit_ma\":%u,\"approx_mv\":%u,\"approx_ma\":%u,\"input_mv\":%u,\"saved\":%u,\"boot_ready\":1,"
-    "\"active\":%u,\"discharging\":%u,\"fan_ready\":%u,\"stopped\":%u,\"mode\":\"%s\",\"polarity\":\"%s\",\"direction\":\"%s\",\"target_c\":%s,\"kp\":%u,\"ki\":%u,\"kd\":%u,\"drive_ma\":%u,\"demand_ma\":%d,\"duty_pct\":%u,"
+  int length = snprintf(reply_text, sizeof reply_text,
+    "{\"status_version\":2,\"run\":%u,\"cc\":%u,\"pd\":%u,\"fault\":\"%s\",\"set_mv\":%u,\"limit_ma\":%u,\"approx_mv\":%u,\"approx_ma\":%u,\"input_mv\":%u,\"saved\":%u,\"boot_ready\":1,"
+    "\"active\":%u,\"discharging\":%u,\"fan_ready\":%u,\"stopped\":%u,\"mode\":\"%s\",\"polarity\":\"%s\",\"direction\":\"%s\",\"target_c\":%s,\"kp\":%u,\"ki\":%u,\"kd\":%u,\"drive_ma\":%u,\"demand_ma\":%d,\"drive_floor_pct\":%u,"
     "\"limits\":{\"unlocked\":%u,\"hot_cutoff_cc\":%d,\"cold_cutoff_cc\":%d,\"temp_min_cc\":%d,\"temp_max_cc\":%d,"
     "\"fan_mode\":\"%s\",\"fan_min_rpm\":%u,\"fan_max_rpm\":%u,"
     "\"margin_pct\":%u,\"reserve_mw\":%u,\"pd_min_mv\":%u,\"pd_max_mv\":%u,\"pd_qualify_ms\":%u,"
-    "\"slew_ma_per_s\":%u,\"temp_drive_floor_ma\":%u,\"probe_age_ms\":%u,\"probe_failures\":%u},\"checks\":{%s},\"overrides\":[%s],%s,%s,\"pd_status\":\"%s\"}\r\n%s",
+    "\"slew_ma_per_s\":%u,\"temp_drive_floor_ma\":%u,\"probe_age_ms\":%u,\"probe_failures\":%u},\"checks\":{%s},\"overrides\":[%s],%s,%s,\"pd_status\":\"%s\"}",
     (unsigned)running, (unsigned)constant_current, (unsigned)pd_ready(), fault_names[fault],
     (unsigned)settings.voltage_mv, (unsigned)settings.current_ma, (unsigned)measured_mv,
     (unsigned)measured_ma, (unsigned)input_mv, (unsigned)saved_valid,
@@ -842,8 +897,8 @@ static void status(void) {
     (unsigned)settings.limits_unlocked, l->hot_cutoff_cc, l->cold_cutoff_cc, l->temp_min_cc, l->temp_max_cc,
     fan_mode, l->fan_min_rpm, l->fan_max_rpm,
     r->margin_pct, r->reserve_mw, r->pd_min_mv, r->pd_max_mv, r->pd_qualify_ms,
-    r->slew_ma_per_s, r->temp_drive_floor_ma, r->probe_age_ms, r->probe_failures, checks, overrides, hot, cold, pd_message, pd_message);
-  reply(reply_text);
+    r->slew_ma_per_s, r->temp_drive_floor_ma, r->probe_age_ms, r->probe_failures, checks, overrides, hot, cold, pd_message);
+  reply(length >= 0 && (size_t)length < sizeof reply_text ? reply_text : "ERR STATUS_TOO_LONG");
 }
 static void change_setup_limits(const pd_command *c) {
   if (active) { reply("ERR STOP_FIRST"); return; }
@@ -1089,7 +1144,7 @@ static void supervisor(void) {
   watchdog_enable(500, false);
   flash_valid = flash_identify();
   pd_defaults(&settings);
-  saved_valid = flash_valid && pd_profile_read(FLASH_VIEW(PROFILE_OFFSET), &saved_settings);
+  saved_valid = flash_valid && load_saved_profile();
   if (saved_valid) settings = saved_settings;
   configure_fan();
   configure_probes();
