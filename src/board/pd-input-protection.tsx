@@ -41,8 +41,8 @@ export function PdInputProtection() {
     <Resistor0603 name="R_PD_OVP_LOW" resistance="10k" manufacturerPartNumber="0603WAF1002T5E"
       supplierPartNumbers={{ jlcpcb: ["C25804"] }} pcbX={-25.2} pcbY={21.95} pcbRotation={90} layer="bottom" schX={-4} schY={4} schSheetName={sheet}
       connections={{ pin1: "net.PD_OVP_SET", pin2: "net.GND" }} />
-    <Resistor0603 name="R_PD_ILIM" resistance="3.09k" manufacturerPartNumber="RC0603FR-073K09L"
-      supplierPartNumbers={{ jlcpcb: ["C185334"] }} pcbX={-22.25} pcbY={19.4} pcbRotation={90} layer="bottom"
+    <Resistor0603 name="R_PD_ILIM" resistance="3.09k" manufacturerPartNumber="0603WAF3091T5E"
+      supplierPartNumbers={{ jlcpcb: ["C22992"] }} pcbX={-22.25} pcbY={19.4} pcbRotation={90} layer="bottom"
       schX={3.8} schY={-4} schRotation={270} schSheetName={sheet}
       connections={{ pin1: "net.PD_EFUSE_ILIM", pin2: "net.GND" }} />
     <Capacitor10nF name="C_PD_EFUSE_SLEW" maxVoltageRating="50V" pcbX={-27.9} pcbY={21.6} pcbRotation={180} layer="bottom"
