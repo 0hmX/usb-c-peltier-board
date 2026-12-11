@@ -3,7 +3,7 @@ import { boardMounts } from "../src/board/board-outline"
 import { boardFixture, FIXTURE_RENDER_TIMEOUT, productionGerberFixture } from "./fixtures"
 import { findPcbPart } from "./helpers/find-pcb-part"
 import { boardEdgeGap } from "./helpers/board-edge-gap"
-import { readGerber, strokeToOpening } from "./helpers/gerber-legend"
+import { gerberTextBlocks, readGerber, strokeToOpening } from "./helpers/gerber-legend"
 import type { Opening, P } from "./helpers/gerber-legend/types"
 
 let board: Awaited<ReturnType<typeof boardFixture>>
@@ -12,7 +12,7 @@ beforeAll(async () => {
 }, FIXTURE_RENDER_TIMEOUT)
 
 const testPointLabels = {
-  TP_SWCLK: "SWCLK", TP_SWDIO: "SWDIO", TP_RUN: "RST", TP_BOOTSEL: "BOOTSEL",
+  TP_SWCLK: "CLK", TP_SWDIO: "DIO", TP_RUN: "RST", TP_BOOTSEL: "BOOT",
   TP_GND: "GND", TP_5V: "5V", TP_3V3: "3V3", TP_SCL: "SCL", TP_SDA: "SDA",
 }
 const distance = (a: P, b: P) => Math.hypot(a.x - b.x, a.y - b.y)
@@ -35,7 +35,7 @@ test("each debug legend is adjacent to its own pad and closer to it than any oth
 
 test("the top and bottom legend identify bring-up components", () => {
   const text = board.db.pcb_silkscreen_text.list()
-  const missing = ["U_PD", "U_MCU", "L_OUT", "Q_INPUT", "U_PD_EFUSE", "Q_TEC_A_HIGH"].filter(name => {
+  const missing = ["U_PD", "U_MCU", "L_OUT", "Q_INPUT", "U_PROGRAM_OVP", "Q_TEC_B_HIGH"].filter(name => {
     const part = findPcbPart(board, name)!
     return !text.some(label => label.text === name && label.layer === part.layer)
   })
@@ -52,20 +52,20 @@ test("printed text clears pads, vias, mounting keepouts and the 0.4 mm edge marg
   for (const [side, layer] of [["F", "top"], ["B", "bottom"]] as const) {
     const labels = board.db.pcb_silkscreen_text.list().filter(label => label.layer === layer)
     if (!labels.length) continue
-    const gerber = read(`${side}_SilkScreen.gbr`)
-    const header = gerber.split(/^D\d+\*$/m)[0]!
-    // The exporter appends one aperture block per text label after the footprint outlines.
-    const blocks = gerber.split(/^D(\d+)\*$/m).slice(-2 * labels.length)
+    const text = gerberTextBlocks(read(`${side}_SilkScreen.gbr`), labels)
     const { openings } = readGerber(read(`${side}_Mask.gbr`))
+    const priorText: Opening[] = []
     for (const [index, label] of labels.entries()) {
-      const { strokes } = readGerber(`${header}\nD${blocks[2 * index]}*\n${blocks[2 * index + 1]}`)
+      const strokes = text[index]!
       const hazards = {
         "board edge": strokes.some(stroke =>
           Math.min(boardEdgeGap(board, stroke.a), boardEdgeGap(board, stroke.b)) - stroke.r < 0.4 - 1e-6),
         "pad opening": strokes.some(stroke => openings.some(opening => strokeToOpening(stroke, opening) < 0.15 - 1e-6)),
         via: strokes.some(stroke => vias.some(via => strokeToOpening(stroke, via) === 0)),
+        "other text": strokes.some(stroke => priorText.some(other => strokeToOpening(stroke, other) === 0)),
         "mounting keepout": strokes.some(stroke => keepouts.some(keepout => strokeToOpening(stroke, keepout) === 0)),
       }
+      priorText.push(...strokes.map(stroke => ({ kind: "disk" as const, ...stroke })))
       if (!strokes.length) defects.push(`${layer} ${label.text}: missing ink`)
       for (const [hazard, collision] of Object.entries(hazards)) {
         if (collision) defects.push(`${layer} ${label.text}: ${hazard}`)
