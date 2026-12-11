@@ -24,8 +24,10 @@ static void profile_tests(void) {
   settings.limits_unlocked = true;
   settings.kp_ma_per_c = 375;
   settings.ki_ma_per_c_s = 7;
+  settings.kd_ma_s_per_c = 130;
+  settings.polarity = PD_POLARITY_HEAT;
   settings.limits = (pd_setup_limits){
-    .hot_cutoff_cc = 6500, .cold_floor_cc = -1000, .cold_cutoff_cc = 6000,
+    .hot_cutoff_cc = 6500, .cold_cutoff_cc = 6000,
     .temp_min_cc = -1000, .temp_max_cc = 5500,
     .fan_mode = PD_FAN_ANY, .fan_min_rpm = 700, .fan_max_rpm = 4700,
   };
@@ -37,12 +39,13 @@ static void profile_tests(void) {
   };
   pd_profile record;
   pd_profile_make(&record, &settings);
-  assert(sizeof record == 96 && record.version == 6);
+  assert(sizeof record == 96 && record.version == 7);
   assert(pd_profile_read(&record, &restored));
   assert(pd_check_enabled(&restored, PD_CHECK_CORE0_STALL)); /* Default for new records. */
   assert(restored.voltage_mv == 12000 && restored.current_ma == 5500);
   assert(restored.mode == PD_MODE_TEMP && restored.target_centi_c == -500 && restored.limits_unlocked);
-  assert(restored.kp_ma_per_c == 375 && restored.ki_ma_per_c_s == 7);
+  assert(restored.kp_ma_per_c == 375 && restored.ki_ma_per_c_s == 7 && restored.kd_ma_s_per_c == 130);
+  assert(restored.polarity == PD_POLARITY_HEAT);
   assert(memcmp(&restored.limits, &settings.limits, sizeof settings.limits) == 0);
 
   assert(memcmp(&restored.runtime, &settings.runtime, sizeof settings.runtime) == 0);
@@ -58,6 +61,7 @@ static void profile_tests(void) {
   pd_defaults(&defaults);
   assert(pd_profile_read(v4, &restored));
   assert(restored.mode == PD_MODE_TEMP && restored.limits_unlocked && restored.target_centi_c == -500);
+  assert(restored.polarity == PD_POLARITY_COOL && restored.kd_ma_s_per_c == PD_DEFAULT_KD);
   assert(memcmp(&restored.limits, &settings.limits, sizeof settings.limits) == 0);
   assert(memcmp(&restored.runtime, &defaults.runtime, sizeof defaults.runtime) == 0);
 
@@ -87,8 +91,7 @@ static void profile_tests(void) {
     0x31,0x50,0x44,0x50,3,0,0xE0,0x2E,0x7C,0x15,7,0,0xD4,0x30,0x77,1,7,0,0,0,0x15,0x0A,0x97,0xDA,
   };
   assert(pd_profile_read(v3, &restored));
-  assert(restored.mode == PD_MODE_TEMP && restored.target_centi_c == 5000 && restored.limits_unlocked);
-  defaults.limits.cold_floor_cc = PD_PROBE_MIN_CC;
+  assert(restored.mode == PD_MODE_TEMP && restored.target_centi_c == 5000 && !restored.limits_unlocked);
   assert(memcmp(&restored.limits, &defaults.limits, sizeof defaults.limits) == 0);
 
   for (unsigned byte = 0; byte < sizeof record; ++byte) {

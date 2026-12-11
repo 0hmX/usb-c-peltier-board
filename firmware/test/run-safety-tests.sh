@@ -21,6 +21,7 @@ compile_and_run() {
 compile_and_run policy-test src/policy.c src/command.c test/policy_test.c
 compile_and_run profile-session-test src/policy.c src/profile.c src/session.c test/profile_session_test.c
 compile_and_run temperature-test src/temperature.c test/temperature_test.c
+compile_and_run thermal-control-test src/policy.c src/thermal_control.c test/thermal_control_test.c
 compile_and_run pd-sink-test src/pd_sink.c test/pd_sink_test.c
 compile_and_run safety-test src/policy.c src/command.c src/profile.c src/session.c \
   src/temperature.c src/thermal_control.c src/pd_sink.c test/safety_test.c

@@ -49,6 +49,8 @@ static uint32_t flash_erase_ms;
 static int en_override;
 static unsigned mode_off_writes;
 static unsigned bridge_enable_edges;
+static uint32_t bridge_disabled_at, bridge_enabled_at, direction_changed_at;
+static bool unsafe_direction_change;
 static uint64_t peak_live_ref_product;
 static uint32_t en_requested_at, en_rise_delay_ms;
 #define FLASH_VIEW(offset) (flash_data + ((offset) - (PICO_FLASH_SIZE_BYTES - sizeof flash_data)))
@@ -64,7 +66,17 @@ static void gpio_put(unsigned pin, bool value) {
   bool was_high = gpio_state[pin];
   gpio_state[pin] = value;
   if (pin == PD_PERMISSION_PIN && value && !was_high) en_requested_at = now_ms;
-  if (pin == PD_BRIDGE_EN_PIN && value && !was_high) ++bridge_enable_edges;
+  if (pin == PD_BRIDGE_EN_PIN && value != was_high) {
+    if (value) {
+      ++bridge_enable_edges;
+      bridge_enabled_at = now_ms;
+    } else bridge_disabled_at = now_ms;
+  }
+  if (pin == PD_TEC_DIR_PIN && value != was_high) {
+    direction_changed_at = now_ms;
+    unsafe_direction_change |= gpio_state[PD_BRIDGE_EN_PIN] ||
+                               gpio_state[PD_PERMISSION_PIN] || adc_values[0] >= 13;
+  }
   if (pin == PD_PERMISSION_PIN && was_high && !value) {
     /* EN low resets the TPS55289 registers. */
     const uint8_t defaults[] = {0xA4, 0x01, 0xE4, 0x01, 0x03, 0xE0, 0x20, 0x03};

@@ -8,6 +8,7 @@
 #define PROFILE_ALLOW_SUBAMBIENT 4u
 #define PROFILE_LIMITS_UNLOCKED 8u
 #define PROFILE_CORE0_STALL_DISABLED 16u
+#define PROFILE_HEAT 32u
 typedef struct {
   uint32_t magic;
   uint16_t version, voltage_mv, current_ma, flags;
@@ -23,7 +24,7 @@ typedef struct {
 _Static_assert(sizeof(pd_profile_v1) == 16 && offsetof(pd_profile_v1, crc) == 12, "v1 flash record layout");
 _Static_assert(sizeof(pd_profile_v3) == 24 && offsetof(pd_profile_v3, crc) == 20, "v2/v3 flash record layout");
 _Static_assert(sizeof(pd_profile) == 96 && offsetof(pd_profile, limits) == 20 &&
-               offsetof(pd_profile, runtime) == 68 && offsetof(pd_profile, crc) == 92, "v5/v6 flash record layout");
+               offsetof(pd_profile, runtime) == 68 && offsetof(pd_profile, crc) == 92, "v5–v7 flash record layout");
 
 static uint32_t checksum(const void *record, size_t length) {
   uint32_t crc = 0xFFFFFFFFu;
@@ -35,13 +36,15 @@ static uint32_t checksum(const void *record, size_t length) {
   return ~crc;
 }
 void pd_profile_make(pd_profile *profile, const pd_settings *settings) {
-  *profile = (pd_profile){.magic = PROFILE_MAGIC, .version = 6,
+  *profile = (pd_profile){.magic = PROFILE_MAGIC, .version = 7,
     .voltage_mv = settings->voltage_mv, .current_ma = settings->current_ma,
     .flags = PROFILE_PRESENT | (settings->mode == PD_MODE_TEMP ? PROFILE_TEMP : 0u) |
              (settings->limits_unlocked ? PROFILE_LIMITS_UNLOCKED : 0u) |
-             (settings->core0_stall_disabled ? PROFILE_CORE0_STALL_DISABLED : 0u),
+             (settings->core0_stall_disabled ? PROFILE_CORE0_STALL_DISABLED : 0u) |
+             (settings->polarity == PD_POLARITY_HEAT ? PROFILE_HEAT : 0u),
     .target_centi_c = settings->target_centi_c, .kp_ma_per_c = settings->kp_ma_per_c,
-    .ki_ma_per_c_s = settings->ki_ma_per_c_s, .limits = settings->limits, .runtime = settings->runtime};
+    .ki_ma_per_c_s = settings->ki_ma_per_c_s, .kd_ma_s_per_c = settings->kd_ma_s_per_c,
+    .limits = settings->limits, .runtime = settings->runtime};
   profile->crc = checksum(profile, offsetof(pd_profile, crc));
 }
 bool pd_profile_read(const void *record, pd_settings *settings) {
@@ -61,16 +64,12 @@ bool pd_profile_read(const void *record, pd_settings *settings) {
     if ((profile.flags & ~options) != PROFILE_PRESENT || profile.reserved ||
         profile.crc != checksum(&profile, offsetof(pd_profile_v3, crc))) return false;
     next.mode = profile.flags & PROFILE_TEMP ? PD_MODE_TEMP : PD_MODE_FIXED;
-    if (profile.flags & PROFILE_ALLOW_SUBAMBIENT) {
-      next.limits.cold_floor_cc = PD_PROBE_MIN_CC;
-      next.limits_unlocked = true;
-    }
     /* Preserve the original v2/v3 validation before migrating the target. */
     if (profile.target_centi_c < PD_PROBE_MIN_CC || profile.target_centi_c > 12500) return false;
     next.target_centi_c = pd_clamp_target(&next.limits, profile.target_centi_c);
     next.kp_ma_per_c = profile.kp_ma_per_c;
     next.ki_ma_per_c_s = profile.ki_ma_per_c_s;
-  } else if (prefix.version == 4 || prefix.version == 5 || prefix.version == 6) {
+  } else if (prefix.version >= 4 && prefix.version <= 7) {
     pd_profile profile;
     size_t crc_offset = prefix.version == 4 ? offsetof(pd_profile, runtime) : offsetof(pd_profile, crc);
     uint32_t crc;
@@ -79,7 +78,12 @@ bool pd_profile_read(const void *record, pd_settings *settings) {
     memcpy(&profile, record, crc_offset);
     unsigned options = PROFILE_TEMP | PROFILE_LIMITS_UNLOCKED;
     if (prefix.version >= 5) options |= PROFILE_CORE0_STALL_DISABLED;
-    if ((profile.flags & ~options) != PROFILE_PRESENT || profile.reserved) return false;
+    if (prefix.version == 7) {
+      options |= PROFILE_HEAT;
+      next.polarity = profile.flags & PROFILE_HEAT ? PD_POLARITY_HEAT : PD_POLARITY_COOL;
+      next.kd_ma_s_per_c = profile.kd_ma_s_per_c;
+    } else if (profile.kd_ma_s_per_c) return false;
+    if ((profile.flags & ~options) != PROFILE_PRESENT) return false;
     if (prefix.version >= 5) next.runtime = profile.runtime;
     if (prefix.version == 5) {
       /* Older records stored a fixed input current and efficiency. Ignore the fixed
@@ -90,7 +94,7 @@ bool pd_profile_read(const void *record, pd_settings *settings) {
       if (next.runtime.reserve_mw == 6000u) next.runtime.reserve_mw = 3000u;
       if (next.runtime.pd_min_mv == 18000u && next.runtime.pd_max_mv == 22000u)
         next.runtime.pd_min_mv = 4500u;
-      if (next.runtime.slew_ma_per_s == 100u) next.runtime.slew_ma_per_s = 500u;
+      if (next.runtime.slew_ma_per_s == 100u) next.runtime.slew_ma_per_s = PD_DEFAULT_SLEW_MA_PER_S;
       next.runtime.checks |= PD_CHECK_BIT(PD_CHECK_FAN_VOLTAGE);
     }
     next.core0_stall_disabled = (profile.flags & PROFILE_CORE0_STALL_DISABLED) != 0;
@@ -100,6 +104,7 @@ bool pd_profile_read(const void *record, pd_settings *settings) {
     next.limits_unlocked = (profile.flags & PROFILE_LIMITS_UNLOCKED) != 0;
     next.limits = profile.limits;
     /* Ignore settings tied to hardware and startup features that were removed. */
+    next.limits.reserved_cold = 0;
     memset(next.limits.reserved, 0, sizeof next.limits.reserved);
     next.runtime.reserved = 0;
     next.runtime.checks &= PD_PROFILE_CHECK_MASK;
@@ -107,7 +112,7 @@ bool pd_profile_read(const void *record, pd_settings *settings) {
     next.kp_ma_per_c = profile.kp_ma_per_c;
     next.ki_ma_per_c_s = profile.ki_ma_per_c_s;
   } else return false;
-  if (prefix.version < 5 && !pd_gains_in_band(next.kp_ma_per_c, next.ki_ma_per_c_s)) return false;
+  if (prefix.version < 5 && !pd_gains_in_band(next.kp_ma_per_c, next.ki_ma_per_c_s, next.kd_ma_s_per_c)) return false;
   if (!pd_valid(&next)) return false;
   *settings = next;
   return true;

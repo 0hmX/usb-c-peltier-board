@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import Mock
 import json
-from control import CHECK_NAMES, configure_commands, exchange, gains_command, limit_command, mill_units, parse_status, target_command
+from control import CHECK_NAMES, configure_commands, exchange, gains_command, limit_command, mill_units, parse_status, polarity_command, target_command
 
 class HostControlTests(unittest.TestCase):
     def test_decimal_exactness_and_command_order(self):
@@ -39,18 +39,20 @@ class HostControlTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             gains_command(300, 0)
 
-    def test_subambient_permission_is_saved_before_run(self):
-        self.assertEqual(configure_commands(12000, 5500, True, allow_subambient="on")[-4:],
-                         ["ALLOW-SUBAMBIENT ON", "SAVE", "RUN", "STATUS"])
-        self.assertEqual(configure_commands(12000, 5500, allow_subambient="off")[-3:],
-                         ["ALLOW-SUBAMBIENT OFF", "SAVE", "STATUS"])
+    def test_polarity_and_pid_are_saved_before_run(self):
+        self.assertEqual(configure_commands(12000, 5500, True, polarity="heat", gains=(300, 5, 100))[-5:],
+                         ["POLARITY HEAT", "GAINS 300 5 100", "SAVE", "RUN", "STATUS"])
+        self.assertEqual(polarity_command("cool"), "POLARITY COOL")
         with self.assertRaises(ValueError):
-            configure_commands(12000, 5500, allow_subambient=True)
+            polarity_command("off")
+        for gains in ((300,), (300, 5, 2001), (300, 5, 100, 4)):
+            with self.subTest(gains=gains), self.assertRaises(ValueError):
+                gains_command(*gains)
 
     def test_setup_limit_commands(self):
         cases = (
             ("hot", ["72.5"], "LIMITS HOT 72.50"),
-            ("cold", ["-5.25", "47"], "LIMITS COLD -5.25 47.00"),
+            ("cold", ["47"], "LIMITS COLD 47.00"),
             ("temp", ["-5", "60"], "LIMITS TEMP -5.00 60.00"),
             ("fan", ["required", "400", "10000"], "LIMITS FAN REQUIRED 400 10000"),
             ("fan", ["any"], "LIMITS FAN ANY"),
@@ -65,7 +67,7 @@ class HostControlTests(unittest.TestCase):
         for group, values, expected in cases:
             with self.subTest(group=group, values=values):
                 self.assertEqual(limit_command(group, values), expected)
-        for group, values in (("hot", ["126"]), ("cold", ["-55.001", "50"]),
+        for group, values in (("hot", ["126"]), ("cold", ["-55.001"]),
                               ("fan", ["any", "500"]), ("fan", ["required", "0", "600"]),
                               ("check", ["unknown", "off"]), ("budget", ["101", "2000"]), ("check", ["interlock-test", "off"])):
             with self.subTest(group=group, values=values), self.assertRaises(ValueError):
@@ -77,16 +79,16 @@ class HostControlTests(unittest.TestCase):
                   "cold_c": None, "cold_valid": 0, "cold_age_ms": None, "cold_status": "MISSING"}
         self.assertEqual(parse_status(json.dumps(status)), status)
         for fault in ("OVERTEMP", "HOT_SENSOR", "COLD_SENSOR", "COLD_OVERTEMP", "FAN_FAULT",
-                      "STOP", "COLD_FLOOR", "DRIVER_EN_SENSE", "OUTPUT_LOST", "OUTPUT_PRESENT",
+                      "STOP", "DRIVER_EN_SENSE", "OUTPUT_LOST", "OUTPUT_PRESENT",
                       "INPUT_EFUSE", "CORE0_STALL"):
             with self.subTest(fault=fault):
                 self.assertEqual(parse_status(json.dumps(status | {"fault": fault}))["fault"], fault)
-        status.update(cold_c=-10.125, cold_valid=1, cold_age_ms=0, cold_status="OK", fan_ready=1, stopped=0, allow_subambient=1)
+        status.update(cold_c=-10.125, cold_valid=1, cold_age_ms=0, cold_status="OK", fan_ready=1, stopped=0)
         self.assertEqual(parse_status(json.dumps(status))["cold_c"], -10.125)
         for changes in ({"cold_c": 126}, {"cold_c": float("nan")}, {"cold_c": "85"},
                         {"cold_valid": 0}, {"hot_age_ms": -1}, {"cold_age_ms": None},
                         {"cold_status": "unknown"}, {"fault": []}, {"fault": "unknown"},
-                        {"fan_ready": 2}, {"stopped": "0"}, {"allow_subambient": "1"}):
+                        {"fan_ready": 2}, {"stopped": "0"}):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 parse_status(json.dumps(status | changes))
         with self.assertRaises(ValueError):
@@ -97,7 +99,7 @@ class HostControlTests(unittest.TestCase):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 parse_status(json.dumps(status | changes))
 
-        limits = {"unlocked": 1, "hot_cutoff_cc": 8500, "cold_floor_cc": -5500, "cold_cutoff_cc": 5000,
+        limits = {"unlocked": 1, "hot_cutoff_cc": 8500, "cold_cutoff_cc": 5000,
                   "temp_min_cc": -1000, "temp_max_cc": 5000, "fan_mode": "OFF", "fan_min_rpm": 450,
                   "fan_max_rpm": 4400}
         self.assertEqual(parse_status(json.dumps(status | {"limits": limits}))["limits"], limits)
@@ -111,13 +113,14 @@ class HostControlTests(unittest.TestCase):
                       probe_age_ms=5000, probe_failures=4, temp_max_cc=12500)
         checks = dict.fromkeys(CHECK_NAMES, 1) | {"cold-cutoff": 0}
         status.update(limits=limits, checks=checks, overrides=["set", "budget", "temp"], kp=65535, ki=0,
-                      drive_ma=6350, demand_ma=6350)
+                      kd=100, polarity="COOL", direction="HEAT", drive_ma=6350, demand_ma=-6350)
         self.assertEqual(parse_status(json.dumps(status)), status)
         legacy_checks = {name: value for name, value in checks.items() if name != "core0-stall"}
         self.assertEqual(parse_status(json.dumps(status | {"checks": legacy_checks}))["checks"], legacy_checks)
         for changes in ({"checks": checks | {"budget": True}}, {"checks": {"budget": 0}},
                         {"overrides": ["budget", "budget"]}, {"overrides": [{}]},
-                        {"limits": limits | {"pd_min_mv": 20000}}):
+                        {"limits": limits | {"pd_min_mv": 20000}}, {"demand_ma": -6351}, {"kd": -1},
+                        {"polarity": "OFF"}, {"direction": None}):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 parse_status(json.dumps(status | changes))
 

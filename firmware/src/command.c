@@ -67,7 +67,7 @@ static bool parse_check(const char **line, pd_command *command) {
 static bool parse_limits(const char **line, pd_command *command) {
   if (word(line, "CHECK")) return parse_check(line, command);
   const struct { const char *name; pd_limit_kind kind; unsigned count; } groups[] = {
-    {"HOT", LIMIT_HOT, 1}, {"COLD", LIMIT_COLD, 2}, {"TEMP", LIMIT_TEMP, 2},
+    {"HOT", LIMIT_HOT, 1}, {"COLD", LIMIT_COLD, 1}, {"TEMP", LIMIT_TEMP, 2},
     {"FAN", LIMIT_FAN, 2}, {"BUDGET", LIMIT_BUDGET, 2}, {"PD", LIMIT_PD, 2},
     {"CONTROL", LIMIT_CONTROL, 2}, {"PROBES", LIMIT_PROBES, 2},
   };
@@ -123,11 +123,16 @@ bool pd_parse_command(const char *line, pd_command *command) {
   } else if (word(&line, "GAINS")) {
     if (!integer(&line, &command->kp_ma_per_c) || !delimiter(*line) ||
         !integer(&line, &command->ki_ma_per_c_s)) return false;
+    if (*line && !delimiter(*line)) return false;
+    spaces(&line);
+    command->enabled = *line != 0;
+    if (command->enabled && !integer(&line, &command->kd_ma_s_per_c)) return false;
     command->kind = CMD_GAINS;
-  } else if (word(&line, "ALLOW-SUBAMBIENT")) {
-    if (word(&line, "ON")) command->enabled = true;
-    else if (!word(&line, "OFF")) return false;
-    command->kind = CMD_ALLOW_SUBAMBIENT;
+  } else if (word(&line, "POLARITY")) {
+    if (word(&line, "COOL")) command->polarity = PD_POLARITY_COOL;
+    else if (word(&line, "HEAT")) command->polarity = PD_POLARITY_HEAT;
+    else return false;
+    command->kind = CMD_POLARITY;
   } else if (word(&line, "LIMITS")) {
     if (!parse_limits(&line, command)) return false;
     command->kind = CMD_LIMITS;
