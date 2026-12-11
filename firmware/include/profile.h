@@ -7,6 +7,7 @@ typedef struct {
   int16_t target_centi_c;
   uint16_t kp_ma_per_c, ki_ma_per_c_s, reserved;
   pd_setup_limits limits;
+  pd_runtime_limits runtime;
   uint32_t crc;
 } pd_profile;
 #define PD_PROFILE_ADDRESS 0x10FFF000u

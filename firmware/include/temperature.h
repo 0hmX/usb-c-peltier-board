@@ -19,7 +19,8 @@ typedef struct {
   unsigned pin;
   pd_temp_status status;
   bool valid, ever_valid, converting;
-  uint8_t failures;
+  uint8_t failures, failure_limit;
+  uint16_t max_age_ms;
   int16_t sixteenths_c;
   uint32_t sampled_at, deadline;
 } pd_temperature;

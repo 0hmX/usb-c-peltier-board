@@ -1,7 +1,5 @@
 #include "thermal_control.h"
 
-#define SLEW_MA_PER_S 100.0f
-
 static float min(float a, float b) { return a < b ? a : b; }
 static float max(float a, float b) { return a > b ? a : b; }
 static float clamp(float value, float low, float high) { return min(max(value, low), high); }
@@ -14,8 +12,9 @@ void pd_thermal_step(pd_thermal_control *c, const pd_settings *s, uint16_t ceili
                      int16_t cold_sixteenths_c, uint32_t now) {
   float seconds = (now - c->updated_at) / 1000.0f;
   c->updated_at = now;
-  float up = min(c->demand_ma + SLEW_MA_PER_S * seconds, ceiling_ma);
-  float down = clamp(c->demand_ma - SLEW_MA_PER_S * seconds, 0, up);
+  float slew_ma = s->runtime.slew_ma_per_s ? s->runtime.slew_ma_per_s * seconds : ceiling_ma;
+  float up = min(c->demand_ma + slew_ma, ceiling_ma);
+  float down = clamp(c->demand_ma - slew_ma, 0, up);
   float error = cold_sixteenths_c / 16.0f - s->target_centi_c / 100.0f;
   float proportional = s->kp_ma_per_c * error;
   float change = s->ki_ma_per_c_s * error * seconds;
