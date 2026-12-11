@@ -4,7 +4,9 @@ Build the standalone board with `bunx --no-install tsci build rev2/control/index
 
 ## Routing status
 
-Draft copper has six open connections at the RP2040. They are pin 8 `LED_RUN_DRIVE`, pin 26 `MCU_RUN`, pin 27 `MCU_KEEPALIVE`, pin 31 `MCU_INTERLOCK_OK_N`, pin 50 `RP_CORE_1V1`, and pin 51 `QSPI_SD3`. Complete these before fabrication.
+Draft copper has two open RP2040 connections at pin 8 `LED_RUN_DRIVE` and pin 31 `MCU_INTERLOCK_OK_N`. Complete these before fabrication. Pin 50 reaches its 100 nF DVDD capacitor on the top layer. QSPI SD3 uses L3 between short top-layer escapes.
+
+Native DRC uses each circular keepout’s bounding square when checking traces. The board test checks copper against the circular mounting clearance. See the [TSX reproduction](../../experiments/circular-keepout-trace.tsx) for [tscircuit/checks](https://github.com/tscircuit/checks).
 
 ## Stack and panel orientation
 

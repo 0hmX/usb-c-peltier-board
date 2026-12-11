@@ -22,7 +22,7 @@ const inputs = [
   ["CH1_FAULT_N", [-6.8, -10.45], [-11.15, 13.95]],
   ["CH2_FAULT_N", [-9.95, -11.05], [-7.4, 12.2]],
   ["FAN_TACH_N", [-13.7, -18.8], [-9.95, 8.05]],
-  ["INTERLOCK_OK_N", [-1.55, -7], [-1.4, 2.85]],
+  ["INTERLOCK_OK_N", [-1.55, -7], [-1.4, 1.32]],
 ] as const
 const esdPairs = [
   ["PWR_SDA", "PWR_SCL", -10.15, 10.3], ["CH1_EN", "CH1_DIR", -7.35, 7.95], ["CH1_PWM", "CH1_FAULT_N", -10.15, 5.6],

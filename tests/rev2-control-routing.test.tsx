@@ -13,15 +13,10 @@ import { touches } from "./helpers/physical-copper/touches"
 import { padShape } from "./helpers/physical-copper/pad-shape"
 import { pourShape } from "./helpers/physical-copper/pour-shape"
 
-// This draft retains six unrouted RP2040 connections. Guard the exact
-// remaining islands until these connections are closed.
+// Guard the remaining draft opens while routing is in progress.
 const openPins = [
   ["LED_RUN_DRIVE", "U_MCU.8"],
   ["MCU_INTERLOCK_OK_N", "U_MCU.31"],
-  ["MCU_KEEPALIVE", "U_MCU.27"],
-  ["MCU_RUN", "U_MCU.26"],
-  ["QSPI_SD3", "U_MCU.51"],
-  ["RP_CORE_1V1", "U_MCU.50"],
 ] as const
 
 let circuit: InstanceType<typeof Circuit>
@@ -34,7 +29,7 @@ beforeAll(async () => {
   physical = analyzePhysicalCopper(circuit.getCircuitJson())
 }, 90_000)
 
-test("the Control copper preserves the schematic and confines the draft opens to six known pins", () => {
+test("the Control copper preserves the schematic and confines the draft opens to the documented pins", () => {
   const json = circuit.getCircuitJson()
   expect(createHash("sha256").update(sourceConnectivity(json).signature).digest("hex"))
     .toBe("0d41f849a4b029154711c6d66d3eed4e91219f906bd99d543ccda635a93b1049")
@@ -105,7 +100,7 @@ test("native DRC verifies Control geometry and reports only the known connectivi
     ...await runAllPlacementChecks(structuredClone(strict)),
     ...await runAllRoutingChecks(strict),
   ]
-  // The native trace check uses the bounding square of a circular keepout.
+  // See experiments/circular-keepout-trace.tsx for the native DRC false positive.
   // Confirm the 7.5 mm circles in the authored stack against physical copper.
   const mounts = circuit.db.pcb_keepout.list().filter(keepout => keepout.shape === "circle")
   expect(mounts).toHaveLength(3)
@@ -144,6 +139,33 @@ test("native DRC verifies Control geometry and reports only the known connectivi
   expect(errors).toEqual([])
 }, 120_000)
 
-test.todo("close the remaining Control copper connections", () => {
-  expect(physical.disconnected).toEqual([])
+test("the new DVDD and flash branches are short", () => {
+  const port = (name: string, pin: number) => {
+    const component = circuit.db.source_component.list().find(part => part.name === name)!
+    const source = circuit.db.source_port.list().find(port =>
+      port.source_component_id === component.source_component_id && port.pin_number === pin)!
+    return circuit.db.pcb_port.list().find(port => port.source_port_id === source.source_port_id)!
+  }
+  const regulatorLoad = port("U_MCU", 50)
+  const bypass = port("C_DVDD50", 1)
+  const dvdd = routingData.routes.find(({ net, route }) => {
+    if (net !== "RP_CORE_1V1") return false
+    const start = route[0]!
+    const end = route[route.length - 1]!
+    return Math.hypot(start.x - regulatorLoad.x, start.y - regulatorLoad.y) < 0.001 &&
+      Math.hypot(end.x - bypass.x, end.y - bypass.y) < 0.001
+  })
+  expect(dvdd).toBeDefined()
+  expect(dvdd!.route.every(point => point.layer === "top")).toBe(true)
+  const length = dvdd!.route.slice(1).reduce((sum, point, index) => {
+    const previous = dvdd!.route[index]!
+    return sum + Math.hypot(point.x - previous.x, point.y - previous.y)
+  }, 0)
+  expect(length).toBeLessThanOrEqual(1.8)
+  const sd3 = physical.metricsForNet("QSPI_SD3")
+  expect(sd3.viaCount).toBe(2)
+  expect(sd3.traceLengthMm).toBeLessThanOrEqual(15)
+  for (const net of ["QSPI_SD0", "QSPI_SCLK"]) {
+    expect(Math.abs(sd3.traceLengthMm - physical.metricsForNet(net).traceLengthMm)).toBeLessThanOrEqual(4.5)
+  }
 })

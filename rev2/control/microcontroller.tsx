@@ -28,14 +28,14 @@ const decoupling = [
   ["IOVDD22", "100nF", "CTRL_3V3", -4.7, 5, -0.8, -7.275, 270],
   ["IOVDD33", "100nF", "CTRL_3V3", -2.85, 5, 3.87, -2.999871, 0],
   ["IOVDD42", "100nF", "CTRL_3V3", -1, 5, 3.87, 0.600071, 0],
-  ["IOVDD49", "100nF", "CTRL_3V3", 0.85, 5, -1.82, 2.9, 90],
+  ["IOVDD49", "100nF", "CTRL_3V3", 0.85, 5, -0.49, -1.98, 180, "bottom"],
   ["ADC", "100nF", "CTRL_3V3", 2.7, 5, 4.3, 1.75, 0],
-  ["USB_VDD", "100nF", "CTRL_3V3", 4.55, 5, -0.8, 3.125, 90],
+  ["USB_VDD", "100nF", "CTRL_3V3", 4.55, 5, -0.74, 3.545, 90],
   ["DVDD23", "100nF", "RP_CORE_1V1", 3, -4.5, 0.05, -7.275, 270],
-  ["DVDD50", "100nF", "RP_CORE_1V1", 4.8, -4.5, -1.28, 4.31, 0],
+  ["DVDD50", "100nF", "RP_CORE_1V1", 4.8, -4.5, -1.55, 3.48, 90],
   ["VREG_IN", "1uF", "CTRL_3V3", 6.4, 5, 2.55, 3.58, 90],
   ["VREG_OUT", "1uF", "RP_CORE_1V1", 6.6, -4.5, 1.1, 3.58, 90],
-  ["MCU_BULK", "10uF", "CTRL_3V3", 8.25, 5, 4.48, -5.52, 90],
+  ["MCU_BULK", "10uF", "CTRL_3V3", 8.25, 5, 4.54, -5.52, 90],
 ] as const
 
 export function Microcontroller() {
@@ -70,8 +70,8 @@ export function Microcontroller() {
         pin49: "IOVDD1", pin43: "ADC_AVDD", pin48: "USB_VDD", pin44: ["VREG_VIN", "VREG_IN"], pin45: "VREG_VOUT",
         pin23: "DVDD2", pin50: "DVDD1", pin19: "TESTEN", pin57: "GND" }}
       schPinArrangement={{ leftSide: [1, 10, 22, 33, 42, 49], rightSide: [43, 48, 44, 45, 23, 50], bottomSide: [19, 57] }} />
-    {decoupling.map(([name, value, net, schX, schY, pcbX, pcbY, pcbRotation]) =>
-      <C key={name} name={`C_${name}`} value={value} net={net} schSheetName={supply} sch={[schX, schY]} pcb={[pcbX, pcbY]} pcbRotation={pcbRotation} />)}
+    {decoupling.map(([name, value, net, schX, schY, pcbX, pcbY, pcbRotation, layer]) =>
+      <C key={name} name={`C_${name}`} value={value} net={net} schSheetName={supply} sch={[schX, schY]} pcb={[pcbX, pcbY]} pcbRotation={pcbRotation} layer={layer} />)}
 
     <schematicbox name="U_MCU_BOOT" chipRef=".U_MCU" width={2.6} height={1.6} schX={0} schY={3.8} schSheetName={boot}
       pinLabels={{ pin20: "XIN", pin21: "XOUT", pin46: "USB_DM", pin47: "USB_DP", pin24: "SWCLK",
