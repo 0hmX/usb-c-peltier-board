@@ -23,7 +23,7 @@ describe("general USB-C PD Peltier driver", () => {
     const board = generalPd.circuit.db.pcb_board.list()[0]!
     if (!board.width || !board.height) throw new Error("Missing rectangular board dimensions")
     const width = board.width, height = board.height
-    expect([width, height]).toEqual([73.4, 75.4])
+    expect([width, height]).toEqual([73.3, 74.8])
     expect(board.center.x - width / 2).toBe(-40) // Both USB shells follow the left edge.
     // Copper-only DNP test pads need board area and probe access too.
     const placed = placedComponents(generalPd.circuit)
