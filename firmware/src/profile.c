@@ -3,16 +3,27 @@
 #include <string.h>
 
 #define PROFILE_MAGIC 0x50445031u
-#define PROFILE_AUTOSTART 1u
+#define PROFILE_PRESENT 1u
 #define PROFILE_TEMP 2u
 #define PROFILE_ALLOW_SUBAMBIENT 4u
+#define PROFILE_LIMITS_UNLOCKED 8u
+#define PROFILE_CORE0_STALL_DISABLED 16u
 typedef struct {
   uint32_t magic;
   uint16_t version, voltage_mv, current_ma, flags;
   uint32_t crc;
 } pd_profile_v1;
+typedef struct {
+  uint32_t magic;
+  uint16_t version, voltage_mv, current_ma, flags;
+  int16_t target_centi_c;
+  uint16_t kp_ma_per_c, ki_ma_per_c_s, reserved;
+  uint32_t crc;
+} pd_profile_v3;
 _Static_assert(sizeof(pd_profile_v1) == 16 && offsetof(pd_profile_v1, crc) == 12, "v1 flash record layout");
-_Static_assert(sizeof(pd_profile) == 24 && offsetof(pd_profile, crc) == 20, "v2/v3 flash record layout");
+_Static_assert(sizeof(pd_profile_v3) == 24 && offsetof(pd_profile_v3, crc) == 20, "v2/v3 flash record layout");
+_Static_assert(sizeof(pd_profile) == 96 && offsetof(pd_profile, limits) == 20 &&
+               offsetof(pd_profile, runtime) == 68 && offsetof(pd_profile, crc) == 92, "v5 flash record layout");
 
 static uint32_t checksum(const void *record, size_t length) {
   uint32_t crc = 0xFFFFFFFFu;
@@ -24,12 +35,13 @@ static uint32_t checksum(const void *record, size_t length) {
   return ~crc;
 }
 void pd_profile_make(pd_profile *profile, const pd_settings *settings) {
-  *profile = (pd_profile){.magic = PROFILE_MAGIC, .version = 3,
+  *profile = (pd_profile){.magic = PROFILE_MAGIC, .version = 5,
     .voltage_mv = settings->voltage_mv, .current_ma = settings->current_ma,
-    .flags = PROFILE_AUTOSTART | (settings->mode == PD_MODE_TEMP ? PROFILE_TEMP : 0u) |
-             (settings->allow_subambient ? PROFILE_ALLOW_SUBAMBIENT : 0u),
+    .flags = PROFILE_PRESENT | (settings->mode == PD_MODE_TEMP ? PROFILE_TEMP : 0u) |
+             (settings->limits_unlocked ? PROFILE_LIMITS_UNLOCKED : 0u) |
+             (settings->core0_stall_disabled ? PROFILE_CORE0_STALL_DISABLED : 0u),
     .target_centi_c = settings->target_centi_c, .kp_ma_per_c = settings->kp_ma_per_c,
-    .ki_ma_per_c_s = settings->ki_ma_per_c_s};
+    .ki_ma_per_c_s = settings->ki_ma_per_c_s, .limits = settings->limits, .runtime = settings->runtime};
   profile->crc = checksum(profile, offsetof(pd_profile, crc));
 }
 bool pd_profile_read(const void *record, pd_settings *settings) {
@@ -38,28 +50,48 @@ bool pd_profile_read(const void *record, pd_settings *settings) {
   if (prefix.magic != PROFILE_MAGIC) return false;
   pd_settings next;
   pd_defaults(&next);
-  if (!pd_set(&next, prefix.voltage_mv, prefix.current_ma)) return false;
+  if (prefix.version < 5 && !pd_set(&next, prefix.voltage_mv, prefix.current_ma)) return false;
   if (prefix.version == 1) {
-    if (prefix.flags != PROFILE_AUTOSTART ||
+    if (prefix.flags != PROFILE_PRESENT ||
         prefix.crc != checksum(&prefix, offsetof(pd_profile_v1, crc))) return false;
   } else if (prefix.version == 2 || prefix.version == 3) {
-    pd_profile profile;
+    pd_profile_v3 profile;
     memcpy(&profile, record, sizeof profile);
     unsigned options = PROFILE_TEMP | (profile.version == 3 ? PROFILE_ALLOW_SUBAMBIENT : 0u);
-    if ((profile.flags & ~options) != PROFILE_AUTOSTART || profile.reserved ||
-        profile.crc != checksum(&profile, offsetof(pd_profile, crc))) return false;
+    if ((profile.flags & ~options) != PROFILE_PRESENT || profile.reserved ||
+        profile.crc != checksum(&profile, offsetof(pd_profile_v3, crc))) return false;
     next.mode = profile.flags & PROFILE_TEMP ? PD_MODE_TEMP : PD_MODE_FIXED;
-    next.allow_subambient = (profile.flags & PROFILE_ALLOW_SUBAMBIENT) != 0;
-    if (profile.target_centi_c < PD_TARGET_INPUT_MIN_CC) return false;
-    next.target_centi_c = profile.target_centi_c;
-    if (next.target_centi_c < PD_TARGET_MIN_CC) next.target_centi_c = PD_TARGET_MIN_CC;
-    if (next.target_centi_c > PD_TARGET_MAX_CC) {
-      if (next.target_centi_c > 12500) return false; /* Former maximum for v2/v3 records. */
-      next.target_centi_c = PD_TARGET_MAX_CC;
+    if (profile.flags & PROFILE_ALLOW_SUBAMBIENT) {
+      next.limits.cold_floor_cc = PD_PROBE_MIN_CC;
+      next.limits_unlocked = true;
     }
+    /* Preserve the original v2/v3 validation before migrating the target. */
+    if (profile.target_centi_c < PD_PROBE_MIN_CC || profile.target_centi_c > 12500) return false;
+    next.target_centi_c = pd_clamp_target(&next.limits, profile.target_centi_c);
+    next.kp_ma_per_c = profile.kp_ma_per_c;
+    next.ki_ma_per_c_s = profile.ki_ma_per_c_s;
+  } else if (prefix.version == 4 || prefix.version == 5) {
+    pd_profile profile;
+    size_t crc_offset = prefix.version == 4 ? offsetof(pd_profile, runtime) : offsetof(pd_profile, crc);
+    uint32_t crc;
+    memcpy(&crc, (const uint8_t *)record + crc_offset, sizeof crc);
+    if (crc != checksum(record, crc_offset)) return false;
+    memcpy(&profile, record, crc_offset);
+    unsigned options = PROFILE_TEMP | PROFILE_LIMITS_UNLOCKED;
+    if (prefix.version == 5) options |= PROFILE_CORE0_STALL_DISABLED;
+    if ((profile.flags & ~options) != PROFILE_PRESENT || profile.reserved) return false;
+    if (prefix.version == 5) next.runtime = profile.runtime;
+    next.core0_stall_disabled = (profile.flags & PROFILE_CORE0_STALL_DISABLED) != 0;
+    next.voltage_mv = profile.voltage_mv;
+    next.current_ma = profile.current_ma;
+    next.mode = profile.flags & PROFILE_TEMP ? PD_MODE_TEMP : PD_MODE_FIXED;
+    next.limits_unlocked = (profile.flags & PROFILE_LIMITS_UNLOCKED) != 0;
+    next.limits = profile.limits;
+    next.target_centi_c = profile.target_centi_c;
     next.kp_ma_per_c = profile.kp_ma_per_c;
     next.ki_ma_per_c_s = profile.ki_ma_per_c_s;
   } else return false;
+  if (prefix.version < 5 && !pd_gains_in_band(next.kp_ma_per_c, next.ki_ma_per_c_s)) return false;
   if (!pd_valid(&next)) return false;
   *settings = next;
   return true;

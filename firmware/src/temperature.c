@@ -1,4 +1,5 @@
 #include "temperature.h"
+#include "policy.h"
 #include <stdio.h>
 
 uint8_t pd_temp_crc(const uint8_t *bytes, size_t length) {
@@ -25,18 +26,19 @@ pd_temp_status pd_temp_decode(const uint8_t data[9], int16_t *sixteenths_c) {
   return PD_TEMP_OK;
 }
 void pd_temp_init(pd_temperature *sensor, unsigned pin, uint32_t now) {
-  *sensor = (pd_temperature){.pin = pin, .status = PD_TEMP_WARMUP, .deadline = now};
+  *sensor = (pd_temperature){.pin = pin, .status = PD_TEMP_WARMUP, .deadline = now,
+                             .max_age_ms = PD_PROBE_AGE_MS, .failure_limit = PD_PROBE_FAILURES};
 }
 static void failed(pd_temperature *sensor, pd_temp_status status, uint32_t now) {
-  if (sensor->failures < 2) ++sensor->failures;
-  if (sensor->failures >= 2) sensor->valid = false;
+  if (sensor->failures < UINT8_MAX) ++sensor->failures;
+  if (sensor->failure_limit && sensor->failures >= sensor->failure_limit) sensor->valid = false;
   sensor->converting = false;
   sensor->status = status;
   /* If already sampling, allow one retry and conversion before staleness. */
   sensor->deadline = now + (sensor->valid ? 50u : 1000u);
 }
 bool pd_temp_fresh(const pd_temperature *sensor, uint32_t now) {
-  return sensor->valid && now - sensor->sampled_at <= 2000u;
+  return sensor->valid && (!sensor->max_age_ms || now - sensor->sampled_at <= sensor->max_age_ms);
 }
 void pd_temp_tick(pd_temperature *sensor, const pd_temp_bus *bus, uint32_t now) {
   if (sensor->valid && !pd_temp_fresh(sensor, now)) {

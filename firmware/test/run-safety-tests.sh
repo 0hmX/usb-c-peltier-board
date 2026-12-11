@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 # declarations and doubles before including main.c.
 sdk_headers=build/native/sdk-headers
 mkdir -p "$sdk_headers/pico" "$sdk_headers/hardware/structs"
-for header in pico/stdlib.h pico/bootrom.h hardware/adc.h hardware/i2c.h \
+for header in pico/stdlib.h pico/bootrom.h pico/flash.h pico/multicore.h hardware/adc.h hardware/i2c.h \
     hardware/flash.h hardware/watchdog.h hardware/structs/adc.h \
     hardware/structs/watchdog.h hardware/sync.h tusb.h; do
   touch "$sdk_headers/$header"
