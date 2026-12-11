@@ -46,6 +46,7 @@ static void profile_tests(void) {
   /* Golden CRC generated independently by Python zlib over the wire bytes. */
   assert(sizeof record == 96 && record.version == 5 && record.crc == 0x5FD38915u);
   assert(pd_profile_read(&record, &restored));
+  assert(pd_check_enabled(&restored, PD_CHECK_CORE0_STALL)); /* Existing v5 record. */
   assert(restored.voltage_mv == 12000 && restored.current_ma == 5500);
   assert(restored.mode == PD_MODE_TEMP && restored.target_centi_c == -500 && restored.limits_unlocked);
   assert(restored.kp_ma_per_c == 375 && restored.ki_ma_per_c_s == 7);

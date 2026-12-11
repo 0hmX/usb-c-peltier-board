@@ -1,3 +1,4 @@
+#include <setjmp.h>
 #include <stdio.h>
 #include <string.h>
 #include "pico_sdk_stub.h"
@@ -8,7 +9,8 @@
 #undef main
 
 void pd_onewire_init(unsigned pin) { (void)pin; }
-const pd_temp_bus pd_onewire_bus = {0};
+static pd_temp_status missing_probe(unsigned pin) { (void)pin; return PD_TEMP_MISSING; }
+const pd_temp_bus pd_onewire_bus = {.reset = missing_probe};
 void pd_usb_identity_init(void) {}
 
 static bool passed, manual_output;
@@ -25,12 +27,28 @@ static void trace_second(float hot, float cold);
 
 static const char *send(const char *line) {
   cdc_reply[0] = '\0';
+  core0_alive();
   command(line);
   return cdc_reply;
 }
 
+static void dispatch_on_core1(void) {
+  test_core = 1;
+  service_mailbox();
+  test_core = 0;
+}
+static unsigned setup_core_mask, loop_core_mask;
+void user_setup(void) { setup_core_mask |= 1u << test_core; }
+void user_loop(void) { loop_core_mask |= 1u << test_core; }
+
 static void reset_fixture(void) {
   now_ms = 100;
+  core0_alive();
+  on_idle = dispatch_on_core1;
+  boot_pending = usb_boot_pending = usb_started = usb_attached = false;
+  flash_lockout_available = true;
+  adc_values[3] = 0;
+  program_present = false;
   memset(watchdog_regs.scratch, 0, sizeof watchdog_regs.scratch);
   memset(gpio_state, 0, sizeof gpio_state);
   gpio_state[PD_DRIVER_FAULT_PIN] = true;
@@ -88,10 +106,14 @@ static void cold_sample(float celsius) {
 }
 
 /* Drive GPIO levels and the same output/session checks as the application loop. */
-static void safety_tick(bool fan_spinning) {
+static void advance_power_fixture(bool fan_spinning) {
   now_ms += 10;
   gpio_put(PD_FAN_TACH_PIN, !fan_spinning || (now_ms / 10) % 2 != 0);
   if (!manual_output) follow_output();
+}
+static void safety_tick(bool fan_spinning) {
+  advance_power_fixture(fan_spinning);
+  core0_alive();
   poll_power();
 }
 
@@ -1516,6 +1538,129 @@ static void override_power_on_run(void) {
   CHECK(!active && fault == FAULT_RESET);
 }
 
+static jmp_buf foreground_slice, supervisor_slice;
+
+static void end_firmware_slice(uint32_t delay) {
+  if (delay != 1 && delay != 10) return;
+  if (test_core == 1) longjmp(supervisor_slice, 1);
+  longjmp(foreground_slice, 1);
+}
+
+static void run_core1_slice(void (*entry)(void)) {
+  test_core = 1;
+  if (!setjmp(supervisor_slice)) entry();
+  test_core = 0;
+}
+
+static void usb_and_safety_have_separate_cores(void) {
+  adc_values[3] = 4095; /* PROGRAM connected. */
+  adc_core_mask = usb_core_mask = watchdog_core_mask = 0;
+  launch_core1 = run_core1_slice;
+  on_sleep = end_firmware_slice;
+  if (!setjmp(foreground_slice)) firmware_main();
+  on_sleep = NULL;
+  launch_core1 = NULL;
+  CHECK(adc_core_mask == (1u << 1));
+  CHECK(usb_core_mask == (1u << 0));
+  CHECK(watchdog_core_mask == (1u << 1));
+  CHECK(setup_core_mask == (1u << 0) && loop_core_mask == (1u << 0));
+}
+
+static void user_requests_share_usb_validation(void) {
+  pd_user_status status;
+  CHECK(!pd_user_set(16000, 6500));
+  CHECK(strcmp(send("SET 16000 6500"), "ERR UNLOCK_LIMITS\r\n") == 0);
+  CHECK(pd_user_set(12000, 3250));
+  CHECK(pd_user_temp_mode(true));
+  CHECK(strcmp(send("LIMITS TEMP 12 30"), "OK LIMITS\r\n") == 0);
+  CHECK(!pd_user_target(PD_PROBE_MAX_CC + 1));
+  CHECK(pd_user_target(500));
+  CHECK(pd_user_read_status(&status));
+  CHECK(status.set_mv == 12000 && status.limit_ma == 3250 && status.temp_mode);
+  CHECK(status.target_centi_c == 1200 && !status.active && !status.hot_valid);
+  CHECK(!pd_user_start() && !gpio_state[PD_PERMISSION_PIN]);
+
+  CHECK(strcmp(send("UNLOCK LIMITS"), "OK UNLOCK LIMITS\r\n") == 0);
+  CHECK(pd_user_set(UINT16_MAX, UINT16_MAX));
+  CHECK(pd_user_read_status(&status));
+  CHECK(status.set_mv == PD_MAX_REF_MV && status.limit_ma == PD_MAX_REF_MA);
+
+  spin_up();
+  hot_sample(35 * 16);
+  cold_sample(25);
+  CHECK(pd_user_start() && gpio_state[PD_PERMISSION_PIN]);
+  CHECK(!pd_user_set(12000, 3250) && !pd_user_temp_mode(false));
+  CHECK(pd_user_target(4500));
+  CHECK(pd_user_read_status(&status));
+  CHECK(status.active && status.pd_ready && status.fan_ready && status.target_centi_c == 3000);
+  CHECK(status.hot_valid && status.hot_sixteenths_c == 35 * 16 && strcmp(status.fault, "NONE") == 0);
+  CHECK(pd_user_stop() && !gpio_state[PD_PERMISSION_PIN]);
+  CHECK(pd_user_read_status(&status) && !status.active && strcmp(status.fault, "STOP") == 0);
+}
+
+static void supervisor_without_core0(unsigned ticks) {
+  test_core = 1;
+  for (unsigned i = 0; i < ticks; ++i) {
+    advance_power_fixture(true);
+    hot_sample(35 * 16);
+    cold_sample(25);
+    supervise_once();
+  }
+  test_core = 0;
+}
+
+static void core0_stall_keeps_supervisor_running(void) {
+  run_cool();
+  core0_alive();
+  flash_lockout_available = false;
+  adc_core_mask = watchdog_core_mask = 0;
+  supervisor_without_core0(CORE0_STALL_MS / 10 - 1);
+  CHECK(active && gpio_state[PD_PERMISSION_PIN]);
+  supervisor_without_core0(1);
+  CHECK(!active && !gpio_state[PD_PERMISSION_PIN] && session.safety_latched);
+  CHECK(fault == FAULT_CORE0_STALL && scratch_fault(false) == FAULT_CORE0_STALL);
+  CHECK(journal.record.code == FAULT_RESET);
+  watchdog_core_mask = 0;
+  supervisor_without_core0(1);
+  CHECK(adc_core_mask == (1u << 1) && watchdog_core_mask == (1u << 1));
+  CHECK(strstr(send("STATUS"), "\"fault\":\"CORE0_STALL\"") != NULL);
+  CHECK(strcmp(send("CLEAR"), "ERR RUN_REQUIRED\r\n") == 0);
+  flash_lockout_available = true;
+  restore_session(true);
+  CHECK(fault == FAULT_CORE0_STALL && journal.record.code == FAULT_CORE0_STALL);
+}
+
+static void core0_stall_disarms_idle_temp(void) {
+  spin_up();
+  hot_sample(35 * 16);
+  cold_sample(25);
+  CHECK(pd_user_temp_mode(true) && pd_user_target(3000) && pd_user_start());
+  CHECK(active && !running && !gpio_state[PD_PERMISSION_PIN]);
+  core0_alive();
+  supervisor_without_core0(CORE0_STALL_MS / 10);
+  CHECK(!active && session.safety_latched && fault == FAULT_CORE0_STALL);
+}
+
+static void heartbeat_override_persists_and_keeps_other_checks(void) {
+  CHECK(strcmp(send("LIMITS CHECK CORE0-STALL OFF"), "ERR UNLOCK_LIMITS\r\n") == 0);
+  CHECK(strcmp(send("UNLOCK LIMITS"), "OK UNLOCK LIMITS\r\n") == 0);
+  CHECK(strcmp(send("LIMITS CHECK CORE0-STALL OFF"), "OK LIMITS\r\n") == 0);
+  CHECK(strcmp(send("LOCK LIMITS"), "ERR RESTORE_SAFE_LIMITS\r\n") == 0);
+  CHECK(strstr(send("STATUS"), "\"core0-stall\":0") != NULL);
+  CHECK(strcmp(send("SAVE"), "OK SAVE\r\n") == 0);
+  pd_defaults(&settings);
+  CHECK(pd_profile_read(FLASH_VIEW(PROFILE_OFFSET), &settings));
+  CHECK(!pd_check_enabled(&settings, PD_CHECK_CORE0_STALL));
+  run_cool();
+  supervisor_without_core0(CORE0_STALL_MS / 10 + 1);
+  CHECK(active && gpio_state[PD_PERMISSION_PIN]);
+  hot_sample(56 * 16);
+  test_core = 1;
+  supervise_once();
+  test_core = 0;
+  CHECK(!active && !gpio_state[PD_PERMISSION_PIN] && fault == FAULT_OVERTEMP);
+}
+
 int main(void) {
   const struct { const char *name; void (*check)(void); } tests[] = {
     {"STOP reports converter write failure", stop_bus_failure},
@@ -1620,6 +1765,11 @@ int main(void) {
     {"a saved profile can opt into RUN after boot qualification", override_power_on_run},
     {"a custom budget applies at DAC full scale without bypassing thermal response", override_budget_parameters},
     {"a custom freshness threshold keeps the COLD feedback requirement in TEMP", override_probe_age_keeps_temp_feedback},
+    {"USB is serviced on core0 while ADC and watchdog run on core1", usb_and_safety_have_separate_cores},
+    {"user requests use the same mailbox validation as USB", user_requests_share_usb_validation},
+    {"core0 stall deasserts permission while core1 keeps polling and feeding the watchdog", core0_stall_keeps_supervisor_running},
+    {"core0 stall disarms TEMP even at zero demand", core0_stall_disarms_idle_temp},
+    {"heartbeat override persists and core1 still enforces the other checks", heartbeat_override_persists_and_keeps_other_checks},
   };
   unsigned failed = 0;
   for (unsigned i = 0; i < count_of(tests); ++i) {
