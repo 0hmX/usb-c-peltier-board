@@ -7,5 +7,5 @@ Quantity per assembly,Part or specification,Function,Source
 1,XT30U-M with 16 AWG pigtail,TEC output harness,https://www.rotorama.com/assets/docs/bae76e5fdfd79e5ff9e41b743533a9f2/47768-1/amass-xt30u-konektor-manual-en.pdf
 1,JST PHR-3 with SPH-002T-P0.5S,HOT probe harness,https://www.jst.com/wp-content/uploads/2021/08/ePH-new.pdf
 1,JST XAP-04V-1 with SXA-001T-P0.6,COLD probe harness,https://www.jst.com/wp-content/uploads/2021/01/eXA-WB-new.pdf
-5,M3 standoffs,PCB mounting,pcb-fabrication.md
+4,M3 standoffs,PCB mounting,pcb-fabrication.md
 1,1 mm rigid insulating sheet,Insulate underside of the PCB,pcb-fabrication.md

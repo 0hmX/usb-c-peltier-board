@@ -34,7 +34,6 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
       "& group[name=OPERATOR_LABELS] silkscreentext": { visibility: "visible" },
     }}
     schTraceAutoLabelEnabled schMaxTraceDistance={8}>
-    {/* The center-left mount supports the board between the two USB ports. */}
     {boardMounts.map(([x, y]) =>
       <Fragment key={`${x},${y}`}>
         <hole pcbX={x} pcbY={y} diameter={3.2} />
@@ -129,25 +128,25 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
 
     <group name="OPERATOR_LABELS">
       <silkscreentext pcbX={-33.5} pcbY={17.35} fontSize={2.2} anchorAlignment="center" text="PD" />
-      <silkscreentext pcbX={-34} pcbY={-27.1} fontSize={2.2} anchorAlignment="center" text="PROG" />
-      <silkscreentext pcbX={19.2} pcbY={-28.55} fontSize={2.2} anchorAlignment="center" text="FAN" />
-      <silkscreentext pcbX={22.99} pcbY={-30.6} fontSize={2.2} anchorAlignment="center" text="1" />
-      <silkscreentext pcbX={0} pcbY={35.0} fontSize={2.2} anchorAlignment="center" text="HOT SURFACES" />
-      <silkscreentext pcbX={0} pcbY={32.6} fontSize={2.2} anchorAlignment="center" text="DISCONNECT USB BEFORE WIRING" />
-      <silkscreentext pcbX={32.05} pcbY={19.4} fontSize={2.2} pcbRotation={90} anchorAlignment="center" text="TEC A" />
-      <silkscreentext pcbX={32.05} pcbY={25.6} fontSize={2.2} pcbRotation={90} anchorAlignment="center" text="TEC B" />
+      <silkscreentext pcbX={-33} pcbY={-12.4} fontSize={2.2} anchorAlignment="center" text="PROG" />
+      <silkscreentext pcbX={-19.1} pcbY={-31.6} fontSize={2.2} anchorAlignment="center" text="FAN" />
+      <silkscreentext pcbX={-29.85} pcbY={-32.2} fontSize={2.2} anchorAlignment="center" text="1" />
+      <silkscreentext pcbX={-15.3} pcbY={31.45} fontSize={2.2} anchorAlignment="center" text="HOT SURFACES" />
+      <silkscreentext pcbX={-15} pcbY={35} fontSize={2.2} anchorAlignment="center" text="DISCONNECT USB BEFORE WIRING" />
+      <silkscreentext pcbX={4.3} pcbY={32.8} fontSize={2.2} anchorAlignment="center" text="TEC A" />
+      <silkscreentext pcbX={21.8} pcbY={32.8} fontSize={2.2} anchorAlignment="center" text="TEC B" />
       <silkscreentext pcbX={29} pcbY={16.45} fontSize={2.2} anchorAlignment="center" text="HOT" />
       <silkscreentext pcbX={27.95} pcbY={2.55} fontSize={2.2} anchorAlignment="center" text="COLD" />
       <silkscreentext pcbX={22.2} pcbY={0.85} fontSize={2.2} anchorAlignment="center" text="4 NC" />
-      <silkscreentext pcbX={32.12} pcbY={1.7} pcbRotation={90} fontSize={2.2} anchorAlignment="center" text="1 3V3  2 DATA  3 GND" />
+      <silkscreentext pcbX={31.98} pcbY={1.7} pcbRotation={90} fontSize={2.2} anchorAlignment="center" text="1 3V3  2 DATA  3 GND" />
       <silkscreentext pcbX={23.7} pcbY={-17.27} fontSize={2.2} anchorAlignment="center" text="PWR" />
       <silkscreentext pcbX={28.2} pcbY={-13.95} fontSize={2.2} anchorAlignment="center" text="RUN" />
       <silkscreentext pcbX={30.3} pcbY={-17.27} fontSize={2.2} anchorAlignment="center" text="FLT" />
       <silkscreentext pcbX={2.2} pcbY={-26.65} fontSize={2.2} anchorAlignment="center" text="SWCLK" />
-      <silkscreentext pcbX={4.5} pcbY={-32.5} fontSize={2.2} anchorAlignment="center" text="SWDIO" />
+      <silkscreentext pcbX={-1.1} pcbY={-30.5} fontSize={2.2} anchorAlignment="center" text="SWDIO" />
       <silkscreentext pcbX={6.25} pcbY={-30} fontSize={2.2} anchorAlignment="center" text="RST" />
-      <silkscreentext pcbX={6.25} pcbY={-36} fontSize={2.2} anchorAlignment="center" text="BOOTSEL" />
-      <silkscreentext pcbX={10.5} pcbY={-32.15} fontSize={2.2} anchorAlignment="center" text="GND" />
+      <silkscreentext pcbX={1} pcbY={-32.5} fontSize={2.2} anchorAlignment="center" text="BOOTSEL" />
+      <silkscreentext pcbX={10.5} pcbY={-32.65} fontSize={2.2} anchorAlignment="center" text="GND" />
       <silkscreentext pcbX={-22.2} pcbY={-21.15} fontSize={2.2} anchorAlignment="center" text="5V" />
       <silkscreentext pcbX={-5.95} pcbY={-21.45} fontSize={2.2} anchorAlignment="center" text="3V3" />
       <silkscreentext pcbX={-11} pcbY={-5.8} fontSize={2.2} anchorAlignment="center" text="SCL" />

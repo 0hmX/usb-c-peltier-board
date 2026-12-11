@@ -19,7 +19,7 @@ The [Hebei reference datasheet](https://www.hebeiltd.com.cn/peltier.datasheet/TE
 | Programming input | USB 2.0 data and 5 V logic supply |
 | Fan output | Fixed 12 V, 0.30 A / 3.6 W continuous budget at 60 °C PTC ambient; qualified PD only |
 | Temperature ports | Two independent powered DS18B20 inputs on GPIO8 / GPIO9 |
-| Board | 73.3 × 74.8 mm, nominal 1.6 mm, four layers, bridge routing in progress |
+| Board | 73.3 × 70.45 mm, nominal 1.6 mm, four layers |
 
 Voltage is regulated **before the 10 mΩ shunt**, which drops approximately 55 mV at 5.5 A plus wiring losses. The voltage ADC reads the bridge supply after the shunt. It does not measure signed voltage across the TEC terminals. The 2.1 V setting floor provides nominal margin above the converter's 2 V current-sense common-mode accuracy boundary after the shunt. CC operation can bring the terminal below 2 V, and TEMP can deliberately lower the reference to about 0.8 V. Bench validation must cover current-sense accuracy, regulation and fault detection below 2 V. IC, shunt and divider tolerances remain uncalibrated.
 
@@ -118,9 +118,9 @@ Specify **JLC041621-7628**, nominal **1.6 mm**, **2 oz outer / 1 oz inner copper
 
 The default entrypoint contains a native `assembly.device`, with the board and `assembly.part` CAD geometry visible together in the local dev server's **3D** tab. This follows the [tscircuit assembly API](https://docs.tscircuit.com/guides/advanced-assembly). Peltier and cable geometry add no PCB footprints or electrical nets. The installed `assembly.cable` API requires PCB connector or motor endpoints; these external accessories use explicit geometry tied to the actual board connectors without introducing artificial peripheral PCBs.
 
-The assembly export consumes the final circuit JSON and actual placement. Imported supplier meshes are identified as supplier CAD. The native accessories include the Peltier, both probes, the Noctua fan and cable routes. The insulating sheet and standoffs are modeled against the five PCB mount holes. The fan uses manufacturer CAD; the Amazon Peltier uses its listed envelope, while probe housings and cable routes illustrate connectivity. [Provenance](../assets/assembly/provenance.json) records sources and fallbacks, and generated provenance includes the circuit JSON hash. These models are not fit-qualified mechanical CAD.
+The assembly export consumes the final circuit JSON and actual placement. Imported supplier meshes are identified as supplier CAD. The native accessories include the Peltier, both probes, the Noctua fan and cable routes. The insulating sheet and standoffs are modeled against the four PCB mount holes. The fan uses manufacturer CAD; the Amazon Peltier uses its listed envelope, while probe housings and cable routes illustrate connectivity. [Provenance](../assets/assembly/provenance.json) records sources and fallbacks, and generated provenance includes the circuit JSON hash. These models are not fit-qualified mechanical CAD.
 
-Fit the hot-side heatsink, cold plate, probe retainers and module clamping hardware before applying power. Use five M3 standoffs and a rigid insulating sheet under the PCB. Keep all lead ends clear of the insulator and the metal heatsink. Restrain the cables near their connectors.
+Fit the hot-side heatsink, cold plate, probe retainers and module clamping hardware before applying power. Use four M3 standoffs and a rigid insulating sheet under the PCB. Keep all lead ends clear of the insulator and the metal heatsink. Restrain the cables near their connectors.
 
 Disconnect PD and programming USB before changing any wiring. Mate the female XT30UPB-F30.G.Y with a preterminated XT30U-M pigtail using 18 AWG or heavier wire rated for the load. Strip the lead ends to the insulated splice manufacturer's specification, crimp with the matched tool, and tug-test each connection. For earlier screw-terminal boards, fit ferrules sized to the wire and approved by the terminal manufacturer. Verify cooling polarity before installing the cold-side load. [AMASS connector specification](https://www.lcsc.com/product-detail/C108769.html)
 

@@ -20,10 +20,10 @@ test("the L_OUT courtyard is at least 1 mm inside the board outline", () => {
   expect(circuit.db.pcb_component_outside_board_error.list()).toEqual([])
 })
 
-test("five M3 standoffs have 7.5 mm all-layer keepouts and 3 mm edge webs", () => {
+test("four corner M3 standoffs have 7.5 mm all-layer keepouts and 3 mm edge webs", () => {
   const holes = circuit.db.pcb_hole.list().filter(hole =>
     hole.hole_shape === "circle" && hole.hole_diameter === 3.2)
-  expect(holes).toHaveLength(5)
+  expect(holes).toHaveLength(4)
   const board = circuit.db.pcb_board.list()[0]!
   expect(new Set(holes.map(hole =>
     [hole.x > board.center.x, hole.y > board.center.y].join(","))).size).toBe(4)
@@ -128,6 +128,11 @@ test("the bipolar TEC connector and the bridge supply return have the specified 
   expect(layers).toEqual(["bottom", "top"])
   expect(routingData.vias.filter(via => via.net === "GND" &&
     via.x >= 18.2 && via.x <= 25 && via.y >= 24.05 && via.y <= 29.05).length).toBeGreaterThanOrEqual(20)
+  for (const net of ["TEC_A", "TEC_B"]) {
+    expect(routingData.pours.filter(pour => pour.connectsTo === `net.${net}`).map(pour => pour.layer).sort())
+      .toEqual(["bottom", "top"])
+    expect(routingData.vias.filter(via => via.net === net && via.x > 0 && via.y >= 23.6 && via.y <= 26.8)).toHaveLength(10)
+  }
 })
 
 test("COLD is inboard and its keyed header has 2.5 mm pitch", () => {

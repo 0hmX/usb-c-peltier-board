@@ -7,7 +7,7 @@ import { insulatingMountModel, moduleCenter, moduleModel, usbPdCable, usbProgram
 export function GeneralPdDriverAssembly({ schematicDisabled = false }: { schematicDisabled?: boolean } = {}) {
   return <assembly.device name="GENERAL_PD_ASSEMBLY">
     <GeneralPdDriverBoard schematicDisabled={schematicDisabled} />
-    <assembly.part name="INSULATING_MOUNT" displayName="Insulating sheet and five 8 mm prototype standoffs"
+    <assembly.part name="INSULATING_MOUNT" displayName="Insulating sheet and four 8 mm prototype standoffs"
       cadModel={{ jscad: insulatingMountModel, positionOffset: { x: 0, y: 0, z: 0 },
         modelOriginPosition: { x: 0, y: 0, z: 0 }, modelUnitToMmScale: 1 }} />
     <assembly.part name="TEC_DEFAULT" displayName="HiLetgo TEC1-12706 · 40 × 40 × 3.6 mm listing envelope"

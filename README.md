@@ -16,11 +16,11 @@ For another module, configure limits within its ratings before connecting PD. Th
 
 ## Mount and wire the board
 
-Mount the board on five M3 standoffs and measure the underside lead clearance. Disconnect both USB cables before wiring. Connect the TEC directly to the two-pin XT30 output using a mating pigtail rated for the load. Keep the board clear of condensation and fit a hot-side heatsink to the TEC.
+Mount the board on four M3 standoffs and measure the underside lead clearance. Disconnect both USB cables before wiring. Connect the TEC directly to the two-pin XT30 output using a mating pigtail rated for the load. Keep the board clear of condensation and fit a hot-side heatsink to the TEC.
 
 ## Board and build
 
-The **73.3 × 74.8 mm, four-layer board** uses broad power copper, Kelvin shunt sensing, an inner1 ground plane and an inner2 USB ground reference. Both USB ports face left. The TEC, probe and fan connectors are top-entry. The ten marked copper debug pads are excluded from the assembly BOM. Both eFuses and the fan PTC use underside placements. [PCB assembly inventory](docs/component-sourcing.csv)
+The **73.3 × 70.45 mm, four-layer board** uses broad power copper, Kelvin shunt sensing, an inner1 ground plane and an inner2 USB ground reference. Both USB ports face left. The TEC, probe and fan connectors are top-entry. The ten marked copper debug pads are excluded from the assembly BOM. Both eFuses and the fan PTC use underside placements. [PCB assembly inventory](docs/component-sourcing.csv)
 
 ```sh
 bun install --frozen-lockfile

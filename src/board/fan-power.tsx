@@ -65,12 +65,12 @@ export function FanPowerBlock() {
         3-pin fans use pins 1-3; 4-pin fans run at full speed with PWM unconnected.
         The open-collector tach output is pulled up to the MCU supply.
         https://noctua.at/pub/media/wysiwyg/Noctua_PWM_specifications_white_paper.pdf */}
-    <A_1812L050_30PR name="F_FAN" pcbX={-20.7} pcbY={-29.39} pcbRotation={180} layer="bottom"
+    <A_1812L050_30PR name="F_FAN" pcbX={-17.3} pcbY={-30.2} pcbRotation={180} layer="bottom"
       schX={8.6} schY={2} schSheetName="FAN"
       connections={{ pin1: "net.FAN_12V", pin2: "net.FAN_12V_OUT" }} />
     <PcFanHeader name="J_FAN" {...connectorPlacements.J_FAN} schX={11.5} schY={1.2} schRotation={0} schSheetName="FAN"
       connections={{ pin1: "net.GND", pin2: "net.FAN_12V_OUT", pin3: "net.FAN_TACH_RAW" }} noConnect={["pin4"]} />
-    <PESD15VL1BA name="D_FAN_TACH_ESD" pcbX={29.1} pcbY={-21.82}
+    <PESD15VL1BA name="D_FAN_TACH_ESD" pcbX={-24.5} pcbY={-25.9}
       schX={11.5} schY={-3.8} schSheetName="FAN"
       connections={{ pin1: "net.FAN_TACH_RAW", pin2: "net.GND" }} />
     <BAT54W name="D_FAN_TACH_ISOLATE" pcbX={14.7} pcbY={-31.8}
@@ -90,7 +90,7 @@ export function FanPowerBlock() {
       connections={{ pin1: "net.FAN_TACH_FILTERED", pin2: "net.GND" }} />
     {/* 1.1–1.6 kHz RC. The open collector inverts the pulse without
         changing its cadence. The series resistor limits base current under a 12 V tach fault. */}
-    <BZT52C12S name="D_FAN_TACH_GATE" pcbX={18.3} pcbY={-33.25} pcbRotation={90}
+    <BZT52C12S name="D_FAN_TACH_GATE" pcbX={22.5} pcbY={-30.3} pcbRotation={90}
       schX={21.3} schY={-1.8} schRotation={270} schSheetName="FAN"
       connections={{ pin1: "net.FAN_TACH_FILTERED", pin2: "net.GND" }} />
     <MMBT3904_RANGE_100_300_ name="Q_FAN_TACH" pcbX={19} pcbY={-26.25} schX={19.8} schY={-0.6} schSheetName="FAN" />

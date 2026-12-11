@@ -44,7 +44,7 @@ export function StatusAndDebug() {
       connections={{ pin1: "net.SWCLK" }} />
 
     <testpoint name="TP_BOOTSEL" schX={0.75} schY={0} schRotation={0} footprintVariant="pad" padDiameter={1.5} doNotPlace
-      pcbStyle={{ silkscreenTextVisibility: "hidden" }} pcbX={7.5} pcbY={-34.6} schSheetName="DEBUG"
+      pcbStyle={{ silkscreenTextVisibility: "hidden" }} pcbX={7.5} pcbY={-31.7} schSheetName="DEBUG"
       connections={{ pin1: "net.BOOTSEL_PAD" }} />
 
     <testpoint name="TP_RUN" schX={5.25} schY={0} schRotation={0} footprintVariant="pad" padDiameter={1.5} doNotPlace
