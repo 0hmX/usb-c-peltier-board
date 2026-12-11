@@ -44,12 +44,13 @@ const capacitors = {
   bulk: ["4.7uF", "CL10A475KO8NNNC", "C19666"],
 } as const
 
-export function Cap({ part, a, ...placement }: Placement & {
+export function Cap({ part, a, maxDecouplingTraceLength, ...placement }: Placement & {
   part: keyof typeof capacitors
+  maxDecouplingTraceLength?: number
   a: string
 }) {
   const [capacitance, manufacturerPartNumber, jlcCode] = capacitors[part]
-  return <capacitor schRotation={270} {...placement} capacitance={capacitance} footprint="0603"
+  return <capacitor schRotation={270} {...placement} capacitance={capacitance} footprint="0603" maxDecouplingTraceLength={maxDecouplingTraceLength}
     manufacturerPartNumber={manufacturerPartNumber} supplierPartNumbers={{ jlcpcb: [jlcCode] }}
     connections={{ pin1: `net.${a}`, pin2: "net.GND" }} />
 }

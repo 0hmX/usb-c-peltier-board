@@ -7,7 +7,12 @@ export function QwiicHeader(props: ChipProps<typeof qwiicPins>) {
   return <chip {...props} pinLabels={qwiicPins} manufacturerPartNumber="SM04B-SRSS-TB(LF)(SN)"
     supplierPartNumbers={{ jlcpcb: ["C160404"] }} schWidth={1.45}
     connections={{ pin1: "net.GND", pin2: "net.V3V3", pin3: "net.SDA", pin4: "net.SCL" }}
-    footprint={<footprint>
+    cadModel={{
+      objUrl: "https://modelcdn.tscircuit.com/easyeda_models/assets/C160404.obj?uuid=96ff162c26934a308e7bbf01d083d593",
+      stepUrl: "https://modelcdn.tscircuit.com/easyeda_models/assets/C160404.step?uuid=96ff162c26934a308e7bbf01d083d593",
+      modelOriginPosition: { x: 1.5, y: 0.2875033, z: -0.01 },
+    }}
+    footprint={<footprint insertionDirection="from_bottom">
       {/* C160404 pads. Mating opening is on the negative-Y edge. */}
       {[-1.5, -0.5, 0.5, 1.5].map((x, i) =>
         <Fragment key={i}><smtpad portHints={[`pin${i + 1}`]} pcbX={x} pcbY={2} width={0.6} height={1.55} shape="rect" /></Fragment>)}

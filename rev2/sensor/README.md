@@ -1,6 +1,14 @@
 # Rev-2 sensor strip
 
-Hardware is untested. This 44 × 26 mm, four-layer schematic uses the two-ADC decision in the [rev-2 architecture](../../docs/rev2/architecture.md#decisions). It retains the specified ADS1219IRTER and JST XA probe headers. PCB placement is provisional and uses both sides, and routing and firmware are pending.
+Hardware is untested. This 44 × 26 mm, four-layer sensor strip uses the two-ADC decision in the [rev-2 architecture](../../docs/rev2/architecture.md#decisions). It retains the specified ADS1219IRTER and JST XA probe headers. Components are populated on both faces. Firmware and hardware validation are pending.
+
+## PCB layout
+
+The strip uses the JLC041621-7628 four-layer stack at 1.6 mm, with 2 oz outer and 1 oz inner copper. Inner 1 is a continuous ground plane. Copper stays at least 1 mm inboard of the profile. Two 3.2 mm non-plated holes have local copper keep-outs.
+
+The four top-entry XA headers form a row along the probe edge. Turn the cable bundles toward that edge above the plugs. Both Qwiic exits point toward Control along the exposed right edge. The ESD arrays sit at their respective connectors.
+
+Each ADC takes separate REFP and REFN sense traces from the pads of its local reference bypass capacitor. The probe-bias and AVDD feeds branch separately. The eight 10 nF input filters sit behind the ADCs on the reverse side, with pin-to-capacitor escapes under 2.5 mm. The ground plane shields those escapes. Route data is checked in and replayed by the board source.
 
 ## Connections and population
 
@@ -52,8 +60,8 @@ The NTC estimate uses `R = 10 kΩ × exp(3977 × (1/T − 1/298.15))` with T in 
 ## Build
 
 ```sh
-bunx tsci build rev2/sensor/sensor.tsx --schematic-png --disable-parts-engine
-bun test tests/rev2-sensor.test.tsx
+bunx tsci build rev2/sensor/sensor.tsx --pcb-png --schematic-png --3d-png --disable-parts-engine
+bun test tests/rev2-sensor.test.tsx tests/rev2-sensor-routing.test.tsx
 ```
 
 Before layout release, verify footprints and connector mating, probe fixture faults, noise with TEC drive enabled, both populations' leakage and calibration, and the Qwiic rise time and strip load on USB-only power.
