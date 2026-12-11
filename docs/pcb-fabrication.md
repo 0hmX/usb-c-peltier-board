@@ -14,7 +14,7 @@ Design basis recorded 2026-10-17. The 73.3 × 70.45 mm board uses two-sided asse
 
 These are the [JLCPCB stackup selector](https://jlcpcb.com/impedance) values for template code `20220617083632`; its compressed total is 1.636 mm. The vendor labels the inner copper 1 oz but specifies 0.030 mm, which is the thickness used below. The [copper-weight guide](https://jlcpcb.com/help/article/jlcpcb-copper-weight) documents the available copper weights.
 
-The four non-plated M3 corner mounting holes have Ø3.2 mm drills, Ø7.5 mm all-layer keepouts and at least 3 mm of board material to the closest edge.
+The four non-plated M3 corner mounting holes have Ø3.2 mm drills, Ø7.5 mm all-layer keepouts and at least 3 mm of board material to the closest edge. The assembly model uses four 8 mm M3 standoffs and a 1 mm rigid insulating sheet under the PCB. Check the clearance to protruding pins and joints on the assembled board before choosing the final standoff height.
 
 ## Manufacturing rules
 
@@ -38,7 +38,7 @@ The relationship is reproduced in [TI TIDUCS7, equation 7](https://www.ti.com/li
 
 The auxiliary VBUS_FUSED feed uses 0.60 mm copper for its 21.15 mm inner2 run. The two outer-layer via escapes remain 0.20 mm wide over approximately 2.9 mm combined. Verify short-circuit clearing at those escapes with the production stackup.
 
-The inner2 programming USB reference pour forms one connected ground region. The VBUS_QUALIFIED, BOOTSEL_PAD and CTRL_3V3 branches that formerly cut that region now use inner1.
+The inner2 programming USB reference pour forms one connected ground region. The BOOTSEL_PAD and nearby CTRL_3V3 branches use inner1. VBUS_QUALIFIED runs on inner2 outside the USB reference region.
 
 The retained converter layout has clearance-constrained exceptions: the VIN escape uses 0.22 mm copper for approximately 0.875 mm before widening, and the final rendered VOUT path has approximately 1.14 mm of narrow copper; each SW escape has about 0.239 mm. The output HF-capacitor-to-main-copper transition reaches a minimum 1.00 mm copper span; approximately 2.71 mm of that route remains below the 1.78 mm screening width. These local transitions exceed the narrow-escape length target or fall below the uniform-trace screen. Their adjacent copper can spread heat, but they require temperature measurements at the stated load and ambient before the 6 A operating limit is validated.
 
@@ -77,7 +77,7 @@ The recorded pre-cleanup longest MCU 3.3 V path is 56.86 mm equivalent trace len
 
 The long bottom-layer pair targets **90 Ω differential**, with **0.240 mm trace width and 0.200 mm edge-to-edge gap**, referenced to L3 through 0.203 mm of Er 4.4 prepreg. Keep other same-layer copper at least 0.60 mm away along the uniform section. The bottom-layer data-to-LOGIC_5V gap is at least 0.625 mm. The top-side escape narrows to 0.345 mm and the PROGRAM ESD land gap is 0.418 mm. Those local transitions need separate review.
 
-The sum of 2D trace centerline lengths is approximately **57.660 mm per data line**, with four signal vias per line; the alternate connector orientation adds approximately **0.0053 mm** of geometric mismatch. These lengths exclude via barrels and package paths and make no propagation-delay claim. Connector, ESD, resistor, via and tuning transitions are outside the uniform 90 Ω model.
+Summing the 2D centerlines of the saved PROGRAM_USB_DP/DM and RP_USB_DP/DM traces, including both connector branches and the ESD stubs, gives **59.35 mm for D+ and 59.22 mm for D−**. The alternate connector branch adds approximately **0.0053 mm** of geometric mismatch. These copper totals exclude via barrels and package paths. Connector, ESD, resistor, via and tuning transitions are outside the uniform 90 Ω model.
 
 The current [JLCPCB impedance calculator](https://jlcpcb.com/pcb-impedance-calculator) returned **89.945 Ω** on 2026-10-17 using `DiffEdgeCoupledCoatedMicrostrip1B`. Reproducible model inputs: lower width W1 = 0.240 mm, upper etched width W2 = 0.2146 mm, gap S1 = 0.200 mm, dielectric H1 = 0.203 mm, Er1 = 4.4; the calculator's 2 oz defaults are copper T1 = 0.07239 mm, mask C1/C3 = 0.03048 mm, C2 = 0.02032 mm, and mask Er = 3.8. The inverse calculation returned W1 = 0.239553 mm for 90.0085 Ω before rounding.
 

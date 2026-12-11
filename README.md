@@ -2,26 +2,25 @@
 
 A small **general-purpose development board** for driving a Peltier (TEC) module from a USB-C charger. It can **cool or heat**, hold a temperature using two plug-in probes, and runs a 12 V fan for the heatsink. An RP2040 controls everything, and you can change the firmware.
 
-This is a dev board, not a finished appliance. It has the basic protections a bench board needs (input fuse and eFuse, surge clamps, output off at power-up, over-temperature cutoff, fan check). Mounting, enclosure and thermal design are up to you.
+**Status:** The design is complete and has software and CI tests. No board has been fabricated or bench-tested. Converter compensation, plug-in inrush, temperatures under load, surge clamping and current-sense accuracy below 2 V still need bench qualification.
 
-> **Status:** design files and unit-tested firmware only. No board has been built or bench-tested yet.
+The converter supplies steady DC with adjustable voltage and current limits. An H-bridge reverses polarity to heat or cool. In FIXED mode you choose the direction and limits. In TEMP mode the firmware uses the COLD probe to hold a target temperature. USB lets you change settings and see readings live.
 
-## What it does
+## Choosing a charger
 
-- **Works with any USB-C PD charger.** The board reads the list of fixed voltages the charger offers (5–20 V) and limits the Peltier power to what that charger can supply. A normal 3 A USB-C cable is fine. Bigger chargers give more cooling power:
+Use a USB-C PD charger with a **fixed 15 V, 18 V or 20 V offer** for the default fan-supervised setup. Check the voltages and currents printed on the charger. The board needs a confirmed PD contract and at least **5 W of usable TEC budget** after margin, fan and logic power, and converter losses. A 5 V-only or non-PD source keeps the TEC off. A 9 V or 12 V offer also keeps it off with the default fan voltage check.
 
-  | Charger | Peltier power limit |
-  |---|---:|
-  | 27 W (9 V) | about 18 W (the fan needs 15 V or more; see below) |
-  | 45 W | about 31 W |
-  | 65 W | about 46 W |
-  | 100 W | about 72 W (the most this board can deliver) |
+| Fixed PD offer | Nominal TEC budget | Passes default charger check |
+|---|---:|---|
+| 5 V only | — | No |
+| 9 V × 3 A (27 W) | 17.6 W | No |
+| 12 V × 3 A (36 W) | 24.4 W | No |
+| 15 V × 3 A or 20 V × 2.25 A (45 W) | 31.1 W | Yes |
+| 18 V × 3 A (54 W) | 37.8 W | Yes |
+| 20 V × 3 A (60 W) | 42.3 W | Yes |
+| 20 V × 5 A (100 W) | 72.3 W | Yes |
 
-  The limit leaves a 12% safety margin, 3 W for the fan and logic, and about 15% for losses in the power converter. A 100 W charger needs a USB-C cable rated for 5 A (most chargers only offer 5 A when the cable supports it). With a normal 3 A cable, the same charger gives about 42 W.
-
-- **Cooling and heating.** A smooth, adjustable DC supply (TPS55289, with current and voltage limits) feeds the Peltier through a polarity switch (an H-bridge of MOSFETs). The switch only flips when the current is zero, so the Peltier always sees steady DC, never pulsed PWM.
-- **Temperature control.** In TEMP mode the firmware holds the COLD probe at a target temperature and heats or cools as needed. In FIXED mode you set a voltage, current and direction yourself.
-- **Live control from a PC.** You can watch and change everything over USB while the board is running.
+The budget is `(voltage × min(current, 5 A) × 0.88 − 3 W) × 0.85`. It leaves a 12% input margin and 3 W for the fan and logic, then assumes 85% converter efficiency. Voltage droop and your configured limits can reduce the actual power. The 100 W offer requires a 5 A e-marked USB-C cable. A 3 A cable caps a 20 V offer at 60 W.
 
 ## Why two USB-C ports?
 
@@ -30,12 +29,12 @@ This is a dev board, not a finished appliance. It has the basic protections a be
 | **PD POWER** | Power for the Peltier and fan. Plug a USB-C charger in here. |
 | **USB PROGRAM** | Connection to your computer: live status, settings and firmware updates. It also powers the logic on its own, so you can set the board up with no charger connected. |
 
-Wall chargers only carry power, not data. With two ports you can run the Peltier at full power from a charger **and** watch or adjust it from your computer at the same time.
+Two ports let the charger power the Peltier while you watch or adjust it from your computer.
 
 ## Quick start
 
-1. Mount a heatsink and fan on the Peltier's hot side. **Never run a Peltier without a heatsink.**
-2. Connect the Peltier to the **TEC** connector (XT30), the fan to **FAN**, and the probes to **HOT** (heatsink side) and **COLD** (the side you're controlling).
+1. Clamp the Peltier between a heatsink and cold plate with a thin thermal interface on both faces. Fit the fan and secure both temperature probes before applying power.
+2. Connect the TEC to the XT30, the fan to **FAN**, and the probes to **HOT** (heatsink side) and **COLD** (the side you're controlling). XT30 pin 1 is TEC_A and pin 2 is TEC_B. **Neither TEC terminal is ground. Keep mains-grounded scope leads off both terminals.**
 3. Connect your computer to **USB PROGRAM** and set limits that suit your module, for example 12 V and 3 A:
 
    ```sh
@@ -43,7 +42,7 @@ Wall chargers only carry power, not data. With two ports you can run the Peltier
    python3 firmware/host/control.py configure 12.0 3.0
    ```
 
-4. Plug a USB-C charger into **PD POWER** and start:
+4. Plug a suitable USB-C PD charger into **PD POWER** and start:
 
    ```sh
    python3 firmware/host/control.py run
@@ -72,29 +71,25 @@ After a fault, the output stays off until you send `run` again. It starts once t
 
 ## Built-in protection
 
-These checks are on by default. You can change or turn off the firmware checks over USB (`limits` commands) once you know what you're doing. The hardware protections always stay on.
+**All thermal and fan protection is in firmware.** The development board omits a hardware thermal cutoff. The default checks stop the TEC if HOT goes above 55 °C, COLD goes above 50 °C, a probe stops reporting, or the fan fails its speed check. The [`limits` commands](firmware/README.md#setup-limits) can override these checks. A probe that falls off can still report a valid, cool temperature while the surface overheats.
 
-- **Hardware:** input fuse, eFuse and surge clamps on both USB ports. The converter stays off at power-up and reset until the firmware turns it on.
-- **Firmware:**
-  - over-temperature cutoff: HOT above 55 °C or COLD above 50 °C
-  - output off if a probe stops reading
-  - fan speed check
-  - the power limit set by the charger
-  - soft current ramp-up
+Retain each probe firmly against the surface it measures and strain-relieve its cable. Keep the PCB clear of condensation and route cables with drip loops. Enclose the assembly or guard exposed hot and cold surfaces, wiring and fan blades. See [assembly and qualification](docs/general-pd-driver.md#assembly-and-qualification).
+
+Both USB ports have an eFuse and a surge clamp. Only **PD POWER** has a separate input fuse. The converter stays off at power-up and reset until the firmware enables it.
 
 ## Parts you add
 
 - **Peltier:** any two-wire module within **15 V and 6 A**, for example a TEC1-12706. Larger modules work, just at reduced power.
 - **Probes:** two 3-wire DS18B20 probes (red 3V3, yellow DATA, black GND). HOT uses a 3-pin JST PH plug; COLD uses a 4-pin JST XA plug with pin 4 left empty.
-- **Fan:** a 12 V PC fan (3- or 4-pin) on the FAN header, up to 0.30 A. The reference is a Noctua NF-A8 PWM. PWM isn't connected, so the fan runs at full speed. The fan supply needs a charger offer of **15 V or more**. With a 9 V or 12 V charger, the firmware keeps the Peltier off unless you disable the fan voltage check.
-- **Heatsink:** your choice. See [Choosing a heatsink and fan](#choosing-a-heatsink-and-fan).
-- **Mounting:** four M3 holes, one in each corner.
+- **Fan:** a 12 V PC fan with a tach signal (3- or 4-pin), up to 0.30 A. The 3D view shows a Noctua NF-A8 PWM as an example. The FAN header leaves the PWM pin open so the fan runs at full speed.
+- **Thermal assembly:** choose a heatsink, cold plate, clamp and probe retainers. See [Choosing a heatsink and fan](#choosing-a-heatsink-and-fan).
+- **Mounting:** four M3 holes, one in each corner. See the [off-board parts list](docs/off-board-bom.csv).
 
 The probe ports are plain 3.3 V GPIO lines, and the I²C bus is on debug pads, so you can use other sensors with your own firmware.
 
 ### Choosing a heatsink and fan
 
-The board doesn't depend on any particular heatsink or fan. Any heatsink works if it can get rid of the heat. The fan just has to fit your heatsink and the FAN header limits above. The Noctua NF-A8 in this repo is only an example and doesn't come with a heatsink. Check the hole spacing on whatever pair you pick; you may need an adapter.
+The board doesn't depend on any particular heatsink or fan. Choose a heatsink that can dissipate the expected heat load. The fan just has to fit your heatsink and the FAN header limits above. Check the hole spacing on the pair you pick. You may need an adapter.
 
 The hot side has to dump the Peltier's electrical power **plus** the heat it pumps from the cold side. Keep the heatsink below the 55 °C HOT cutoff:
 
@@ -102,45 +97,57 @@ The hot side has to dump the Peltier's electrical power **plus** the heat it pum
 heatsink rating (°C/W)  ≤  (55 °C − room temperature) ÷ (Peltier power + heat pumped)
 ```
 
-- At 25 °C room temperature and the full 72 W, that means about **0.3 °C/W or better**. This usually needs a large finned heatsink with a fan.
-- At lower power, a smaller heatsink is fine. The rule tells you how small.
-
-If the heatsink is too small, the HOT probe reaches 55 °C and the firmware turns the Peltier off. That protects the board, but the Peltier will keep shutting off.
+At 25 °C room temperature with 72 W going into the TEC and 28 W pumped from the cold side, the heatsink needs about **0.3 °C/W or better**. Allow extra margin for the thermal interface and airflow. Check temperatures with the actual assembly and in both operating directions you intend to use.
 
 ## Board
 
 - **Size and stack-up:** 73.3 × 70.45 mm, 4 layers, 1.6 mm thick, 2 oz outer copper.
 - **Connector placement:** both USB ports on the left edge, the probes on the right, the TEC output at the top, the fan at the lower left.
-- **Power path:** `USB-C charger → fuse → eFuse → HUSB238 PD sink → TPS55289 buck-boost (CC/CV) → 10 mΩ shunt → H-bridge → Peltier`
+- **Power path:** `USB-C charger → fuse → eFuse → PD-qualified switch → TPS55289 buck-boost → 10 mΩ shunt → H-bridge → Peltier`
 - **Control:** RP2040, 16 MiB flash, 12 MHz crystal. It shares one I²C bus with the HUSB238 (0x08) and the TPS55289 (0x75).
-- **Debug pads:** ten pads for SWD, BOOTSEL, reset, power rails, converter EN and I²C.
+- **Debug pads:** nine pads for SWDIO, SWCLK, BOOTSEL, RST, 3V3, GND, 5V (logic supply), SCL and SDA.
 
 | RP2040 pin | Use |
 |---|---|
 | GP0 / GP1 | I²C SDA / SCL (PD sink and converter) |
-| GP2 | Converter enable (pulled low = off) |
+| GP2 | Converter enable (low = off) |
+| GP3 | Converter fault (active low) |
 | GP6 / GP7 | RUN / FAULT LEDs |
 | GP8 / GP9 | HOT / COLD probes |
 | GP10 | Fan tach |
 | GP11 | TEC direction (low = cool) |
-| GP12 | eFuse fault |
+| GP12 | PD eFuse fault (active low) |
 | GP13 | Converter enable readback |
 | GP14 | H-bridge enable (pulled low = off) |
-| GP26–29 | ADC: TEC current, TEC voltage, PD input voltage, PROGRAM voltage |
+| GP26 / ADC0 | TEC current |
+| GP27 / ADC1 | Post-shunt bridge supply voltage |
+| GP28 / ADC2 | Qualified PD input voltage |
+| GP29 / ADC3 | PROGRAM input voltage |
 
-More detail: [design notes](docs/general-pd-driver.md), [PCB fabrication](docs/pcb-fabrication.md), [part list](docs/component-sourcing.csv), [firmware guide](firmware/README.md).
+**Ordering cost.** Four layers, 2 oz outer copper, filled and capped via-in-pad (POFV), and double-sided assembly all affect the quote. The checked-in BOM identifies 37 distinct JLCPCB Extended parts. Feeder fees depend on the assembly service. [Fabrication requirements](docs/pcb-fabrication.md) · [BOM](docs/component-sourcing.csv) · [JLCPCB assembly fees](https://jlcpcb.com/help/article/pcb-assembly-price)
+
+## Why it’s built this way
+
+- **Photovoltaic drivers on all four bridge FETs.** Each switch uses the same gate drive. It can stay on continuously without a bootstrap supply that needs switching to recharge.
+- **Parts on both sides and 632 vias in the rendered layout.** Placing parts on both sides keeps the board compact. Vias connect layers for routing, power and heat spreading.
+- **Frozen routing.** Every build replays the same reviewed copper, including the high-current paths and USB geometry.
+- **Firmware-only thermal and fan protection.** Developers can configure or override the checks to suit their test setup.
+- **Fixed USB PD.** The HUSB238 requests a fixed offer and the onboard converter adjusts TEC voltage and current. This works with fixed-voltage chargers without Programmable Power Supply (PPS) support.
+- **Different HOT and COLD plugs.** The JST PH and XA housings are physically keyed differently to prevent swapping the probes.
+
+[Design notes and pinouts](docs/general-pd-driver.md) · [Firmware guide](firmware/README.md).
 
 ## Build from source
 
 ```sh
 bun install --frozen-lockfile
-bun run typecheck
+bun x --bun tsc --noEmit
 bun test ./tests
 bun run dev            # PCB, schematic and 3D view in the browser
-bun run build --site --preview-images --use-cdn-javascript
+bun run build --preview-images --site --use-cdn-javascript --ignore-errors
 bun run fabrication:export
 ```
 
-The tscircuit cloud runs the same `build` command (set as `buildCommand` in `tscircuit.config.json`). It skips the JavaScript library bundle and type declarations: nobody imports this board as code, and that step crashed the cloud builder.
+The site build above mirrors `buildCommand` in [tscircuit.config.json](tscircuit.config.json). The cloud uses `--ignore-errors` so generic build diagnostics can still leave a preview to inspect. The custom command also skips library bundling and type declarations, which stalled or crashed on this board in the cloud. The local type check, board tests and [firmware tests](.github/workflows/firmware.yml) are the release gate.
 
-The saved copper lives in `src/board/saved-copper.ts` (one JSON string, written by the rebind script). After editing parts or routes, run `bun run routing:rebind` and then the routing tests. These tests check connections, shorts and clearances in the layout. They don't prove thermal or electrical performance; that still needs testing on a real board.
+`src/board/saved-copper.ts` stores the checked traces, vias and pours. The board replays them with `routeRemaining={false}` so a build cannot silently autoroute missing connections or change reviewed geometry. After changing the netlist or copper, run `bun run routing:rebind` to match existing copper to the current source connections. The rebind script preserves trace geometry. Run the routing tests after rebinding to check connectivity, shorts and clearances.
