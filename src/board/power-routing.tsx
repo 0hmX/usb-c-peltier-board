@@ -21,7 +21,7 @@ export function PowerStageRouting() {
     <trace from={".U_DRIVER > .pin6"} to={".R_DRIVER_FSW > .pin1"} thickness={0.2} />
     <trace from={".U_DRIVER > .pin15"} to={".R_COMP > .pin1"} thickness={0.2} />
     <trace from={".R_COMP > .pin2"} to={".C_COMP_ZERO > .pin1"} thickness={0.2} />
-    <trace from={".R_COMP > .pin1"} to={".C_COMP_POLE > .pin1"} thickness={0.2} />
+    <trace from={".R_COMP > .pin1"} to={".C_COMP_POLE > .pin1"} thickness={0.25} />
     <trace from={".U_DRIVER > .pin9"} to={".C_DRIVER_INPUT_HF > .pin2"} thickness={0.3} maxLength={5.1} />
     <trace from={".U_DRIVER > .pin9"} to={".C_DRIVER_OUTPUT_HF > .pin2"} thickness={0.3} maxLength={5.1} />
     <trace from={".C_COMP_POLE > .pin2"} to={".C_DRIVER_VCC > .pin2"} thickness={0.25} maxLength={5} />
