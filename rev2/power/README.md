@@ -37,7 +37,7 @@ The attach rail uses a 3 mm bottom trunk and two banks of nine Ø0.30/0.60 mm th
 
 The 83 drill sites named `POFV_*` in `routing-data.json` are the FET and eFuse thermal arrays. Specify epoxy fill, planarization and copper caps for those sites. The low-side FET drain arrays terminate locally on the switching nets. Keep their bottom spreading copper small and confirm the effect on switch-node capacitance and emissions. The remaining vias use solder-mask tenting on both sides. [Rev-1 POFV fabrication basis](../../docs/pcb-fabrication.md#manufacturing-rules)
 
-The draft includes saved power and signal copper and a solid inner1 ground plane. The physical copper check reports 125 incompletely routed nets. The [routing report](routing-status.md) lists these nets and shows the unresolved pad escapes. Finish routing before fabrication. The root build and Rev-1 tests still use the original board.
+The draft includes saved power and signal copper and a solid inner1 ground plane. Split inner2 pours serve LOGIC_3V3, AUX_5V, BIAS_12V and the low-current VBUS_QUAL takeoffs. The physical copper check reports 124 incompletely routed nets. The [routing report](routing-status.md) lists these nets and shows the unresolved pad escapes. Finish routing before fabrication. The root build and Rev-1 tests still use the original board.
 
 ## Ideal simulation
 

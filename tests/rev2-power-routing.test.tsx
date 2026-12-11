@@ -38,6 +38,10 @@ test("Power PCB copper clears the board outline and has no shorts", () => {
   const ground = db.source_net.getWhere({ name: "GND" })!
   expect(db.pcb_copper_pour.list().filter(pour => pour.layer === "inner1"))
     .toMatchObject([{ source_net_id: ground.source_net_id }])
+  const splitRailIds = new Set(db.pcb_copper_pour.list().filter(pour => pour.layer === "inner2")
+    .map(pour => pour.source_net_id))
+  expect(db.source_net.list().filter(net => splitRailIds.has(net.source_net_id)).map(net => net.name).sort())
+    .toEqual(["AUX_5V", "BIAS_12V", "LOGIC_3V3", "VBUS_QUAL"])
   expect(db.pcb_trace.list().every(trace => trace.route.every(point =>
     point.route_type !== "wire" || point.layer !== "inner1"))).toBe(true)
 })

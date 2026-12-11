@@ -105,6 +105,16 @@ test("the two channels have identical part and net assignments apart from their 
   expect(snapshot(1)).toEqual(snapshot(2))
 })
 
+test("each hardware PWM watchdog still gates its own latch and driver permission", () => {
+  for (const ch of ["CH1", "CH2"]) {
+    expect(pinNets(`${ch}_U_PWM_WD`, 2)).toEqual([`${ch}_PWM`])
+    expect(pinNets(`${ch}_U_PWM_WD`, 5)).toEqual([`${ch}_PWM_OK`])
+    expect(pinNets(`${ch}_U_PWM_OR_OFF`, 1)).toEqual([`${ch}_PWM_OK`])
+    expect(pinNets(`${ch}_U_PERMISSION`, 2)).toEqual([`${ch}_PWM_OK`])
+    expect(pinNets(`${ch}_U_LATCH`, 6)).toEqual([`${ch}_SAFE`])
+  }
+})
+
 test("AP33772S and the four INA226 address straps select 0x52 and 0x40–0x43", () => {
   const strap = ["GND", "LOGIC_3V3", "LOCAL_SDA", "LOCAL_SCL"]
   const ina226 = db.source_component.list().filter(part => part.manufacturer_part_number === "INA226AIDGSR")

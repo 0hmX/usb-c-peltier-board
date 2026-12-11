@@ -140,7 +140,7 @@ export function Channel({ number }: { number: 1 | 2 }) {
     ["FAST_OK", "EN_N", "PWM_OR_OFF", "SAFE", "REARM", "LATCH"].map(name => c(name, "100nF", VDD)),
     ["REARM_INV", "REARM_CLK", "ARM", "PERMISSION", "CLAMP"].map(name => c(name, "100nF", VDD)))
 
-  return <>
+  return <group name={prefix} pcbX={0} pcbY={0}>
     <Sheet name={n("BRIDGE")} title={`${prefix} · Synchronous bridge`} index={firstSheet} prefix={prefix}
       sections={[leg("A", swA, filtered), leg("B", swB, b)]} />
     <Sheet name={n("OUTPUT")} title={`${prefix} · Output and telemetry`} index={firstSheet + 1} prefix={prefix}
@@ -149,5 +149,5 @@ export function Channel({ number }: { number: 1 | 2 }) {
       sections={[pwm, short]} />
     <Sheet name={n("LATCH")} title={`${prefix} · Permission and latch`} index={firstSheet + 3} prefix={prefix}
       sections={[latch]} />
-  </>
+  </group>
 }

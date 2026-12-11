@@ -26,9 +26,9 @@ export default function Rev2Power({ routingDisabled = false }: { routingDisabled
     <silkscreentext text="TEC 1  A / B" pcbX={27} pcbY={40.5} fontSize={0.85} />
     <silkscreentext text="TEC 2  A / B" pcbX={27} pcbY={-40.5} fontSize={0.85} />
     <RoutedCopper {...routingData as RoutedCopperProps} />
-    <Input />
-    <Supplies />
-    <Link />
+    <group name="PD_INPUT" pcbX={0} pcbY={0}><Input /></group>
+    <group name="REGULATORS_FAN" pcbX={0} pcbY={0}><Supplies /></group>
+    <group name="CONTROL_LINK" pcbX={0} pcbY={0}><Link /></group>
     <Channel number={1} />
     <Channel number={2} />
   </board>

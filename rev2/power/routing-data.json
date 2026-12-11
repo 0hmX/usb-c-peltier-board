@@ -15995,6 +15995,67 @@
       ],
       "sourceTraceId": "source_trace_1116",
       "sourceTraceKey": "[[\"CH2_Q_FAULT.pin2\"],[\"GND\"],null,null]"
+    },
+    {
+      "net": "CH1_PERMIT",
+      "route": [
+        { "route_type": "wire", "x": 12.74, "y": 8.84, "layer": "bottom", "width": 0.16 },
+        { "route_type": "wire", "x": 17.875, "y": 13.975, "layer": "bottom", "width": 0.16 }
+      ],
+      "sourceTraceId": "source_trace_841",
+      "sourceTraceKey": "[[\"CH1_R_EN_B.pin1\"],[\"CH1_PERMIT\"],null,null]"
+    },
+    {
+      "net": "CH1_PERMIT",
+      "route": [
+        { "route_type": "wire", "x": 17.875, "y": 13.975, "layer": "top", "width": 0.16 },
+        { "route_type": "wire", "x": 20.085, "y": 16.185, "layer": "top", "width": 0.16 },
+        { "route_type": "wire", "x": 20.215, "y": 16.185, "layer": "top", "width": 0.16 },
+        { "route_type": "wire", "x": 20.28, "y": 16.12, "layer": "top", "width": 0.16 },
+        { "route_type": "wire", "x": 20.345, "y": 16.12, "layer": "top", "width": 0.16 }
+      ],
+      "sourceTraceId": "source_trace_834",
+      "sourceTraceKey": "[[\"CH1_R_EN_A.pin1\"],[\"CH1_PERMIT\"],null,null]"
+    },
+    {
+      "net": "CH1_PERMIT",
+      "route": [
+        { "route_type": "wire", "x": 20.345, "y": 16.12, "layer": "inner2", "width": 0.16 },
+        { "route_type": "wire", "x": 23.79, "y": 19.565, "layer": "inner2", "width": 0.16 },
+        { "route_type": "wire", "x": 24.44, "y": 19.565, "layer": "inner2", "width": 0.16 },
+        { "route_type": "wire", "x": 24.505, "y": 19.63, "layer": "inner2", "width": 0.16 },
+        { "route_type": "wire", "x": 24.57, "y": 19.63, "layer": "inner2", "width": 0.16 },
+        { "route_type": "wire", "x": 25.48, "y": 20.54, "layer": "inner2", "width": 0.16 },
+        { "route_type": "wire", "x": 30.355, "y": 20.54, "layer": "inner2", "width": 0.16 },
+        { "route_type": "wire", "x": 31.395, "y": 21.58, "layer": "inner2", "width": 0.16 },
+        { "route_type": "wire", "x": 32.565, "y": 21.58, "layer": "inner2", "width": 0.16 },
+        { "route_type": "wire", "x": 32.89, "y": 21.255, "layer": "inner2", "width": 0.16 },
+        { "route_type": "wire", "x": 33.41, "y": 21.255, "layer": "inner2", "width": 0.16 },
+        { "route_type": "wire", "x": 34.125, "y": 20.54, "layer": "inner2", "width": 0.16 },
+        { "route_type": "wire", "x": 37.245, "y": 20.54, "layer": "inner2", "width": 0.16 },
+        { "route_type": "wire", "x": 37.765, "y": 20.02, "layer": "inner2", "width": 0.16 }
+      ],
+      "sourceTraceId": "source_trace_834",
+      "sourceTraceKey": "[[\"CH1_R_EN_A.pin1\"],[\"CH1_PERMIT\"],null,null]"
+    },
+    {
+      "net": "CH1_PERMIT",
+      "route": [
+        { "route_type": "wire", "x": 37.765, "y": 20.02, "layer": "bottom", "width": 0.16 },
+        { "route_type": "wire", "x": 38.285, "y": 20.54, "layer": "bottom", "width": 0.16 },
+        { "route_type": "wire", "x": 38.675, "y": 20.54, "layer": "bottom", "width": 0.16 }
+      ],
+      "sourceTraceId": "source_trace_822",
+      "sourceTraceKey": "[[\"CH1_U_PERMISSION.pin4\"],[\"CH1_PERMIT\"],null,null]"
+    },
+    {
+      "net": "AUX_5V",
+      "route": [
+        { "route_type": "wire", "x": -28.7, "y": -23.15, "width": 0.5, "layer": "top" },
+        { "route_type": "wire", "x": -29.75, "y": -23.15, "width": 0.5, "layer": "top" }
+      ],
+      "sourceTraceId": "source_trace_207",
+      "sourceTraceKey": "[[\"TP_AUX.pin1\"],[\"AUX_5V\"],null,null]"
     }
   ],
   "vias": [
@@ -16520,7 +16581,11 @@
     { "net": "THERM_SET", "x": -10.945, "y": -15.235, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": "both_sides" },
     { "net": "LOGIC_3V3", "x": 42.185, "y": -18.095, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": "both_sides" },
     { "net": "LOGIC_3V3", "x": 38.445, "y": -19.085, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": "both_sides" },
-    { "net": "GND", "x": 44.02, "y": -13.4525, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": "both_sides" }
+    { "net": "GND", "x": 44.02, "y": -13.4525, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": "both_sides" },
+    { "net": "CH1_PERMIT", "x": 17.875, "y": 13.975, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": "both_sides" },
+    { "net": "CH1_PERMIT", "x": 20.345, "y": 16.12, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": "both_sides" },
+    { "net": "CH1_PERMIT", "x": 37.765, "y": 20.02, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": "both_sides" },
+    { "name": "AUX_5V_PLANE_FEED", "net": "AUX_5V", "x": -29.75, "y": -23.15, "holeDiameter": 0.3, "outerDiameter": 0.6, "tented": "both_sides" }
   ],
   "pours": [
     {
@@ -16665,6 +16730,66 @@
         { "x": -0.7749999999999997, "y": -4.85 },
         { "x": -0.7749999999999997, "y": -1.45 },
         { "x": -4.175, "y": -1.45 }
+      ]
+    },
+    {
+      "name": "PLANE_AUX_5V",
+      "connectsTo": "net.AUX_5V",
+      "layer": "inner2",
+      "clearance": 0.24,
+      "boardEdgeMargin": 1.05,
+      "useThermalReliefs": false,
+      "unbroken": true,
+      "outline": [
+        { "x": -45.95, "y": -40.95 },
+        { "x": -22.5, "y": -40.95 },
+        { "x": -22.5, "y": 4 },
+        { "x": -45.95, "y": 4 }
+      ]
+    },
+    {
+      "name": "PLANE_VBUS_QUAL",
+      "connectsTo": "net.VBUS_QUAL",
+      "layer": "inner2",
+      "clearance": 0.24,
+      "boardEdgeMargin": 1.05,
+      "useThermalReliefs": false,
+      "unbroken": true,
+      "outline": [
+        { "x": -22, "y": -40.95 },
+        { "x": -9, "y": -40.95 },
+        { "x": -9, "y": 40.95 },
+        { "x": -22, "y": 40.95 }
+      ]
+    },
+    {
+      "name": "PLANE_BIAS_12V",
+      "connectsTo": "net.BIAS_12V",
+      "layer": "inner2",
+      "clearance": 0.24,
+      "boardEdgeMargin": 1.05,
+      "useThermalReliefs": false,
+      "unbroken": true,
+      "outline": [
+        { "x": -8.5, "y": -40.95 },
+        { "x": 5, "y": -40.95 },
+        { "x": 5, "y": 40.95 },
+        { "x": -8.5, "y": 40.95 }
+      ]
+    },
+    {
+      "name": "PLANE_LOGIC_3V3",
+      "connectsTo": "net.LOGIC_3V3",
+      "layer": "inner2",
+      "clearance": 0.24,
+      "boardEdgeMargin": 1.05,
+      "useThermalReliefs": false,
+      "unbroken": true,
+      "outline": [
+        { "x": 5.5, "y": -40.95 },
+        { "x": 45.95, "y": -40.95 },
+        { "x": 45.95, "y": 40.95 },
+        { "x": 5.5, "y": 40.95 }
       ]
     }
   ]
