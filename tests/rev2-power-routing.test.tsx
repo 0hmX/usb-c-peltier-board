@@ -94,6 +94,18 @@ test("the input power chain and each bridge's main current and sense takeoff pat
   }
 })
 
+test("the newly routed Power signals have continuous physical copper", () => {
+  const openNets = new Set(physical.disconnected.flatMap(group => group.nets))
+  for (const net of [
+    "AUX_FB", "CH1_CLAMP", "CH1_DAMP", "CH2_DAMP", "CH2_EN_A", "CH2_FILT_A",
+    "CH2_ISENSE", "CH2_I_HIGH_OK", "CH2_TEC_A", "DUMP_SENSE", "EFUSE_SLEW",
+    "HB_OK", "HB_QUAL", "HB_RT", "HB_RT_MID", "LINK_PRESENT_N", "PD_GATE_SINK",
+    "PD_INHIBIT", "PD_VOUT", "THERM_OK", "THERM_SET", "VBUS_ATTACH",
+  ]) {
+    expect(openNets.has(net)).toBe(false)
+  }
+})
+
 test.todo("all Power PCB nets have continuous physical copper", () => {
   expect(physical.disconnected).toEqual([])
 })
