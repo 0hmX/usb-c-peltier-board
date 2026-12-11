@@ -13,6 +13,7 @@ import { PdInputProtection } from "./pd-input-protection"
 import { AdjustablePowerStage } from "./power-stage"
 import { ControlBlock } from "./control"
 import { FanPowerBlock } from "./fan-power"
+import { TecBridge } from "./tec-bridge"
 import { TemperaturePorts } from "./temperature-ports"
 import { RoutedCopper, type RoutedCopperProps } from "./routed-copper"
 import routingData from "./routing-data.json"
@@ -119,9 +120,10 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
     <ControlBlock />
     <FanPowerBlock />
     <TemperaturePorts />
-    <XT30UPB_F30_G_Y name="J_TEC" {...connectorPlacements.J_TEC} schX={19.5} schY={3} schSheetName="POWER"
+    <TecBridge />
+    <XT30UPB_F30_G_Y name="J_TEC" {...connectorPlacements.J_TEC} schX={14} schY={1} schSheetName="TEC_BRIDGE"
       schPinArrangement={{ leftSide: [1, 2], rightSide: [] }}
-      connections={{ pin1: "net.TEC_POS", pin2: "net.GND" }} />
+      connections={{ pin1: "net.TEC_A", pin2: "net.TEC_B" }} />
 
     <EnableReadback />
 
@@ -132,8 +134,8 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
       <silkscreentext pcbX={22.99} pcbY={-30.6} fontSize={2.2} anchorAlignment="center" text="1" />
       <silkscreentext pcbX={0} pcbY={35.0} fontSize={2.2} anchorAlignment="center" text="HOT SURFACES" />
       <silkscreentext pcbX={0} pcbY={32.6} fontSize={2.2} anchorAlignment="center" text="DISCONNECT USB BEFORE WIRING" />
-      <silkscreentext pcbX={32.05} pcbY={19.4} fontSize={2.2} pcbRotation={90} anchorAlignment="center" text="TEC+" />
-      <silkscreentext pcbX={32.05} pcbY={25.6} fontSize={2.2} pcbRotation={90} anchorAlignment="center" text="TEC-" />
+      <silkscreentext pcbX={32.05} pcbY={19.4} fontSize={2.2} pcbRotation={90} anchorAlignment="center" text="TEC A" />
+      <silkscreentext pcbX={32.05} pcbY={25.6} fontSize={2.2} pcbRotation={90} anchorAlignment="center" text="TEC B" />
       <silkscreentext pcbX={29} pcbY={16.45} fontSize={2.2} anchorAlignment="center" text="HOT" />
       <silkscreentext pcbX={27.95} pcbY={2.55} fontSize={2.2} anchorAlignment="center" text="COLD" />
       <silkscreentext pcbX={22.2} pcbY={0.85} fontSize={2.2} anchorAlignment="center" text="4 NC" />
