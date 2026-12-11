@@ -10,7 +10,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": 9.253364, "y": -19 },
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": 11.3, "y": -19 }
       ],
-      "sourceTraceId": "source_trace_424",
+      "sourceTraceId": "source_trace_427",
       "sourceTraceKey": "[[\"C_I_ADC.pin1\"],[\"OUTPUT_CURRENT_ADC\"],null,null]"
     },
     {
@@ -21,7 +21,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": 15.246636, "y": -13.506727999999999 },
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": 15.246636, "y": -15 }
       ],
-      "sourceTraceId": "source_trace_414",
+      "sourceTraceId": "source_trace_417",
       "sourceTraceKey": "[[\"R_V_ADC_BOTTOM.pin1\"],[\"OUTPUT_VOLTAGE_ADC\"],null,null]"
     },
     {
@@ -31,7 +31,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": 16.753364, "y": -12.453364 },
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": 19.3, "y": -15 }
       ],
-      "sourceTraceId": "source_trace_426",
+      "sourceTraceId": "source_trace_429",
       "sourceTraceKey": "[[\"C_V_ADC.pin1\"],[\"OUTPUT_VOLTAGE_ADC\"],null,null]"
     },
     {
@@ -40,7 +40,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": -19.246636, "y": -25 },
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": -16.753364, "y": -25 }
       ],
-      "sourceTraceId": "source_trace_418",
+      "sourceTraceId": "source_trace_421",
       "sourceTraceKey": "[[\"R_PD_ADC_BOTTOM.pin1\"],[\"INPUT_VOLTAGE_ADC\"],null,null]"
     },
     {
@@ -52,7 +52,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": -13.9, "y": -23.8 },
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": -12.7, "y": -25 }
       ],
-      "sourceTraceId": "source_trace_428",
+      "sourceTraceId": "source_trace_431",
       "sourceTraceKey": "[[\"C_PD_ADC.pin1\"],[\"INPUT_VOLTAGE_ADC\"],null,null]"
     },
     {
@@ -61,7 +61,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": 8.753364, "y": -23 },
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": 11.246636, "y": -23 }
       ],
-      "sourceTraceId": "source_trace_422",
+      "sourceTraceId": "source_trace_425",
       "sourceTraceKey": "[[\"R_PROGRAM_SENSE_BOTTOM.pin1\"],[\"PROGRAM_VBUS_SENSE\"],null,null]"
     },
     {
@@ -73,7 +73,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": 14.1, "y": -21.8 },
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": 15.3, "y": -23 }
       ],
-      "sourceTraceId": "source_trace_430",
+      "sourceTraceId": "source_trace_433",
       "sourceTraceKey": "[[\"C_PROGRAM_SENSE.pin1\"],[\"PROGRAM_VBUS_SENSE\"],null,null]"
     },
     {
@@ -85,7 +85,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": 19.5, "y": -16.2 },
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": 20.7, "y": -15 }
       ],
-      "sourceTraceId": "source_trace_427",
+      "sourceTraceId": "source_trace_430",
       "sourceTraceKey": "[[\"C_V_ADC.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -97,7 +97,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": -12.5, "y": -26.2 },
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": -11.3, "y": -25 }
       ],
-      "sourceTraceId": "source_trace_429",
+      "sourceTraceId": "source_trace_432",
       "sourceTraceKey": "[[\"C_PD_ADC.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -109,7 +109,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": 15.5, "y": -24.2 },
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": 16.7, "y": -23 }
       ],
-      "sourceTraceId": "source_trace_431",
+      "sourceTraceId": "source_trace_434",
       "sourceTraceKey": "[[\"C_PROGRAM_SENSE.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -118,7 +118,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": 12.7, "y": -19 },
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": 13.5, "y": -19 }
       ],
-      "sourceTraceId": "source_trace_425",
+      "sourceTraceId": "source_trace_428",
       "sourceTraceKey": "[[\"C_I_ADC.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -127,7 +127,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 20.7, "y": -15, "width": 0.3, "layer": "top" },
         { "route_type": "wire", "x": 20.7, "y": -13.9, "width": 0.3, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_427",
+      "sourceTraceId": "source_trace_430",
       "sourceTraceKey": "[[\"C_V_ADC.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -136,7 +136,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": -11.3, "y": -25 },
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": -10.5, "y": -25 }
       ],
-      "sourceTraceId": "source_trace_429",
+      "sourceTraceId": "source_trace_432",
       "sourceTraceKey": "[[\"C_PD_ADC.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -145,7 +145,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": 16.7, "y": -23 },
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": 17.5, "y": -23 }
       ],
-      "sourceTraceId": "source_trace_431",
+      "sourceTraceId": "source_trace_434",
       "sourceTraceKey": "[[\"C_PROGRAM_SENSE.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -161,7 +161,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -1.100074, "y": -24.050011 }
       ],
       "sourcePort": "U_MCU.pin20",
-      "sourceTraceId": "source_trace_327",
+      "sourceTraceId": "source_trace_330",
       "sourceTraceKey": "[[\"U_MCU.pin20\"],[\"XIN\"],10,0]"
     },
     {
@@ -171,7 +171,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -2.799976, "y": -23.2 }
       ],
       "sourcePort": "C_XIN.pin1",
-      "sourceTraceId": "source_trace_386",
+      "sourceTraceId": "source_trace_389",
       "sourceTraceKey": "[[\"C_XIN.pin1\"],[\"XIN\"],10,0]"
     },
     {
@@ -186,7 +186,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 4.253364, "y": -22.578364 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 4.253364, "y": -23.2 }
       ],
-      "sourceTraceId": "source_trace_400",
+      "sourceTraceId": "source_trace_403",
       "sourceTraceKey": "[[\"R_XOUT.pin1\"],[\"XOUT\"],null,null]"
     },
     {
@@ -196,7 +196,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 2.746636, "y": -23.2 }
       ],
       "sourcePort": "R_XOUT.pin2",
-      "sourceTraceId": "source_trace_401",
+      "sourceTraceId": "source_trace_404",
       "sourceTraceKey": "[[\"R_XOUT.pin2\"],[\"XOUT_CRYSTAL\"],10,0]"
     },
     {
@@ -206,7 +206,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 2.799976, "y": -25.2 }
       ],
       "sourcePort": "C_XOUT.pin1",
-      "sourceTraceId": "source_trace_388",
+      "sourceTraceId": "source_trace_391",
       "sourceTraceKey": "[[\"C_XOUT.pin1\"],[\"XOUT_CRYSTAL\"],10,0]"
     },
     {
@@ -220,7 +220,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 6.3, "y": -25 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 7.3, "y": -26 }
       ],
-      "sourceTraceId": "source_trace_382",
+      "sourceTraceId": "source_trace_385",
       "sourceTraceKey": "[[\"C_MCU_RUN.pin1\"],[\"MCU_RUN\"],null,null]"
     },
     {
@@ -231,7 +231,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 12.753364, "y": -26.9 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 12.753364, "y": -26 }
       ],
-      "sourceTraceId": "source_trace_382",
+      "sourceTraceId": "source_trace_385",
       "sourceTraceKey": "[[\"C_MCU_RUN.pin1\"],[\"MCU_RUN\"],null,null]"
     },
     {
@@ -240,7 +240,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": 23.753364, "y": -19 },
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": 23.7510018, "y": -16 }
       ],
-      "sourceTraceId": "source_trace_434",
+      "sourceTraceId": "source_trace_437",
       "sourceTraceKey": "[[\"LED_POWER.pin1\"],[\"LED_POWER_ANODE\"],null,null]"
     },
     {
@@ -251,7 +251,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": 21.2, "y": -19 },
         { "route_type": "via", "from_layer": "top", "to_layer": "bottom", "x": 21.2, "y": -19 }
       ],
-      "sourceTraceId": "source_trace_432",
+      "sourceTraceId": "source_trace_435",
       "sourceTraceKey": "[[\"R_LED_POWER.pin1\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -260,7 +260,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": 27.253364, "y": -19 },
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": 27.2489952, "y": -15.999873 }
       ],
-      "sourceTraceId": "source_trace_438",
+      "sourceTraceId": "source_trace_441",
       "sourceTraceKey": "[[\"LED_RUN.pin2\"],[\"LED_RUN_ANODE\"],null,null]"
     },
     {
@@ -270,7 +270,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": 24.7, "y": -19 },
         { "route_type": "via", "from_layer": "top", "to_layer": "bottom", "x": 24.7, "y": -19 }
       ],
-      "sourceTraceId": "source_trace_436",
+      "sourceTraceId": "source_trace_439",
       "sourceTraceKey": "[[\"R_LED_RUN.pin1\"],[\"LED_RUN_DRIVE\"],null,null]"
     },
     {
@@ -279,7 +279,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": 30.753363999999998, "y": -19 },
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": 30.750062, "y": -16 }
       ],
-      "sourceTraceId": "source_trace_442",
+      "sourceTraceId": "source_trace_445",
       "sourceTraceKey": "[[\"LED_FAULT.pin1\"],[\"LED_FAULT_ANODE\"],null,null]"
     },
     {
@@ -289,7 +289,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": 28.200000000000003, "y": -19 },
         { "route_type": "via", "from_layer": "top", "to_layer": "bottom", "x": 28.200000000000003, "y": -19 }
       ],
-      "sourceTraceId": "source_trace_440",
+      "sourceTraceId": "source_trace_443",
       "sourceTraceKey": "[[\"R_LED_FAULT.pin1\"],[\"LED_FAULT_DRIVE\"],null,null]"
     },
     {
@@ -300,7 +300,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -6, "y": -14.000079 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -6.45, "y": -14.000079 }
       ],
-      "sourceTraceId": "source_trace_317",
+      "sourceTraceId": "source_trace_320",
       "sourceTraceKey": "[[\"U_MCU.pin4\"],[\"MCU_DRIVER_PERMISSION\"],null,null]"
     },
     {
@@ -311,7 +311,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -5.000125, "y": -14.2 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -5.1, "y": -14.2 }
       ],
-      "sourceTraceId": "source_trace_318",
+      "sourceTraceId": "source_trace_321",
       "sourceTraceKey": "[[\"U_MCU.pin5\"],[\"DRIVER_FAULT\"],null,null]"
     },
     {
@@ -320,7 +320,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 16.753364, "y": -19 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 17.7, "y": -19 }
       ],
-      "sourceTraceId": "source_trace_409",
+      "sourceTraceId": "source_trace_412",
       "sourceTraceKey": "[[\"R_DRIVER_FAULT.pin2\"],[\"DRIVER_FAULT\"],null,null]"
     },
     {
@@ -330,7 +330,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.6, "layer": "top", "x": 14.3, "y": -19 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 14.3, "y": -19 }
       ],
-      "sourceTraceId": "source_trace_408",
+      "sourceTraceId": "source_trace_411",
       "sourceTraceKey": "[[\"R_DRIVER_FAULT.pin1\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -339,7 +339,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.3, "layer": "top", "x": -21, "y": -10.1999976 },
         { "route_type": "wire", "width": 0.3, "layer": "top", "x": -21.94996, "y": -10.1999976 }
       ],
-      "sourceTraceId": "source_trace_275",
+      "sourceTraceId": "source_trace_278",
       "sourceTraceKey": "[[\"U_AUX.pin4\"],[\"VBUS_FUSED\"],null,null]"
     },
     {
@@ -348,7 +348,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.45, "layer": "top", "x": -21, "y": -10.1999976 },
         { "route_type": "wire", "width": 0.45, "layer": "top", "x": -21, "y": -11.9 }
       ],
-      "sourceTraceId": "source_trace_282",
+      "sourceTraceId": "source_trace_285",
       "sourceTraceKey": "[[\"C_AUX_HF.pin1\"],[\"VBUS_FUSED\"],null,null]"
     },
     {
@@ -357,7 +357,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.5, "layer": "top", "x": -21, "y": -11.9 },
         { "route_type": "wire", "width": 0.5, "layer": "top", "x": -21.000002, "y": -13.8 }
       ],
-      "sourceTraceId": "source_trace_282",
+      "sourceTraceId": "source_trace_285",
       "sourceTraceKey": "[[\"C_AUX_HF.pin1\"],[\"VBUS_FUSED\"],null,null]"
     },
     {
@@ -366,7 +366,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": -20.05004, "y": -7.8000024 },
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": -18.5, "y": -8.3 }
       ],
-      "sourceTraceId": "source_trace_284",
+      "sourceTraceId": "source_trace_287",
       "sourceTraceKey": "[[\"C_AUX_BOOT.pin1\"],[\"AUX_BOOT\"],null,null]"
     },
     {
@@ -375,7 +375,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.6, "layer": "top", "x": -20.05004, "y": -10.1999976 },
         { "route_type": "wire", "width": 0.6, "layer": "top", "x": -16.599946, "y": -10.2 }
       ],
-      "sourceTraceId": "source_trace_278",
+      "sourceTraceId": "source_trace_281",
       "sourceTraceKey": "[[\"L_AUX.pin1\"],[\"AUX_SW\"],null,null]"
     },
     {
@@ -384,7 +384,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.3, "layer": "top", "x": -18.5, "y": -9.7 },
         { "route_type": "wire", "width": 0.3, "layer": "top", "x": -18.5, "y": -10.2 }
       ],
-      "sourceTraceId": "source_trace_285",
+      "sourceTraceId": "source_trace_288",
       "sourceTraceKey": "[[\"C_AUX_BOOT.pin2\"],[\"AUX_SW\"],null,null]"
     },
     {
@@ -393,7 +393,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.6, "layer": "top", "x": -13.400054, "y": -10.2 },
         { "route_type": "wire", "width": 0.6, "layer": "top", "x": -13.400054, "y": -13.500002 }
       ],
-      "sourceTraceId": "source_trace_286",
+      "sourceTraceId": "source_trace_289",
       "sourceTraceKey": "[[\"C_AUX_OUT.pin1\"],[\"AUX_5V\"],null,null]"
     },
     {
@@ -402,7 +402,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -21.94996, "y": -7.8000023999999994 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -22.8, "y": -7 }
       ],
-      "sourceTraceId": "source_trace_274",
+      "sourceTraceId": "source_trace_277",
       "sourceTraceKey": "[[\"U_AUX.pin3\"],[\"AUX_5V\"],null,null]"
     },
     {
@@ -412,7 +412,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.25, "layer": "bottom", "x": -16.7, "y": -13.1 },
         { "route_type": "wire", "width": 0.25, "layer": "bottom", "x": -14.8, "y": -13.1 }
       ],
-      "sourceTraceId": "source_trace_286",
+      "sourceTraceId": "source_trace_289",
       "sourceTraceKey": "[[\"C_AUX_OUT.pin1\"],[\"AUX_5V\"],null,null]"
     },
     {
@@ -421,7 +421,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.35, "layer": "top", "x": -14.8, "y": -13.1 },
         { "route_type": "wire", "width": 0.35, "layer": "top", "x": -13.400054, "y": -13.500002 }
       ],
-      "sourceTraceId": "source_trace_286",
+      "sourceTraceId": "source_trace_289",
       "sourceTraceKey": "[[\"C_AUX_OUT.pin1\"],[\"AUX_5V\"],null,null]"
     },
     {
@@ -433,7 +433,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.22, "layer": "top", "x": -17, "y": -18.7 },
         { "route_type": "wire", "width": 0.22, "layer": "top", "x": -17, "y": -17.4 }
       ],
-      "sourceTraceId": "source_trace_264",
+      "sourceTraceId": "source_trace_267",
       "sourceTraceKey": "[[\"U_LOGIC_MUX.pin3\"],[\"AUX_5V\"],null,null]"
     },
     {
@@ -442,7 +442,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.4, "layer": "bottom", "x": -17, "y": -17.4 },
         { "route_type": "wire", "width": 0.4, "layer": "bottom", "x": -14.8, "y": -13.1 }
       ],
-      "sourceTraceId": "source_trace_286",
+      "sourceTraceId": "source_trace_289",
       "sourceTraceKey": "[[\"C_AUX_OUT.pin1\"],[\"AUX_5V\"],null,null]"
     },
     {
@@ -451,7 +451,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": -18.750064, "y": -15.050024 },
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": -18.750064, "y": -16.35992 }
       ],
-      "sourceTraceId": "source_trace_237",
+      "sourceTraceId": "source_trace_240",
       "sourceTraceKey": "[[\"C_PROGRAM_IN.pin1\"],[\"PROGRAM_VBUS\"],null,null]"
     },
     {
@@ -460,7 +460,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -19.249936, "y": -17.64008 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -19.249936, "y": -16.35992 }
       ],
-      "sourceTraceId": "source_trace_262",
+      "sourceTraceId": "source_trace_265",
       "sourceTraceKey": "[[\"U_LOGIC_MUX.pin2\"],[\"LOGIC_5V\"],null,null]"
     },
     {
@@ -470,7 +470,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": -19.249936, "y": -18.2 },
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": -20.4, "y": -18.999976 }
       ],
-      "sourceTraceId": "source_trace_270",
+      "sourceTraceId": "source_trace_273",
       "sourceTraceKey": "[[\"C_LOGIC_MUX_OUT.pin1\"],[\"LOGIC_5V\"],null,null]"
     },
     {
@@ -487,7 +487,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.4, "layer": "top", "x": -14.6, "y": -18.52 },
         { "route_type": "wire", "width": 0.4, "layer": "top", "x": -13.300099, "y": -18.700024 }
       ],
-      "sourceTraceId": "source_trace_292",
+      "sourceTraceId": "source_trace_295",
       "sourceTraceKey": "[[\"C_LDO_IN.pin1\"],[\"LOGIC_5V\"],null,null]"
     },
     {
@@ -496,7 +496,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.4, "layer": "top", "x": -13.300099, "y": -18.700024 },
         { "route_type": "wire", "width": 0.4, "layer": "top", "x": -13.300099, "y": -20.15004 }
       ],
-      "sourceTraceId": "source_trace_292",
+      "sourceTraceId": "source_trace_295",
       "sourceTraceKey": "[[\"C_LDO_IN.pin1\"],[\"LOGIC_5V\"],null,null]"
     },
     {
@@ -507,7 +507,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": -12.35, "y": -22.04996 },
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": -13.300099, "y": -22.049960000000002 }
       ],
-      "sourceTraceId": "source_trace_288",
+      "sourceTraceId": "source_trace_291",
       "sourceTraceKey": "[[\"U_CTRL_LDO.pin1\"],[\"LOGIC_5V\"],null,null]"
     },
     {
@@ -517,7 +517,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.6, "layer": "top", "x": -10.699901, "y": -18.700024 },
         { "route_type": "wire", "width": 0.4, "layer": "top", "x": -10.699901, "y": -18.700024 }
       ],
-      "sourceTraceId": "source_trace_294",
+      "sourceTraceId": "source_trace_297",
       "sourceTraceKey": "[[\"C_LDO_OUT.pin1\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -528,7 +528,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "via", "from_layer": "top", "to_layer": "inner1", "x": -21, "y": -6.6 },
         { "route_type": "wire", "width": 0.3, "layer": "inner1", "x": -21, "y": -6.6 }
       ],
-      "sourceTraceId": "source_trace_273",
+      "sourceTraceId": "source_trace_276",
       "sourceTraceKey": "[[\"U_AUX.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -539,7 +539,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "via", "from_layer": "top", "to_layer": "inner1", "x": -23.4, "y": -11.9 },
         { "route_type": "wire", "width": 0.3, "layer": "inner1", "x": -23.4, "y": -11.9 }
       ],
-      "sourceTraceId": "source_trace_283",
+      "sourceTraceId": "source_trace_286",
       "sourceTraceKey": "[[\"C_AUX_HF.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -550,7 +550,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "via", "from_layer": "top", "to_layer": "inner1", "x": -24.1, "y": -13.8 },
         { "route_type": "wire", "width": 0.3, "layer": "inner1", "x": -24.1, "y": -13.8 }
       ],
-      "sourceTraceId": "source_trace_281",
+      "sourceTraceId": "source_trace_284",
       "sourceTraceKey": "[[\"C_AUX_IN.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -561,7 +561,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "via", "from_layer": "top", "to_layer": "inner1", "x": -12.3, "y": -15.499998 },
         { "route_type": "wire", "width": 0.3, "layer": "inner1", "x": -12.3, "y": -15.499998 }
       ],
-      "sourceTraceId": "source_trace_287",
+      "sourceTraceId": "source_trace_290",
       "sourceTraceKey": "[[\"C_AUX_OUT.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -572,7 +572,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "via", "from_layer": "top", "to_layer": "inner1", "x": -21, "y": -17.64008 },
         { "route_type": "wire", "width": 0.3, "layer": "inner1", "x": -21, "y": -17.64008 }
       ],
-      "sourceTraceId": "source_trace_261",
+      "sourceTraceId": "source_trace_264",
       "sourceTraceKey": "[[\"U_LOGIC_MUX.pin1\"],[\"GND\"],null,null]"
     },
     {
@@ -581,7 +581,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -18.249938, "y": -17.64008 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -18.249938, "y": -16.35992 }
       ],
-      "sourceTraceId": "source_trace_265",
+      "sourceTraceId": "source_trace_268",
       "sourceTraceKey": "[[\"U_LOGIC_MUX.pin4\"],[\"GND\"],null,null]"
     },
     {
@@ -592,7 +592,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "via", "from_layer": "top", "to_layer": "inner1", "x": -17.45, "y": -16.35992 },
         { "route_type": "wire", "width": 0.3, "layer": "inner1", "x": -17.45, "y": -16.35992 }
       ],
-      "sourceTraceId": "source_trace_266",
+      "sourceTraceId": "source_trace_269",
       "sourceTraceKey": "[[\"U_LOGIC_MUX.pin5\"],[\"GND\"],null,null]"
     },
     {
@@ -603,7 +603,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "via", "from_layer": "top", "to_layer": "inner1", "x": -19.65, "y": -13.649976 },
         { "route_type": "wire", "width": 0.3, "layer": "inner1", "x": -19.65, "y": -13.649976 }
       ],
-      "sourceTraceId": "source_trace_269",
+      "sourceTraceId": "source_trace_272",
       "sourceTraceKey": "[[\"C_PROGRAM_IN.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -614,7 +614,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "via", "from_layer": "top", "to_layer": "inner1", "x": -21.4, "y": -21.1 },
         { "route_type": "wire", "width": 0.3, "layer": "inner1", "x": -21.4, "y": -21.1 }
       ],
-      "sourceTraceId": "source_trace_271",
+      "sourceTraceId": "source_trace_274",
       "sourceTraceKey": "[[\"C_LOGIC_MUX_OUT.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -625,7 +625,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "via", "from_layer": "top", "to_layer": "inner1", "x": -14.45, "y": -21.1 },
         { "route_type": "wire", "width": 0.3, "layer": "inner1", "x": -14.45, "y": -21.1 }
       ],
-      "sourceTraceId": "source_trace_289",
+      "sourceTraceId": "source_trace_292",
       "sourceTraceKey": "[[\"U_CTRL_LDO.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -636,7 +636,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "via", "from_layer": "top", "to_layer": "inner1", "x": -14.3, "y": -17.299976 },
         { "route_type": "wire", "width": 0.3, "layer": "inner1", "x": -14.3, "y": -17.299976 }
       ],
-      "sourceTraceId": "source_trace_293",
+      "sourceTraceId": "source_trace_296",
       "sourceTraceKey": "[[\"C_LDO_IN.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -647,7 +647,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "via", "from_layer": "top", "to_layer": "inner1", "x": -9.89, "y": -17.299976 },
         { "route_type": "wire", "width": 0.3, "layer": "inner1", "x": -9.89, "y": -17.299976 }
       ],
-      "sourceTraceId": "source_trace_295",
+      "sourceTraceId": "source_trace_298",
       "sourceTraceKey": "[[\"C_LDO_OUT.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -665,7 +665,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 0.999998, "y": -17.85 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 0.999998, "y": -18.425063 }
       ],
-      "sourceTraceId": "source_trace_445",
+      "sourceTraceId": "source_trace_448",
       "sourceTraceKey": "[[\"TP_SWCLK.pin1\"],[\"SWCLK\"],null,null]"
     },
     {
@@ -682,7 +682,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 1.400048, "y": -17.7 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 1.400048, "y": -18.425063 }
       ],
-      "sourceTraceId": "source_trace_444",
+      "sourceTraceId": "source_trace_447",
       "sourceTraceKey": "[[\"TP_SWDIO.pin1\"],[\"SWDIO\"],null,null]"
     },
     {
@@ -692,7 +692,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 7.3, "y": -28.8 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 7.3, "y": -26 }
       ],
-      "sourceTraceId": "source_trace_382",
+      "sourceTraceId": "source_trace_385",
       "sourceTraceKey": "[[\"C_MCU_RUN.pin1\"],[\"MCU_RUN\"],null,null]"
     },
     {
@@ -704,7 +704,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -7.746636, "y": -7.153364 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -7.746636, "y": -8 }
       ],
-      "sourceTraceId": "source_trace_391",
+      "sourceTraceId": "source_trace_394",
       "sourceTraceKey": "[[\"R_SCL.pin2\"],[\"I2C_SCL\"],null,null]"
     },
     {
@@ -715,7 +715,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -7.746636, "y": -9.3 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -7.746636, "y": -10.5 }
       ],
-      "sourceTraceId": "source_trace_393",
+      "sourceTraceId": "source_trace_396",
       "sourceTraceKey": "[[\"R_SDA.pin2\"],[\"I2C_SDA\"],null,null]"
     },
     {
@@ -725,7 +725,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.6, "layer": "top", "x": -10.699901, "y": -18.700024 },
         { "route_type": "wire", "width": 0.3, "layer": "top", "x": -10.699901, "y": -18.700024 }
       ],
-      "sourceTraceId": "source_trace_294",
+      "sourceTraceId": "source_trace_297",
       "sourceTraceKey": "[[\"C_LDO_OUT.pin1\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -734,7 +734,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.3, "layer": "top", "x": -22, "y": -18.699976 },
         { "route_type": "wire", "width": 0.3, "layer": "top", "x": -20.4, "y": -18.999976 }
       ],
-      "sourceTraceId": "source_trace_270",
+      "sourceTraceId": "source_trace_273",
       "sourceTraceKey": "[[\"C_LOGIC_MUX_OUT.pin1\"],[\"LOGIC_5V\"],null,null]"
     },
     {
@@ -743,7 +743,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 4.5, "y": -4.8 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 4.5, "y": -5.946636 }
       ],
-      "sourceTraceId": "source_trace_398",
+      "sourceTraceId": "source_trace_401",
       "sourceTraceKey": "[[\"R_USB_DP.pin1\"],[\"PROGRAM_USB_DP\"],null,null]"
     },
     {
@@ -752,7 +752,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 6.1, "y": -4.8 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 6.1, "y": -5.946636 }
       ],
-      "sourceTraceId": "source_trace_396",
+      "sourceTraceId": "source_trace_399",
       "sourceTraceKey": "[[\"R_USB_DM.pin1\"],[\"PROGRAM_USB_DM\"],null,null]"
     },
     {
@@ -762,7 +762,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 0.999998, "y": -12.4 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 0.6, "y": -12.8 }
       ],
-      "sourceTraceId": "source_trace_337",
+      "sourceTraceId": "source_trace_340",
       "sourceTraceKey": "[[\"U_MCU.pin47\"],[\"RP_USB_DP\"],null,null]"
     },
     {
@@ -771,7 +771,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 1.400048, "y": -11.574937 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 1.42, "y": -12.8 }
       ],
-      "sourceTraceId": "source_trace_336",
+      "sourceTraceId": "source_trace_339",
       "sourceTraceKey": "[[\"U_MCU.pin46\"],[\"RP_USB_DM\"],null,null]"
     },
     {
@@ -782,7 +782,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.24, "layer": "bottom", "x": 4.5, "y": -8.5 },
         { "route_type": "wire", "width": 0.24, "layer": "bottom", "x": 4.5, "y": -8.27 }
       ],
-      "sourceTraceId": "source_trace_399",
+      "sourceTraceId": "source_trace_402",
       "sourceTraceKey": "[[\"R_USB_DP.pin2\"],[\"RP_USB_DP\"],null,null]"
     },
     {
@@ -794,7 +794,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.24, "layer": "bottom", "x": 6.1, "y": -8.5 },
         { "route_type": "wire", "width": 0.24, "layer": "bottom", "x": 6.1, "y": -8.27 }
       ],
-      "sourceTraceId": "source_trace_397",
+      "sourceTraceId": "source_trace_400",
       "sourceTraceKey": "[[\"R_USB_DM.pin2\"],[\"RP_USB_DM\"],null,null]"
     },
     {
@@ -803,7 +803,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 4.5, "y": -8.27 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 4.5, "y": -7.4533640000000005 }
       ],
-      "sourceTraceId": "source_trace_399",
+      "sourceTraceId": "source_trace_402",
       "sourceTraceKey": "[[\"R_USB_DP.pin2\"],[\"RP_USB_DP\"],null,null]"
     },
     {
@@ -812,7 +812,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 6.1, "y": -8.27 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 6.1, "y": -7.4533640000000005 }
       ],
-      "sourceTraceId": "source_trace_397",
+      "sourceTraceId": "source_trace_400",
       "sourceTraceKey": "[[\"R_USB_DM.pin2\"],[\"RP_USB_DM\"],null,null]"
     },
     {
@@ -1028,7 +1028,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -4.7250000000000005, "y": -12.399929 }
       ],
       "sourcePort": "C_IOVDD1.pin1",
-      "sourceTraceId": "source_trace_356",
+      "sourceTraceId": "source_trace_359",
       "sourceTraceKey": "[[\"C_IOVDD1.pin1\"],[\"CTRL_3V3\"],2,null]"
     },
     {
@@ -1038,7 +1038,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -4.7250000000000005, "y": -15.999871 }
       ],
       "sourcePort": "C_IOVDD10.pin1",
-      "sourceTraceId": "source_trace_358",
+      "sourceTraceId": "source_trace_361",
       "sourceTraceKey": "[[\"C_IOVDD10.pin1\"],[\"CTRL_3V3\"],2,null]"
     },
     {
@@ -1048,7 +1048,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 0.2000000000000001, "y": -19.849999999999998 }
       ],
       "sourcePort": "C_IOVDD22.pin1",
-      "sourceTraceId": "source_trace_360",
+      "sourceTraceId": "source_trace_363",
       "sourceTraceKey": "[[\"C_IOVDD22.pin1\"],[\"CTRL_3V3\"],2,null]"
     },
     {
@@ -1059,7 +1059,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 1.05, "y": -19.849999999999998 }
       ],
       "sourcePort": "C_DVDD23.pin1",
-      "sourceTraceId": "source_trace_372",
+      "sourceTraceId": "source_trace_375",
       "sourceTraceKey": "[[\"C_DVDD23.pin1\"],[\"RP_CORE_1V1\"],2,null]"
     },
     {
@@ -1069,7 +1069,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 4.445, "y": -15.999871 }
       ],
       "sourcePort": "C_IOVDD33.pin1",
-      "sourceTraceId": "source_trace_362",
+      "sourceTraceId": "source_trace_365",
       "sourceTraceKey": "[[\"C_IOVDD33.pin1\"],[\"CTRL_3V3\"],2,null]"
     },
     {
@@ -1079,7 +1079,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 4.445, "y": -12.399929 }
       ],
       "sourcePort": "C_IOVDD42.pin1",
-      "sourceTraceId": "source_trace_364",
+      "sourceTraceId": "source_trace_367",
       "sourceTraceKey": "[[\"C_IOVDD42.pin1\"],[\"CTRL_3V3\"],2,null]"
     },
     {
@@ -1090,7 +1090,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 4.4750000000000005, "y": -11.3 }
       ],
       "sourcePort": "C_ADC_AVDD.pin1",
-      "sourceTraceId": "source_trace_368",
+      "sourceTraceId": "source_trace_371",
       "sourceTraceKey": "[[\"C_ADC_AVDD.pin1\"],[\"CTRL_3V3\"],2,null]"
     },
     {
@@ -1103,7 +1103,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 3.56, "y": -10.230024 }
       ],
       "sourcePort": "C_VREG_IN.pin1",
-      "sourceTraceId": "source_trace_376",
+      "sourceTraceId": "source_trace_379",
       "sourceTraceKey": "[[\"C_VREG_IN.pin1\"],[\"CTRL_3V3\"],2,null]"
     },
     {
@@ -1114,7 +1114,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 2.15, "y": -10.230024 }
       ],
       "sourcePort": "C_VREG_OUT.pin1",
-      "sourceTraceId": "source_trace_378",
+      "sourceTraceId": "source_trace_381",
       "sourceTraceKey": "[[\"C_VREG_OUT.pin1\"],[\"RP_CORE_1V1\"],2,null]"
     },
     {
@@ -1127,7 +1127,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 0.4, "y": -10.3 }
       ],
       "sourcePort": "C_USB_VDD.pin1",
-      "sourceTraceId": "source_trace_370",
+      "sourceTraceId": "source_trace_373",
       "sourceTraceKey": "[[\"C_USB_VDD.pin1\"],[\"CTRL_3V3\"],2,null]"
     },
     {
@@ -1138,7 +1138,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -0.45, "y": -9.9 }
       ],
       "sourcePort": "C_DVDD50.pin1",
-      "sourceTraceId": "source_trace_374",
+      "sourceTraceId": "source_trace_377",
       "sourceTraceKey": "[[\"C_DVDD50.pin1\"],[\"RP_CORE_1V1\"],2,null]"
     },
     {
@@ -1148,7 +1148,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 0.199898, "y": -10.87 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 0.599948, "y": -10.87 }
       ],
-      "sourceTraceId": "source_trace_309",
+      "sourceTraceId": "source_trace_312",
       "sourceTraceKey": "[[\"U_MCU.pin49\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -1159,7 +1159,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 4.775, "y": -9.9 }
       ],
       "sourcePort": "C_IOVDD49.pin1",
-      "sourceTraceId": "source_trace_366",
+      "sourceTraceId": "source_trace_369",
       "sourceTraceKey": "[[\"C_IOVDD49.pin1\"],[\"CTRL_3V3\"],2,null]"
     },
     {
@@ -1170,7 +1170,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -5.35, "y": -17.800002 }
       ],
       "sourcePort": "C_MCU_BULK.pin1",
-      "sourceTraceId": "source_trace_380",
+      "sourceTraceId": "source_trace_383",
       "sourceTraceKey": "[[\"C_MCU_BULK.pin1\"],[\"CTRL_3V3\"],2,null]"
     },
     {
@@ -1180,7 +1180,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.6, "layer": "top", "x": -3.6, "y": 1.025 },
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": -3.6, "y": 1.025 }
       ],
-      "sourceTraceId": "source_trace_384",
+      "sourceTraceId": "source_trace_387",
       "sourceTraceKey": "[[\"C_FLASH.pin1\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -1189,7 +1189,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": -3.85, "y": 1.875 },
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": -3.85, "y": 2.6 }
       ],
-      "sourceTraceId": "source_trace_300",
+      "sourceTraceId": "source_trace_303",
       "sourceTraceKey": "[[\"C_FLASH.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -1198,7 +1198,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": 1.6, "y": -7 },
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": 2.3, "y": -7.6 }
       ],
-      "sourceTraceId": "source_trace_347",
+      "sourceTraceId": "source_trace_350",
       "sourceTraceKey": "[[\"U_FLASH.pin4\"],[\"GND\"],null,null]"
     },
     {
@@ -1208,7 +1208,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -2.735092, "y": -6.3 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -2.405, "y": -6.630092 }
       ],
-      "sourceTraceId": "source_trace_403",
+      "sourceTraceId": "source_trace_406",
       "sourceTraceKey": "[[\"R_BOOTSEL.pin2\"],[\"QSPI_SS\"],null,null]"
     },
     {
@@ -1219,7 +1219,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -0.96, "y": -10.589948 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -0.96, "y": -10.55 }
       ],
-      "sourceTraceId": "source_trace_338",
+      "sourceTraceId": "source_trace_341",
       "sourceTraceKey": "[[\"U_MCU.pin51\"],[\"QSPI_SD3\"],null,null]"
     },
     {
@@ -1238,7 +1238,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 4.7, "y": -1 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 5.55, "y": -1 }
       ],
-      "sourceTraceId": "source_trace_135",
+      "sourceTraceId": "source_trace_138",
       "sourceTraceKey": "[[\"C_DRIVER_EN.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -1247,7 +1247,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -0.999998, "y": -18.425063 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -0.999998, "y": -17.575063 }
       ],
-      "sourceTraceId": "source_trace_310",
+      "sourceTraceId": "source_trace_313",
       "sourceTraceKey": "[[\"U_MCU.pin19\"],[\"GND\"],null,null]"
     },
     {
@@ -1256,7 +1256,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 1.100074, "y": -24.050010999999998 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 0, "y": -23.2 }
       ],
-      "sourceTraceId": "source_trace_353",
+      "sourceTraceId": "source_trace_356",
       "sourceTraceKey": "[[\"Y_MCU.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -1265,7 +1265,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -1.100074, "y": -22.349989 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 0, "y": -23.2 }
       ],
-      "sourceTraceId": "source_trace_355",
+      "sourceTraceId": "source_trace_358",
       "sourceTraceKey": "[[\"Y_MCU.pin4\"],[\"GND\"],null,null]"
     },
     {
@@ -1275,7 +1275,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -6.225, "y": -12.399929 }
       ],
       "sourcePort": "C_IOVDD1.pin2",
-      "sourceTraceId": "source_trace_357",
+      "sourceTraceId": "source_trace_360",
       "sourceTraceKey": "[[\"C_IOVDD1.pin2\"],[\"GND\"],2,null]"
     },
     {
@@ -1285,7 +1285,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -6.225, "y": -15.999871 }
       ],
       "sourcePort": "C_IOVDD10.pin2",
-      "sourceTraceId": "source_trace_359",
+      "sourceTraceId": "source_trace_362",
       "sourceTraceKey": "[[\"C_IOVDD10.pin2\"],[\"GND\"],2,null]"
     },
     {
@@ -1295,7 +1295,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 2.15, "y": -20.7 }
       ],
       "sourcePort": "C_IOVDD22.pin2",
-      "sourceTraceId": "source_trace_361",
+      "sourceTraceId": "source_trace_364",
       "sourceTraceKey": "[[\"C_IOVDD22.pin2\"],[\"GND\"],2,null]"
     },
     {
@@ -1305,7 +1305,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 5.945, "y": -15.999871 }
       ],
       "sourcePort": "C_IOVDD33.pin2",
-      "sourceTraceId": "source_trace_363",
+      "sourceTraceId": "source_trace_366",
       "sourceTraceKey": "[[\"C_IOVDD33.pin2\"],[\"GND\"],2,null]"
     },
     {
@@ -1315,7 +1315,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 5.945, "y": -12.399929 }
       ],
       "sourcePort": "C_IOVDD42.pin2",
-      "sourceTraceId": "source_trace_365",
+      "sourceTraceId": "source_trace_368",
       "sourceTraceKey": "[[\"C_IOVDD42.pin2\"],[\"GND\"],2,null]"
     },
     {
@@ -1325,7 +1325,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 6.275, "y": -9.9 }
       ],
       "sourcePort": "C_IOVDD49.pin2",
-      "sourceTraceId": "source_trace_367",
+      "sourceTraceId": "source_trace_370",
       "sourceTraceKey": "[[\"C_IOVDD49.pin2\"],[\"GND\"],2,null]"
     },
     {
@@ -1335,7 +1335,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 5.975, "y": -11.3 }
       ],
       "sourcePort": "C_ADC_AVDD.pin2",
-      "sourceTraceId": "source_trace_369",
+      "sourceTraceId": "source_trace_372",
       "sourceTraceKey": "[[\"C_ADC_AVDD.pin2\"],[\"GND\"],2,null]"
     },
     {
@@ -1345,7 +1345,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -0.45, "y": -8.4 }
       ],
       "sourcePort": "C_USB_VDD.pin2",
-      "sourceTraceId": "source_trace_371",
+      "sourceTraceId": "source_trace_374",
       "sourceTraceKey": "[[\"C_USB_VDD.pin2\"],[\"GND\"],2,null]"
     },
     {
@@ -1355,7 +1355,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 2.15, "y": -20.7 }
       ],
       "sourcePort": "C_DVDD23.pin2",
-      "sourceTraceId": "source_trace_373",
+      "sourceTraceId": "source_trace_376",
       "sourceTraceKey": "[[\"C_DVDD23.pin2\"],[\"GND\"],2,null]"
     },
     {
@@ -1365,7 +1365,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -0.45, "y": -8.4 }
       ],
       "sourcePort": "C_DVDD50.pin2",
-      "sourceTraceId": "source_trace_375",
+      "sourceTraceId": "source_trace_378",
       "sourceTraceKey": "[[\"C_DVDD50.pin2\"],[\"GND\"],2,null]"
     },
     {
@@ -1375,7 +1375,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 3.56, "y": -7.979976 }
       ],
       "sourcePort": "C_VREG_IN.pin2",
-      "sourceTraceId": "source_trace_377",
+      "sourceTraceId": "source_trace_380",
       "sourceTraceKey": "[[\"C_VREG_IN.pin2\"],[\"GND\"],2,null]"
     },
     {
@@ -1386,7 +1386,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 3.56, "y": -7.979976 }
       ],
       "sourcePort": "C_VREG_OUT.pin2",
-      "sourceTraceId": "source_trace_379",
+      "sourceTraceId": "source_trace_382",
       "sourceTraceKey": "[[\"C_VREG_OUT.pin2\"],[\"GND\"],2,null]"
     },
     {
@@ -1396,7 +1396,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -5.35, "y": -20.949998 }
       ],
       "sourcePort": "C_MCU_BULK.pin2",
-      "sourceTraceId": "source_trace_381",
+      "sourceTraceId": "source_trace_384",
       "sourceTraceKey": "[[\"C_MCU_BULK.pin2\"],[\"GND\"],2,null]"
     },
     {
@@ -1405,7 +1405,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 8.7, "y": -26 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 9.55, "y": -26 }
       ],
-      "sourceTraceId": "source_trace_383",
+      "sourceTraceId": "source_trace_386",
       "sourceTraceKey": "[[\"C_MCU_RUN.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -1414,7 +1414,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -4.200024, "y": -23.2 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -5.050024, "y": -23.2 }
       ],
-      "sourceTraceId": "source_trace_387",
+      "sourceTraceId": "source_trace_390",
       "sourceTraceKey": "[[\"C_XIN.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -1423,7 +1423,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 4.200024, "y": -25.2 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 5.150024, "y": -25.2 }
       ],
-      "sourceTraceId": "source_trace_389",
+      "sourceTraceId": "source_trace_392",
       "sourceTraceKey": "[[\"C_XOUT.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -1432,7 +1432,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 22.249938, "y": -16, "width": 0.2, "layer": "top" },
         { "route_type": "wire", "x": 22.249938, "y": -14.8, "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_435",
+      "sourceTraceId": "source_trace_438",
       "sourceTraceKey": "[[\"LED_POWER.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -1441,7 +1441,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 25.749998, "y": -16, "width": 0.2, "layer": "top" },
         { "route_type": "wire", "x": 25.749998, "y": -14.8, "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_439",
+      "sourceTraceId": "source_trace_442",
       "sourceTraceKey": "[[\"LED_RUN.pin1\"],[\"GND\"],null,null]"
     },
     {
@@ -1450,7 +1450,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 29.249938, "y": -16 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 28.399938, "y": -16 }
       ],
-      "sourceTraceId": "source_trace_443",
+      "sourceTraceId": "source_trace_446",
       "sourceTraceKey": "[[\"LED_FAULT.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -1459,7 +1459,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 10.5, "y": -28.5 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 11.65, "y": -27.5 }
       ],
-      "sourceTraceId": "source_trace_449",
+      "sourceTraceId": "source_trace_452",
       "sourceTraceKey": "[[\"TP_GND.pin1\"],[\"GND\"],null,null]"
     },
     {
@@ -1474,7 +1474,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -1.135, "y": -4.665 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -1.135, "y": 0.430092 }
       ],
-      "sourceTraceId": "source_trace_350",
+      "sourceTraceId": "source_trace_353",
       "sourceTraceKey": "[[\"U_FLASH.pin7\"],[\"QSPI_SD3\"],null,null]"
     },
     {
@@ -1486,7 +1486,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "via", "from_layer": "top", "to_layer": "bottom", "x": -0.534998, "y": -12.55 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -0.534998, "y": -12.55 }
       ],
-      "sourceTraceId": "source_trace_339",
+      "sourceTraceId": "source_trace_342",
       "sourceTraceKey": "[[\"U_MCU.pin52\"],[\"QSPI_SCLK\"],null,null]"
     },
     {
@@ -1498,7 +1498,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "via", "from_layer": "top", "to_layer": "bottom", "x": -1.35, "y": -12.55 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -1.35, "y": -12.55 }
       ],
-      "sourceTraceId": "source_trace_340",
+      "sourceTraceId": "source_trace_343",
       "sourceTraceKey": "[[\"U_MCU.pin53\"],[\"QSPI_SD0\"],null,null]"
     },
     {
@@ -1510,7 +1510,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "via", "from_layer": "top", "to_layer": "bottom", "x": -2.15, "y": -12.55 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -2.15, "y": -12.55 }
       ],
-      "sourceTraceId": "source_trace_341",
+      "sourceTraceId": "source_trace_344",
       "sourceTraceKey": "[[\"U_MCU.pin54\"],[\"QSPI_SD2\"],null,null]"
     },
     {
@@ -1522,7 +1522,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -2.405, "y": -6.655000000000001 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -2.405, "y": -6.630092 }
       ],
-      "sourceTraceId": "source_trace_344",
+      "sourceTraceId": "source_trace_347",
       "sourceTraceKey": "[[\"U_FLASH.pin1\"],[\"QSPI_SS\"],null,null]"
     },
     {
@@ -1534,7 +1534,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -2.3999999999999995, "y": -6.625 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -2.405, "y": -6.630092 }
       ],
-      "sourceTraceId": "source_trace_405",
+      "sourceTraceId": "source_trace_408",
       "sourceTraceKey": "[[\"R_FLASH_CS.pin2\"],[\"QSPI_SS\"],null,null]"
     },
     {
@@ -1545,7 +1545,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -1.135, "y": -8.66 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -1.135, "y": -6.630092 }
       ],
-      "sourceTraceId": "source_trace_345",
+      "sourceTraceId": "source_trace_348",
       "sourceTraceKey": "[[\"U_FLASH.pin2\"],[\"QSPI_SD1\"],null,null]"
     },
     {
@@ -1567,7 +1567,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 0.135, "y": -7.93 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 0.135, "y": -6.630092 }
       ],
-      "sourceTraceId": "source_trace_346",
+      "sourceTraceId": "source_trace_349",
       "sourceTraceKey": "[[\"U_FLASH.pin3\"],[\"QSPI_SD2\"],null,null]"
     },
     {
@@ -1587,7 +1587,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 0.135, "y": -0.48499999999999965 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 0.135, "y": 0.430092 }
       ],
-      "sourceTraceId": "source_trace_349",
+      "sourceTraceId": "source_trace_352",
       "sourceTraceKey": "[[\"U_FLASH.pin6\"],[\"QSPI_SCLK\"],null,null]"
     },
     {
@@ -1613,7 +1613,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 1.405, "y": -1.05 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 1.405, "y": 0.430092 }
       ],
-      "sourceTraceId": "source_trace_348",
+      "sourceTraceId": "source_trace_351",
       "sourceTraceKey": "[[\"U_FLASH.pin5\"],[\"QSPI_SD0\"],null,null]"
     },
     {
@@ -1647,7 +1647,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -4.8, "y": -14.2 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -5.1, "y": -14.2 }
       ],
-      "sourceTraceId": "source_trace_153",
+      "sourceTraceId": "source_trace_156",
       "sourceTraceKey": "[[\"U_DRIVER.pin14\"],[\"DRIVER_FAULT\"],null,null]"
     },
     {
@@ -1666,7 +1666,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 16.7, "y": -18 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 17.7, "y": -19 }
       ],
-      "sourceTraceId": "source_trace_409",
+      "sourceTraceId": "source_trace_412",
       "sourceTraceKey": "[[\"R_DRIVER_FAULT.pin2\"],[\"DRIVER_FAULT\"],null,null]"
     },
     {
@@ -1694,7 +1694,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 14.8, "y": -22.5 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 15.3, "y": -23 }
       ],
-      "sourceTraceId": "source_trace_430",
+      "sourceTraceId": "source_trace_433",
       "sourceTraceKey": "[[\"C_PROGRAM_SENSE.pin1\"],[\"PROGRAM_VBUS_SENSE\"],null,null]"
     },
     {
@@ -1742,7 +1742,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -11.9, "y": -24.2 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -12.7, "y": -25 }
       ],
-      "sourceTraceId": "source_trace_428",
+      "sourceTraceId": "source_trace_431",
       "sourceTraceKey": "[[\"C_PD_ADC.pin1\"],[\"INPUT_VOLTAGE_ADC\"],null,null]"
     },
     {
@@ -1767,7 +1767,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 18.9, "y": -14.6 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 19.3, "y": -15 }
       ],
-      "sourceTraceId": "source_trace_426",
+      "sourceTraceId": "source_trace_429",
       "sourceTraceKey": "[[\"C_V_ADC.pin1\"],[\"OUTPUT_VOLTAGE_ADC\"],null,null]"
     },
     {
@@ -1796,7 +1796,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 5.8, "y": -18.5 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 5.4, "y": -18.1 }
       ],
-      "sourceTraceId": "source_trace_406",
+      "sourceTraceId": "source_trace_409",
       "sourceTraceKey": "[[\"R_KILL_DRIVE.pin1\"],[\"MCU_DRIVER_PERMISSION\"],null,null]"
     },
     {
@@ -1818,7 +1818,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 21.6, "y": 5.2, "width": 0.2, "layer": "top" },
         { "route_type": "wire", "x": 21.646636, "y": 6, "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_528",
+      "sourceTraceId": "source_trace_531",
       "sourceTraceKey": "[[\"R_HOT_SERIES.pin1\"],[\"HOT_DATA_MCU\"],null,null]"
     },
     {
@@ -1829,7 +1829,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -0.6, "y": 14.5 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -3.6, "y": 14.5 }
       ],
-      "sourceTraceId": "source_trace_213",
+      "sourceTraceId": "source_trace_216",
       "sourceTraceKey": "[[\"C_DRIVER_EN.pin1\"],[\"DRIVER_ENABLE\"],null,null]"
     },
     {
@@ -1846,7 +1846,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -2.4, "y": 12.8 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -2.3999952, "y": 12.750062 }
       ],
-      "sourceTraceId": "source_trace_140",
+      "sourceTraceId": "source_trace_143",
       "sourceTraceKey": "[[\"U_DRIVER.pin1\"],[\"DRIVER_ENABLE\"],null,null]"
     },
     {
@@ -1858,7 +1858,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 3.3, "y": -0.4 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 3.3, "y": -1 }
       ],
-      "sourceTraceId": "source_trace_213",
+      "sourceTraceId": "source_trace_216",
       "sourceTraceKey": "[[\"C_DRIVER_EN.pin1\"],[\"DRIVER_ENABLE\"],null,null]"
     },
     {
@@ -1876,7 +1876,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 11, "y": -6.8 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 10.99, "y": -6.8 }
       ],
-      "sourceTraceId": "source_trace_213",
+      "sourceTraceId": "source_trace_216",
       "sourceTraceKey": "[[\"C_DRIVER_EN.pin1\"],[\"DRIVER_ENABLE\"],null,null]"
     },
     {
@@ -1895,7 +1895,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 15.2, "y": -11 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 15.246636, "y": -11 }
       ],
-      "sourceTraceId": "source_trace_412",
+      "sourceTraceId": "source_trace_415",
       "sourceTraceKey": "[[\"R_V_ADC_TOP.pin1\"],[\"TEC_POS\"],null,null]"
     },
     {
@@ -1923,7 +1923,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -20.15, "y": -12.6, "width": 0.2, "layer": "top" },
         { "route_type": "wire", "x": -21, "y": -11.9, "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_282",
+      "sourceTraceId": "source_trace_285",
       "sourceTraceKey": "[[\"C_AUX_HF.pin1\"],[\"VBUS_FUSED\"],null,null]"
     },
     {
@@ -1965,7 +1965,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 7.2, "y": -23 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 7.246636, "y": -23 }
       ],
-      "sourceTraceId": "source_trace_237",
+      "sourceTraceId": "source_trace_240",
       "sourceTraceKey": "[[\"C_PROGRAM_IN.pin1\"],[\"PROGRAM_VBUS\"],null,null]"
     },
     {
@@ -2000,7 +2000,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.6, "layer": "top", "x": -20.8, "y": -25 },
         { "route_type": "wire", "width": 0.6, "layer": "top", "x": -20.753364, "y": -25 }
       ],
-      "sourceTraceId": "source_trace_416",
+      "sourceTraceId": "source_trace_419",
       "sourceTraceKey": "[[\"R_PD_ADC_TOP.pin1\"],[\"VBUS_QUALIFIED\"],null,null]"
     },
     {
@@ -2018,7 +2018,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 21.2, "y": -19, "layer": "bottom", "width": 0.6 },
         { "route_type": "wire", "x": 21.2, "y": -19, "layer": "bottom", "width": 0.2 }
       ],
-      "sourceTraceId": "source_trace_644",
+      "sourceTraceId": "source_trace_647",
       "sourceTraceKey": "[[\"C_EN_SENSE.pin1\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -2032,7 +2032,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 14.9, "y": -19.6, "width": 0.2, "layer": "bottom" },
         { "route_type": "wire", "x": 14.3, "y": -19, "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_644",
+      "sourceTraceId": "source_trace_647",
       "sourceTraceKey": "[[\"C_EN_SENSE.pin1\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -2064,7 +2064,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.6, "layer": "top", "x": 11.246636, "y": -26 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 11.246636, "y": -26 }
       ],
-      "sourceTraceId": "source_trace_394",
+      "sourceTraceId": "source_trace_397",
       "sourceTraceKey": "[[\"R_RUN.pin1\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -2089,7 +2089,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.6, "layer": "top", "x": 4.445, "y": -15.999871 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 4.445, "y": -15.999871 }
       ],
-      "sourceTraceId": "source_trace_644",
+      "sourceTraceId": "source_trace_647",
       "sourceTraceKey": "[[\"C_EN_SENSE.pin1\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -2113,7 +2113,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.6, "layer": "top", "x": 4.445, "y": -12.399929 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 4.445, "y": -12.399929 }
       ],
-      "sourceTraceId": "source_trace_644",
+      "sourceTraceId": "source_trace_647",
       "sourceTraceKey": "[[\"C_EN_SENSE.pin1\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -2126,7 +2126,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.6, "layer": "top", "x": 3.56, "y": -10.230024 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 3.56, "y": -10.230024 }
       ],
-      "sourceTraceId": "source_trace_305",
+      "sourceTraceId": "source_trace_308",
       "sourceTraceKey": "[[\"U_MCU.pin42\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -2192,7 +2192,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -4.725, "y": -12.175 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -4.725, "y": -12.399929 }
       ],
-      "sourceTraceId": "source_trace_644",
+      "sourceTraceId": "source_trace_647",
       "sourceTraceKey": "[[\"C_EN_SENSE.pin1\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -2204,7 +2204,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.4, "layer": "top", "x": -9.253364, "y": -10.5 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -9.253364, "y": -10.5 }
       ],
-      "sourceTraceId": "source_trace_392",
+      "sourceTraceId": "source_trace_395",
       "sourceTraceKey": "[[\"R_SDA.pin1\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -2223,7 +2223,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.6, "layer": "top", "x": -9.253364, "y": -8 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -9.253364, "y": -8 }
       ],
-      "sourceTraceId": "source_trace_390",
+      "sourceTraceId": "source_trace_393",
       "sourceTraceKey": "[[\"R_SCL.pin1\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -2238,7 +2238,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.6, "layer": "top", "x": -8.9, "y": -18.149976 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -8.9, "y": -18.149976 }
       ],
-      "sourceTraceId": "source_trace_448",
+      "sourceTraceId": "source_trace_451",
       "sourceTraceKey": "[[\"TP_3V3.pin1\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -2253,7 +2253,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.4, "layer": "top", "x": -5.35, "y": -17.800002 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -5.35, "y": -17.800002 }
       ],
-      "sourceTraceId": "source_trace_644",
+      "sourceTraceId": "source_trace_647",
       "sourceTraceKey": "[[\"C_EN_SENSE.pin1\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -2289,7 +2289,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.6, "layer": "top", "x": -2.405, "y": 0.430092 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -2.405, "y": 0.430092 }
       ],
-      "sourceTraceId": "source_trace_390",
+      "sourceTraceId": "source_trace_393",
       "sourceTraceKey": "[[\"R_SCL.pin1\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -2300,7 +2300,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -3.253364, "y": 1.278456 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -3.253364, "y": 3.7 }
       ],
-      "sourceTraceId": "source_trace_404",
+      "sourceTraceId": "source_trace_407",
       "sourceTraceKey": "[[\"R_FLASH_CS.pin1\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -2322,7 +2322,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -1.0499999999999998, "y": 9.9 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -1.0499999999999998, "y": 8.5 }
       ],
-      "sourceTraceId": "source_trace_143",
+      "sourceTraceId": "source_trace_146",
       "sourceTraceKey": "[[\"U_DRIVER.pin4\"],[\"I2C_SDA\"],null,null]"
     },
     {
@@ -2342,7 +2342,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": -2.65, "y": 11 },
         { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": -2.65, "y": 6.7 }
       ],
-      "sourceTraceId": "source_trace_142",
+      "sourceTraceId": "source_trace_145",
       "sourceTraceKey": "[[\"U_DRIVER.pin3\"],[\"I2C_SCL\"],null,null]"
     },
     {
@@ -2352,7 +2352,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 2.4000000000000004, "y": 12.25 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 1.7750000000000004, "y": 12.25 }
       ],
-      "sourceTraceId": "source_trace_155",
+      "sourceTraceId": "source_trace_158",
       "sourceTraceKey": "[[\"U_DRIVER.pin16\"],[\"DRIVER_CURRENT_MONITOR\"],null,null]"
     },
     {
@@ -2363,7 +2363,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "via", "from_layer": "top", "to_layer": "bottom", "x": -32.35, "y": -1.2672256153846106 },
         { "route_type": "wire", "width": 0.6, "layer": "bottom", "x": -32.35, "y": -1.2672256153846106 }
       ],
-      "sourceTraceId": "source_trace_470",
+      "sourceTraceId": "source_trace_473",
       "sourceTraceKey": "[[\"C_FAN_IN.pin1\"],[\"VBUS_QUALIFIED\"],null,null]"
     },
     {
@@ -2385,7 +2385,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 6.5, "y": 0.45 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 6.5, "y": 0.4 }
       ],
-      "sourceTraceId": "source_trace_410",
+      "sourceTraceId": "source_trace_413",
       "sourceTraceKey": "[[\"R_I_ADC.pin1\"],[\"DRIVER_CURRENT_MONITOR\"],null,null]"
     },
     {
@@ -2403,7 +2403,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 7.75, "y": -13.3 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 8.85, "y": -14.4 }
       ],
-      "sourceTraceId": "source_trace_410",
+      "sourceTraceId": "source_trace_413",
       "sourceTraceKey": "[[\"R_I_ADC.pin1\"],[\"DRIVER_CURRENT_MONITOR\"],null,null]"
     },
     {
@@ -2418,7 +2418,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 8.25, "y": -18.25 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 7.85, "y": -18.25 }
       ],
-      "sourceTraceId": "source_trace_410",
+      "sourceTraceId": "source_trace_413",
       "sourceTraceKey": "[[\"R_I_ADC.pin1\"],[\"DRIVER_CURRENT_MONITOR\"],null,null]"
     },
     {
@@ -2429,7 +2429,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 7.75, "y": -18.95 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 7.746636, "y": -19 }
       ],
-      "sourceTraceId": "source_trace_410",
+      "sourceTraceId": "source_trace_413",
       "sourceTraceKey": "[[\"R_I_ADC.pin1\"],[\"DRIVER_CURRENT_MONITOR\"],null,null]"
     },
     {
@@ -2438,7 +2438,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -11.05, "y": -6.7, "width": 0.2, "layer": "top" },
         { "route_type": "wire", "x": -11, "y": -7.8, "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_451",
+      "sourceTraceId": "source_trace_454",
       "sourceTraceKey": "[[\"TP_SCL.pin1\"],[\"I2C_SCL\"],null,null]"
     },
     {
@@ -2491,7 +2491,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -10.35, "y": -10.05 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -11, "y": -10.7 }
       ],
-      "sourceTraceId": "source_trace_452",
+      "sourceTraceId": "source_trace_455",
       "sourceTraceKey": "[[\"TP_SDA.pin1\"],[\"I2C_SDA\"],null,null]"
     },
     {
@@ -2507,7 +2507,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -15.7, "y": -2.4, "width": 0.6, "layer": "inner2" },
         { "route_type": "wire", "x": -15.7, "y": -17, "width": 0.6, "layer": "inner2" }
       ],
-      "sourceTraceId": "source_trace_504",
+      "sourceTraceId": "source_trace_507",
       "sourceTraceKey": "[[\"U_FAN.pin4\",\"U_FAN.pin5\"],[],null,null]"
     },
     {
@@ -2520,7 +2520,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "via", "from_layer": "top", "to_layer": "bottom", "x": -2.5, "y": -13.7 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -2.5, "y": -13.7 }
       ],
-      "sourceTraceId": "source_trace_315",
+      "sourceTraceId": "source_trace_318",
       "sourceTraceKey": "[[\"U_MCU.pin2\"],[\"I2C_SDA\"],null,null]"
     },
     {
@@ -2531,7 +2531,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "via", "from_layer": "top", "to_layer": "bottom", "x": -6.175, "y": -13.2 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -6.175, "y": -13.2 }
       ],
-      "sourceTraceId": "source_trace_316",
+      "sourceTraceId": "source_trace_319",
       "sourceTraceKey": "[[\"U_MCU.pin3\"],[\"I2C_SCL\"],null,null]"
     },
     {
@@ -2544,7 +2544,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "via", "from_layer": "top", "to_layer": "bottom", "x": -2.5, "y": -14.5 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -2.5, "y": -14.5 }
       ],
-      "sourceTraceId": "source_trace_319",
+      "sourceTraceId": "source_trace_322",
       "sourceTraceKey": "[[\"U_MCU.pin8\"],[\"LED_RUN_DRIVE\"],null,null]"
     },
     {
@@ -2556,7 +2556,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "via", "from_layer": "top", "to_layer": "bottom", "x": -2.299999999999999, "y": -15.475 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -2.299999999999999, "y": -15.475 }
       ],
-      "sourceTraceId": "source_trace_320",
+      "sourceTraceId": "source_trace_323",
       "sourceTraceKey": "[[\"U_MCU.pin9\"],[\"LED_FAULT_DRIVE\"],null,null]"
     },
     {
@@ -2569,7 +2569,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "via", "from_layer": "top", "to_layer": "bottom", "x": 4.350000000000001, "y": -14.5 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 4.350000000000001, "y": -14.5 }
       ],
-      "sourceTraceId": "source_trace_332",
+      "sourceTraceId": "source_trace_335",
       "sourceTraceKey": "[[\"U_MCU.pin38\"],[\"OUTPUT_CURRENT_ADC\"],null,null]"
     },
     {
@@ -2583,7 +2583,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "via", "from_layer": "top", "to_layer": "bottom", "x": 1.375, "y": -9.7 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 1.375, "y": -9.7 }
       ],
-      "sourceTraceId": "source_trace_314",
+      "sourceTraceId": "source_trace_317",
       "sourceTraceKey": "[[\"U_MCU.pin45\"],[\"RP_CORE_1V1\"],null,null]"
     },
     {
@@ -2599,7 +2599,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "via", "from_layer": "top", "to_layer": "bottom", "x": 1, "y": -10.45 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 1, "y": -10.45 }
       ],
-      "sourceTraceId": "source_trace_308",
+      "sourceTraceId": "source_trace_311",
       "sourceTraceKey": "[[\"U_MCU.pin48\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -2612,7 +2612,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "via", "from_layer": "top", "to_layer": "bottom", "x": 1.65, "y": -19.85 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 1.65, "y": -19.85 }
       ],
-      "sourceTraceId": "source_trace_312",
+      "sourceTraceId": "source_trace_315",
       "sourceTraceKey": "[[\"U_MCU.pin23\"],[\"RP_CORE_1V1\"],null,null]"
     },
     {
@@ -2626,7 +2626,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "via", "from_layer": "top", "to_layer": "bottom", "x": -1.06, "y": -9.625 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -1.06, "y": -9.625 }
       ],
-      "sourceTraceId": "source_trace_313",
+      "sourceTraceId": "source_trace_316",
       "sourceTraceKey": "[[\"U_MCU.pin50\"],[\"RP_CORE_1V1\"],null,null]"
     },
     {
@@ -2640,7 +2640,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "via", "from_layer": "top", "to_layer": "bottom", "x": -0.125, "y": -17.5 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -0.125, "y": -17.5 }
       ],
-      "sourceTraceId": "source_trace_303",
+      "sourceTraceId": "source_trace_306",
       "sourceTraceKey": "[[\"U_MCU.pin22\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -2649,7 +2649,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": 1.375, "y": -9.7 },
         { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": -1.06, "y": -9.625 }
       ],
-      "sourceTraceId": "source_trace_312",
+      "sourceTraceId": "source_trace_315",
       "sourceTraceKey": "[[\"U_MCU.pin23\"],[\"RP_CORE_1V1\"],null,null]"
     },
     {
@@ -2661,7 +2661,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": -0.95, "y": -19.85 },
         { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": 1.65, "y": -19.85 }
       ],
-      "sourceTraceId": "source_trace_312",
+      "sourceTraceId": "source_trace_315",
       "sourceTraceKey": "[[\"U_MCU.pin23\"],[\"RP_CORE_1V1\"],null,null]"
     },
     {
@@ -2678,7 +2678,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -10.45, "y": -7.25 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -11, "y": -7.8 }
       ],
-      "sourceTraceId": "source_trace_451",
+      "sourceTraceId": "source_trace_454",
       "sourceTraceKey": "[[\"TP_SCL.pin1\"],[\"I2C_SCL\"],null,null]"
     },
     {
@@ -2700,7 +2700,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -11, "y": -12.3 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -11, "y": -10.7 }
       ],
-      "sourceTraceId": "source_trace_452",
+      "sourceTraceId": "source_trace_455",
       "sourceTraceKey": "[[\"TP_SDA.pin1\"],[\"I2C_SDA\"],null,null]"
     },
     {
@@ -2715,7 +2715,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 11.1, "y": -18.8 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 11.3, "y": -19 }
       ],
-      "sourceTraceId": "source_trace_424",
+      "sourceTraceId": "source_trace_427",
       "sourceTraceKey": "[[\"C_I_ADC.pin1\"],[\"OUTPUT_CURRENT_ADC\"],null,null]"
     },
     {
@@ -2762,7 +2762,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 23.9, "y": -19.6, "width": 0.2, "layer": "bottom" },
         { "route_type": "wire", "x": 24.7, "y": -19, "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_436",
+      "sourceTraceId": "source_trace_439",
       "sourceTraceKey": "[[\"R_LED_RUN.pin1\"],[\"LED_RUN_DRIVE\"],null,null]"
     },
     {
@@ -2788,7 +2788,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 28.2, "y": -19.6, "width": 0.2, "layer": "bottom" },
         { "route_type": "wire", "x": 28.2, "y": -19, "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_440",
+      "sourceTraceId": "source_trace_443",
       "sourceTraceKey": "[[\"R_LED_FAULT.pin1\"],[\"LED_FAULT_DRIVE\"],null,null]"
     },
     {
@@ -2799,7 +2799,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -5.55, "y": 19, "width": 0.22, "layer": "top" },
         { "route_type": "wire", "x": -5.55, "y": 22.4, "width": 0.22, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_84",
+      "sourceTraceId": "source_trace_87",
       "sourceTraceKey": "[[\"L_OUT.pin1\",\"U_DRIVER.pin8\"],[],null,null]"
     },
     {
@@ -2810,7 +2810,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 5.55, "y": 19, "width": 0.22, "layer": "top" },
         { "route_type": "wire", "x": 5.55, "y": 22.4, "width": 0.22, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_85",
+      "sourceTraceId": "source_trace_88",
       "sourceTraceKey": "[[\"L_OUT.pin2\",\"U_DRIVER.pin10\"],[],null,null]"
     },
     {
@@ -2820,7 +2820,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -1.040003, "y": 9.6, "width": 0.22, "layer": "top" },
         { "route_type": "wire", "x": -1.3999999999999997, "y": 8.799999999999999, "width": 0.22, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_86",
+      "sourceTraceId": "source_trace_89",
       "sourceTraceKey": "[[\"C_DRIVER_INPUT_HF.pin1\",\"U_DRIVER.pin7\"],[],4,null]"
     },
     {
@@ -2830,7 +2830,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 1.040003, "y": 9.6, "width": 0.22, "layer": "top" },
         { "route_type": "wire", "x": 1.4000000000000001, "y": 8.799999999999999, "width": 0.22, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_87",
+      "sourceTraceId": "source_trace_90",
       "sourceTraceKey": "[[\"C_DRIVER_OUTPUT_HF.pin1\",\"U_DRIVER.pin11\"],[],4,null]"
     },
     {
@@ -2842,7 +2842,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 9.432604, "y": 7.95, "width": 1, "layer": "top" },
         { "route_type": "wire", "x": 10.5, "y": 9.017396, "width": 1, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_88",
+      "sourceTraceId": "source_trace_91",
       "sourceTraceKey": "[[\"C_DRIVER_OUT1.pin1\",\"C_DRIVER_OUTPUT_HF.pin1\"],[],11,null]"
     },
     {
@@ -2853,7 +2853,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -2.7, "y": 14.3, "width": 0.2, "layer": "top" },
         { "route_type": "wire", "x": -2.7, "y": 14.9, "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_89",
+      "sourceTraceId": "source_trace_92",
       "sourceTraceKey": "[[\"C_DRIVER_BOOT1.pin1\",\"U_DRIVER.pin20\"],[],null,null]"
     },
     {
@@ -2864,7 +2864,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 2.7, "y": 14.3, "width": 0.2, "layer": "top" },
         { "route_type": "wire", "x": 2.7, "y": 14.9, "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_90",
+      "sourceTraceId": "source_trace_93",
       "sourceTraceKey": "[[\"C_DRIVER_BOOT2.pin1\",\"U_DRIVER.pin19\"],[],null,null]"
     },
     {
@@ -2874,7 +2874,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -0.539877, "y": 14.2, "width": 0.2, "layer": "top" },
         { "route_type": "wire", "x": -1.3, "y": 14.9, "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_91",
+      "sourceTraceId": "source_trace_94",
       "sourceTraceKey": "[[\"C_DRIVER_BOOT1.pin2\",\"U_DRIVER.pin8\"],[],null,null]"
     },
     {
@@ -2884,7 +2884,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 0.540131, "y": 14.2, "width": 0.2, "layer": "top" },
         { "route_type": "wire", "x": 1.3, "y": 14.9, "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_92",
+      "sourceTraceId": "source_trace_95",
       "sourceTraceKey": "[[\"C_DRIVER_BOOT2.pin2\",\"U_DRIVER.pin10\"],[],null,null]"
     },
     {
@@ -2893,7 +2893,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 2.1650071000000004, "y": 13.395756381923928, "width": 0.25, "layer": "top" },
         { "route_type": "wire", "x": 4.600002, "y": 13.8, "width": 0.25, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_93",
+      "sourceTraceId": "source_trace_96",
       "sourceTraceKey": "[[\"C_DRIVER_VCC.pin1\",\"U_DRIVER.pin18\"],[],3,null]"
     },
     {
@@ -2902,7 +2902,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 4.600002, "y": 13.8, "width": 0.4, "layer": "top" },
         { "route_type": "wire", "x": 4.8999999999999995, "y": 11.6, "width": 0.4, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_94",
+      "sourceTraceId": "source_trace_97",
       "sourceTraceKey": "[[\"C_DRIVER_VCC.pin1\",\"C_DRIVER_VCC_HF.pin1\"],[],3,null]"
     },
     {
@@ -2921,7 +2921,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 9.2, "y": 2.8, "width": 0.2, "layer": "top" },
         { "route_type": "wire", "x": 8, "y": 2.799976, "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_95",
+      "sourceTraceId": "source_trace_98",
       "sourceTraceKey": "[[\"C_CURRENT_FILTER.pin1\",\"U_DRIVER.pin12\"],[],null,null]"
     },
     {
@@ -2938,7 +2938,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 6.15, "y": 4.15, "width": 0.2, "layer": "top" },
         { "route_type": "wire", "x": 8, "y": 4.200024, "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_96",
+      "sourceTraceId": "source_trace_99",
       "sourceTraceKey": "[[\"C_CURRENT_FILTER.pin2\",\"U_DRIVER.pin13\"],[],null,null]"
     },
     {
@@ -2955,7 +2955,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 9.2, "y": 2.8, "width": 0.2, "layer": "top" },
         { "route_type": "wire", "x": 8, "y": 2.799976, "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_97",
+      "sourceTraceId": "source_trace_100",
       "sourceTraceKey": "[[\"C_CURRENT_FILTER.pin1\",\"R_ISP_FILTER.pin2\"],[],null,null]"
     },
     {
@@ -2966,7 +2966,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 5.2, "y": 4.200024, "width": 0.2, "layer": "top" },
         { "route_type": "wire", "x": 8, "y": 4.200024, "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_98",
+      "sourceTraceId": "source_trace_101",
       "sourceTraceKey": "[[\"C_CURRENT_FILTER.pin2\",\"R_ISN_FILTER.pin2\"],[],null,null]"
     },
     {
@@ -2988,7 +2988,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 3.6, "y": 10, "width": 0.2, "layer": "top" },
         { "route_type": "wire", "x": 4.546636, "y": 10, "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_99",
+      "sourceTraceId": "source_trace_102",
       "sourceTraceKey": "[[\"R_ISP_FILTER.pin1\",\"R_SENSE.pin1\"],[],null,null]"
     },
     {
@@ -3006,7 +3006,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 8.5, "y": 5.5, "width": 0.2, "layer": "top" },
         { "route_type": "wire", "x": 5.753364, "y": 5.5, "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_100",
+      "sourceTraceId": "source_trace_103",
       "sourceTraceKey": "[[\"R_ISN_FILTER.pin1\",\"R_SENSE.pin2\"],[],null,null]"
     },
     {
@@ -3028,7 +3028,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 14.4, "y": 18, "width": 0.2, "layer": "top" },
         { "route_type": "wire", "x": 15.446636, "y": 18, "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_101",
+      "sourceTraceId": "source_trace_104",
       "sourceTraceKey": "[[\"R_DRIVER_FSW.pin1\",\"U_DRIVER.pin6\"],[],null,null]"
     },
     {
@@ -3044,7 +3044,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 7.8, "y": 18.8, "width": 0.2, "layer": "top" },
         { "route_type": "wire", "x": 8.746636, "y": 18.8, "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_102",
+      "sourceTraceId": "source_trace_105",
       "sourceTraceKey": "[[\"R_COMP.pin1\",\"U_DRIVER.pin15\"],[],null,null]"
     },
     {
@@ -3053,7 +3053,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 10.253364, "y": 18.8, "width": 0.2, "layer": "top" },
         { "route_type": "wire", "x": 11.999976, "y": 18.8, "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_103",
+      "sourceTraceId": "source_trace_106",
       "sourceTraceKey": "[[\"C_COMP_ZERO.pin1\",\"R_COMP.pin2\"],[],null,null]"
     },
     {
@@ -3062,7 +3062,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 8.746636, "y": 18.8, "width": 0.2, "layer": "top" },
         { "route_type": "wire", "x": 8.799976, "y": 16.8, "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_104",
+      "sourceTraceId": "source_trace_107",
       "sourceTraceKey": "[[\"C_COMP_POLE.pin1\",\"R_COMP.pin1\"],[],null,null]"
     },
     {
@@ -3073,7 +3073,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -0.63, "y": 8.1, "width": 0.3, "layer": "top" },
         { "route_type": "wire", "x": -1.4000000000000001, "y": 7.3999999999999995, "width": 0.3, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_105",
+      "sourceTraceId": "source_trace_108",
       "sourceTraceKey": "[[\"C_DRIVER_INPUT_HF.pin2\",\"U_DRIVER.pin9\"],[],5.1,null]"
     },
     {
@@ -3084,7 +3084,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 0.63, "y": 8.1, "width": 0.3, "layer": "top" },
         { "route_type": "wire", "x": 1.3999999999999997, "y": 7.3999999999999995, "width": 0.3, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_106",
+      "sourceTraceId": "source_trace_109",
       "sourceTraceKey": "[[\"C_DRIVER_OUTPUT_HF.pin2\",\"U_DRIVER.pin9\"],[],5.1,null]"
     },
     {
@@ -3094,7 +3094,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 10.25, "y": 16.8, "width": 0.25, "layer": "top" },
         { "route_type": "wire", "x": 6.6, "y": 13.8, "width": 0.25, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_107",
+      "sourceTraceId": "source_trace_110",
       "sourceTraceKey": "[[\"C_COMP_POLE.pin2\",\"C_DRIVER_VCC.pin2\"],[],5,null]"
     },
     {
@@ -3105,7 +3105,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 10.200024, "y": 17.4, "width": 0.25, "layer": "top" },
         { "route_type": "wire", "x": 10.200024, "y": 16.8, "width": 0.25, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_108",
+      "sourceTraceId": "source_trace_111",
       "sourceTraceKey": "[[\"C_COMP_POLE.pin2\",\"C_COMP_ZERO.pin2\"],[],null,null]"
     },
     {
@@ -3116,7 +3116,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 13.400024, "y": 17.1, "width": 0.25, "layer": "top" },
         { "route_type": "wire", "x": 13.400024, "y": 18.8, "width": 0.25, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_108",
+      "sourceTraceId": "source_trace_111",
       "sourceTraceKey": "[[\"C_COMP_POLE.pin2\",\"C_COMP_ZERO.pin2\"],[],null,null]"
     },
     {
@@ -3128,7 +3128,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 5.8, "y": 10.8, "width": 0.2, "layer": "top" },
         { "route_type": "wire", "x": 6.599997999999999, "y": 13.8, "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_110",
+      "sourceTraceId": "source_trace_113",
       "sourceTraceKey": "[[\"C_DRIVER_VCC.pin2\",\"U_DRIVER.pin17\"],[],12,null]"
     },
     {
@@ -3139,7 +3139,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "via", "x": -3.25, "y": 12.25, "from_layer": "top", "to_layer": "bottom" },
         { "route_type": "wire", "x": -3.25, "y": 12.25, "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_111",
+      "sourceTraceId": "source_trace_114",
       "sourceTraceKey": "[[\"U_DRIVER.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -3150,7 +3150,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "via", "x": -3.9, "y": 11, "from_layer": "top", "to_layer": "bottom" },
         { "route_type": "wire", "x": -3.9, "y": 11, "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_112",
+      "sourceTraceId": "source_trace_115",
       "sourceTraceKey": "[[\"U_DRIVER.pin5\"],[\"GND\"],null,null]"
     },
     {
@@ -3161,7 +3161,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "via", "x": -3.4, "y": 13.65, "from_layer": "top", "to_layer": "bottom" },
         { "route_type": "wire", "x": -3.4, "y": 13.65, "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_113",
+      "sourceTraceId": "source_trace_116",
       "sourceTraceKey": "[[\"U_DRIVER.pin21\"],[\"GND\"],null,null]"
     },
     {
@@ -3170,7 +3170,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -29.94996, "y": -1.4490959999999973, "width": 0.4, "layer": "top" },
         { "route_type": "wire", "x": -29, "y": -1.4490959999999973, "width": 0.4, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_504",
+      "sourceTraceId": "source_trace_507",
       "sourceTraceKey": "[[\"U_FAN.pin4\",\"U_FAN.pin5\"],[],null,null]"
     },
     {
@@ -3179,7 +3179,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -34.1, "y": -1.8173959999999951, "width": 0.6, "layer": "top" },
         { "route_type": "wire", "x": -31.5, "y": -1, "width": 0.6, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_505",
+      "sourceTraceId": "source_trace_508",
       "sourceTraceKey": "[[\"C_FAN_IN.pin1\",\"C_FAN_IN_HF.pin1\"],[],3,null]"
     },
     {
@@ -3188,7 +3188,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -31.5, "y": -1, "width": 0.4, "layer": "top" },
         { "route_type": "wire", "x": -29, "y": -1.4490959999999973, "width": 0.4, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_506",
+      "sourceTraceId": "source_trace_509",
       "sourceTraceKey": "[[\"C_FAN_IN_HF.pin1\",\"U_FAN.pin5\"],[],3,null]"
     },
     {
@@ -3197,7 +3197,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -34.1, "y": 1.2173960000000008, "width": 0.6, "layer": "top" },
         { "route_type": "wire", "x": -31.5, "y": 0.4000000000000057, "width": 0.6, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_507",
+      "sourceTraceId": "source_trace_510",
       "sourceTraceKey": "[[\"C_FAN_IN.pin2\",\"C_FAN_IN_HF.pin2\"],[],3,null]"
     },
     {
@@ -3208,7 +3208,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -29, "y": -0.19999999999999574, "width": 0.4, "layer": "top" },
         { "route_type": "wire", "x": -29, "y": 0.849096000000003, "width": 0.4, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_508",
+      "sourceTraceId": "source_trace_511",
       "sourceTraceKey": "[[\"C_FAN_IN_HF.pin2\",\"U_FAN.pin2\"],[],4,null]"
     },
     {
@@ -3217,7 +3217,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -28.05004, "y": 0.849096000000003, "width": 0.25, "layer": "top" },
         { "route_type": "wire", "x": -26.5, "y": 0.5000000000000071, "width": 0.25, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_509",
+      "sourceTraceId": "source_trace_512",
       "sourceTraceKey": "[[\"C_FAN_BOOT.pin1\",\"U_FAN.pin1\"],[],null,null]"
     },
     {
@@ -3226,7 +3226,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -28.05004, "y": -1.4490959999999973, "width": 0.5, "layer": "top" },
         { "route_type": "wire", "x": -26.5, "y": -0.8999999999999986, "width": 0.5, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_510",
+      "sourceTraceId": "source_trace_513",
       "sourceTraceKey": "[[\"C_FAN_BOOT.pin2\",\"U_FAN.pin6\"],[],null,null]"
     },
     {
@@ -3235,7 +3235,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -28.05004, "y": -1.4490959999999973, "width": 0.5, "layer": "top" },
         { "route_type": "wire", "x": -24.3, "y": -1.2999999999999972, "width": 0.5, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_511",
+      "sourceTraceId": "source_trace_514",
       "sourceTraceKey": "[[\"L_FAN.pin1\",\"U_FAN.pin6\"],[],null,null]"
     },
     {
@@ -3244,7 +3244,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -18.3, "y": -1.2999999999999972, "width": 0.9, "layer": "top" },
         { "route_type": "wire", "x": -15.717396, "y": 1.4000000000000057, "width": 0.9, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_512",
+      "sourceTraceId": "source_trace_515",
       "sourceTraceKey": "[[\"C_FAN_OUT1.pin1\",\"L_FAN.pin2\"],[],null,null]"
     },
     {
@@ -3253,7 +3253,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -18.3, "y": -1.2999999999999972, "width": 0.9, "layer": "top" },
         { "route_type": "wire", "x": -15.717396, "y": -3.6999999999999957, "width": 0.9, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_513",
+      "sourceTraceId": "source_trace_516",
       "sourceTraceKey": "[[\"C_FAN_OUT2.pin1\",\"L_FAN.pin2\"],[],null,null]"
     },
     {
@@ -3262,7 +3262,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -12.682604000000001, "y": 1.4000000000000057, "width": 0.9, "layer": "top" },
         { "route_type": "wire", "x": -12.682604000000001, "y": -3.6999999999999957, "width": 0.9, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_514",
+      "sourceTraceId": "source_trace_517",
       "sourceTraceKey": "[[\"C_FAN_OUT1.pin2\",\"C_FAN_OUT2.pin2\"],[],null,null]"
     },
     {
@@ -3271,7 +3271,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -29.94996, "y": 0.849096000000003, "width": 0.2, "layer": "top" },
         { "route_type": "wire", "x": -30.753363999999998, "y": 3.3000000000000043, "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_515",
+      "sourceTraceId": "source_trace_518",
       "sourceTraceKey": "[[\"R_FAN_FB_BOTTOM.pin1\",\"U_FAN.pin3\"],[],null,null]"
     },
     {
@@ -3280,7 +3280,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -32.246635999999995, "y": 3.3000000000000043, "width": 0.2, "layer": "top" },
         { "route_type": "wire", "x": -30.753363999999998, "y": 3.3000000000000043, "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_516",
+      "sourceTraceId": "source_trace_519",
       "sourceTraceKey": "[[\"R_FAN_FB_BOTTOM.pin1\",\"R_FAN_FB_TOP.pin2\"],[],null,null]"
     },
     {
@@ -3289,7 +3289,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -29.246636000000002, "y": 3.3000000000000043, "width": 0.3, "layer": "top" },
         { "route_type": "wire", "x": -29, "y": 0.849096000000003, "width": 0.3, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_517",
+      "sourceTraceId": "source_trace_520",
       "sourceTraceKey": "[[\"R_FAN_FB_BOTTOM.pin2\",\"U_FAN.pin2\"],[],null,null]"
     },
     {
@@ -3306,7 +3306,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -15.717396, "y": 3.4, "width": 0.2, "layer": "top" },
         { "route_type": "wire", "x": -15.717396, "y": 1.4, "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_518",
+      "sourceTraceId": "source_trace_521",
       "sourceTraceKey": "[[\"C_FAN_OUT1.pin1\",\"R_FAN_FB_TOP.pin1\"],[],null,null]"
     },
     {
@@ -3329,7 +3329,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "layer": "bottom", "x": -21.75, "y": -27.9, "width": 0.6 },
         { "route_type": "wire", "layer": "bottom", "x": -19.153, "y": -30.2, "width": 0.6 }
       ],
-      "sourceTraceId": "source_trace_519",
+      "sourceTraceId": "source_trace_522",
       "sourceTraceKey": "[[\"C_FAN_OUT2.pin1\",\"F_FAN.pin1\"],[],null,null]"
     },
     {
@@ -3339,7 +3339,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 20.85, "y": -5.1, "width": 0.6, "layer": "top" },
         { "route_type": "wire", "x": 20.85, "y": -5.1, "width": 0.4, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_537",
+      "sourceTraceId": "source_trace_540",
       "sourceTraceKey": "[[\"R_COLD_PULLUP.pin1\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -3355,7 +3355,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 20.85, "y": -5.1, "width": 0.6, "layer": "bottom" },
         { "route_type": "wire", "x": 20.85, "y": -5.1, "width": 0.4, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_644",
+      "sourceTraceId": "source_trace_647",
       "sourceTraceKey": "[[\"C_EN_SENSE.pin1\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -3364,7 +3364,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 19.7, "y": 3, "layer": "top", "width": 0.3 },
         { "route_type": "wire", "x": 20.8, "y": 3, "layer": "top", "width": 0.3 }
       ],
-      "sourceTraceId": "source_trace_533",
+      "sourceTraceId": "source_trace_536",
       "sourceTraceKey": "[[\"C_HOT_SENSOR.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -3373,7 +3373,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 23.099999999999998, "y": -2, "width": 0.3, "layer": "top" },
         { "route_type": "wire", "x": 23.099999999999998, "y": -3.1, "width": 0.3, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_544",
+      "sourceTraceId": "source_trace_547",
       "sourceTraceKey": "[[\"C_COLD_SENSOR.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -3383,7 +3383,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -10, "y": 5.982604, "width": 0.8, "layer": "top" },
         { "route_type": "wire", "x": -4.3, "y": 5.2, "width": 0.8, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_165",
+      "sourceTraceId": "source_trace_168",
       "sourceTraceKey": "[[\"C_DRIVER_IN1.pin1\"],[\"VBUS_QUALIFIED\"],null,null]"
     },
     {
@@ -3393,7 +3393,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -6.5, "y": 5.982604, "width": 0.8, "layer": "top" },
         { "route_type": "wire", "x": -4.3, "y": 5.2, "width": 0.8, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_167",
+      "sourceTraceId": "source_trace_170",
       "sourceTraceKey": "[[\"C_DRIVER_IN2.pin1\"],[\"VBUS_QUALIFIED\"],null,null]"
     },
     {
@@ -3406,7 +3406,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -4.3, "y": 10, "width": 0.8, "layer": "top" },
         { "route_type": "wire", "x": -4.3, "y": 8.4, "width": 0.8, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_169",
+      "sourceTraceId": "source_trace_172",
       "sourceTraceKey": "[[\"C_DRIVER_IN3.pin1\"],[\"VBUS_QUALIFIED\"],null,null]"
     },
     {
@@ -3419,7 +3419,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -4.3, "y": 10, "width": 0.8, "layer": "top" },
         { "route_type": "wire", "x": -4.3, "y": 8.4, "width": 0.8, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_171",
+      "sourceTraceId": "source_trace_174",
       "sourceTraceKey": "[[\"C_DRIVER_IN4.pin1\"],[\"VBUS_QUALIFIED\"],null,null]"
     },
     {
@@ -3430,7 +3430,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -8, "y": 4, "width": 0.8, "layer": "top" },
         { "route_type": "wire", "x": -4.3, "y": 5.2, "width": 0.8, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_173",
+      "sourceTraceId": "source_trace_176",
       "sourceTraceKey": "[[\"C_DRIVER_INPUT_BULK.pin1\"],[\"VBUS_QUALIFIED\"],null,null]"
     },
     {
@@ -3440,7 +3440,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 23.669921, "y": 20.830079, "width": 0.5, "layer": "top" },
         { "route_type": "wire", "x": 24, "y": 20.5, "width": 0.5, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_195",
+      "sourceTraceId": "source_trace_198",
       "sourceTraceKey": "[[\"C_TEC_BULK.pin1\"],[\"TEC_POS\"],null,null]"
     },
     {
@@ -3475,7 +3475,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": -3.4739069903970217, "y": -16.4048708, "route_type": "wire", "width": 0.2, "layer": "top" },
         { "x": -3.424936, "y": -16.399921, "route_type": "wire", "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_321",
+      "sourceTraceId": "source_trace_324",
       "sourceTraceKey": "[[\"U_MCU.pin11\"],[\"HOT_DATA_MCU\"],null,null]"
     },
     {
@@ -3485,7 +3485,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "layer": "top", "width": 0.2, "x": -2.739979000000002, "y": -17.200021 },
         { "route_type": "wire", "layer": "top", "width": 0.2, "x": -2.43, "y": -17.51 }
       ],
-      "sourceTraceId": "source_trace_323",
+      "sourceTraceId": "source_trace_326",
       "sourceTraceKey": "[[\"U_MCU.pin13\"],[\"FAN_TACH\"],null,null]"
     },
     {
@@ -3497,7 +3497,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": 21.66504630741246, "y": -26.96504630741246, "route_type": "wire", "width": 0.2, "layer": "top" },
         { "x": 19.999998, "y": -25.30004, "route_type": "wire", "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_498",
+      "sourceTraceId": "source_trace_501",
       "sourceTraceKey": "[[\"C_FAN_TACH_FILTER.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -3507,7 +3507,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": 18.999976, "y": -28.200024, "route_type": "wire", "width": 0.2, "layer": "top" },
         { "x": 19.999998, "y": -27.19996, "route_type": "wire", "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_497",
+      "sourceTraceId": "source_trace_500",
       "sourceTraceKey": "[[\"C_FAN_TACH_FILTER.pin1\"],[\"FAN_TACH_FILTERED\"],null,null]"
     },
     {
@@ -3519,7 +3519,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": 23.33264092117816, "y": -22.98435907882184, "route_type": "wire", "width": 0.2, "layer": "top" },
         { "x": 23.329, "y": -22.988, "route_type": "wire", "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_496",
+      "sourceTraceId": "source_trace_499",
       "sourceTraceKey": "[[\"R_FAN_TACH_SERIES.pin2\"],[\"FAN_TACH_FILTERED\"],null,null]"
     },
     {
@@ -3529,7 +3529,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": 20.164038, "y": -27.364, "route_type": "wire", "width": 0.2, "layer": "top" },
         { "x": 19.999998, "y": -27.19996, "route_type": "wire", "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_499",
+      "sourceTraceId": "source_trace_502",
       "sourceTraceKey": "[[\"Q_FAN_TACH.pin1\"],[\"FAN_TACH_FILTERED\"],null,null]"
     },
     {
@@ -3541,7 +3541,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": 15.799983712496566, "y": -26.647016287503437, "route_type": "wire", "width": 0.2, "layer": "top" },
         { "x": 20.346636, "y": -22.1, "route_type": "wire", "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_491",
+      "sourceTraceId": "source_trace_494",
       "sourceTraceKey": "[[\"D_FAN_TACH_ISOLATE.pin1\"],[\"FAN_TACH_BIAS\"],null,null]"
     },
     {
@@ -3553,7 +3553,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": 23.954987590170624, "y": -20.701623590170623, "route_type": "wire", "width": 0.2, "layer": "top" },
         { "x": 24.753364, "y": -21.5, "route_type": "wire", "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_494",
+      "sourceTraceId": "source_trace_497",
       "sourceTraceKey": "[[\"R_FAN_TACH_PULLUP.pin2\"],[\"FAN_TACH_RAW\"],null,null]"
     },
     {
@@ -3565,7 +3565,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": -11.836045268727975, "y": -30.86195473127203, "route_type": "wire", "width": 0.2, "layer": "inner2" },
         { "x": -11.781, "y": -30.917, "route_type": "wire", "width": 0.2, "layer": "inner2" }
       ],
-      "sourceTraceId": "source_trace_108",
+      "sourceTraceId": "source_trace_111",
       "sourceTraceKey": "[[\"C_COMP_POLE.pin2\",\"C_COMP_ZERO.pin2\"],[],null,null]"
     },
     {
@@ -3591,7 +3591,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": 14.646636, "y": -28.7, "route_type": "wire", "width": 0.6, "layer": "top" },
         { "x": 14.646636, "y": -28.7, "route_type": "wire", "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_492",
+      "sourceTraceId": "source_trace_495",
       "sourceTraceKey": "[[\"D_FAN_TACH_ISOLATE.pin2\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -3607,7 +3607,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": 14.216074007518033, "y": -26.935701698514062, "route_type": "wire", "width": 0.6, "layer": "top" },
         { "x": 14.216074007518033, "y": -26.935701698514062, "route_type": "wire", "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_644",
+      "sourceTraceId": "source_trace_647",
       "sourceTraceKey": "[[\"C_EN_SENSE.pin1\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -3617,7 +3617,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": 15.416074007518032, "y": -27.535701698514064, "route_type": "wire", "width": 0.6, "layer": "bottom" },
         { "x": 15.416074007518032, "y": -27.535701698514064, "route_type": "wire", "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_644",
+      "sourceTraceId": "source_trace_647",
       "sourceTraceKey": "[[\"C_EN_SENSE.pin1\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -3627,7 +3627,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": 14.646636, "y": -28.7, "route_type": "wire", "width": 0.6, "layer": "top" },
         { "x": 14.646636, "y": -28.7, "route_type": "wire", "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_502",
+      "sourceTraceId": "source_trace_505",
       "sourceTraceKey": "[[\"R_FAN_TACH_COLLECTOR.pin1\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -3636,7 +3636,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": 16.153364, "y": -28.7, "route_type": "wire", "width": 0.2, "layer": "top" },
         { "x": 16.21607400751803, "y": -27.735701698514063, "route_type": "wire", "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_503",
+      "sourceTraceId": "source_trace_506",
       "sourceTraceKey": "[[\"R_FAN_TACH_COLLECTOR.pin2\"],[\"FAN_TACH\"],null,null]"
     },
     {
@@ -3646,7 +3646,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": 17.21607400751803, "y": -26.835701698514065, "route_type": "wire", "width": 0.2, "layer": "bottom" },
         { "x": 18.116074007518034, "y": -27.13570169851406, "route_type": "wire", "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_501",
+      "sourceTraceId": "source_trace_504",
       "sourceTraceKey": "[[\"Q_FAN_TACH.pin3\"],[\"FAN_TACH\"],null,null]"
     },
     {
@@ -3655,7 +3655,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": 18.116074007518034, "y": -27.13570169851406, "route_type": "wire", "width": 0.2, "layer": "top" },
         { "x": 18.000002, "y": -26.25, "route_type": "wire", "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_501",
+      "sourceTraceId": "source_trace_504",
       "sourceTraceKey": "[[\"Q_FAN_TACH.pin3\"],[\"FAN_TACH\"],null,null]"
     },
     {
@@ -3671,7 +3671,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": 8.905184614167057, "y": -27.674184614167057, "route_type": "wire", "width": 0.2, "layer": "inner2" },
         { "x": 8.949, "y": -27.718, "route_type": "wire", "width": 0.2, "layer": "inner2" }
       ],
-      "sourceTraceId": "source_trace_501",
+      "sourceTraceId": "source_trace_504",
       "sourceTraceKey": "[[\"Q_FAN_TACH.pin3\"],[\"FAN_TACH\"],null,null]"
     },
     {
@@ -3680,7 +3680,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": 16.21607400751803, "y": -27.735701698514063, "route_type": "wire", "width": 0.2, "layer": "top" },
         { "x": 16.153364, "y": -28.7, "route_type": "wire", "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_503",
+      "sourceTraceId": "source_trace_506",
       "sourceTraceKey": "[[\"R_FAN_TACH_COLLECTOR.pin2\"],[\"FAN_TACH\"],null,null]"
     },
     {
@@ -3690,7 +3690,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "layer": "top", "x": 4.15, "y": -31.7, "width": 0.22 },
         { "route_type": "wire", "layer": "top", "x": 2.984861, "y": -30.417325, "width": 0.22 }
       ],
-      "sourceTraceId": "source_trace_446",
+      "sourceTraceId": "source_trace_449",
       "sourceTraceKey": "[[\"TP_BOOTSEL.pin1\"],[\"BOOTSEL_PAD\"],null,null]"
     },
     {
@@ -3701,7 +3701,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": 20.546636, "y": 7.85, "route_type": "wire", "width": 0.6, "layer": "top" },
         { "x": 20.546636, "y": 7.85, "route_type": "wire", "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_530",
+      "sourceTraceId": "source_trace_533",
       "sourceTraceKey": "[[\"R_HOT_LIMIT.pin1\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -3718,7 +3718,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": 23.9, "y": 11.2, "route_type": "wire", "width": 0.6, "layer": "top" },
         { "x": 23.9, "y": 11.2, "route_type": "wire", "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_526",
+      "sourceTraceId": "source_trace_529",
       "sourceTraceKey": "[[\"R_HOT_PULLUP.pin1\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -3734,7 +3734,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": 22.319057259826344, "y": 5.1631671737300815, "route_type": "wire", "width": 0.2, "layer": "top" },
         { "x": 23.153364, "y": 6, "route_type": "wire", "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_527",
+      "sourceTraceId": "source_trace_530",
       "sourceTraceKey": "[[\"R_HOT_PULLUP.pin2\"],[\"HOT_SENSOR_DATA\"],null,null]"
     },
     {
@@ -3744,7 +3744,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": 21.025, "y": 10.378, "route_type": "wire", "width": 0.2, "layer": "top" },
         { "x": 21.403364, "y": 10, "route_type": "wire", "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_527",
+      "sourceTraceId": "source_trace_530",
       "sourceTraceKey": "[[\"R_HOT_PULLUP.pin2\"],[\"HOT_SENSOR_DATA\"],null,null]"
     },
     {
@@ -3754,7 +3754,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": -2.620000000000001, "y": -25.4, "route_type": "wire", "width": 0.2, "layer": "top" },
         { "x": -3.814, "y": -24.206, "route_type": "wire", "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_528",
+      "sourceTraceId": "source_trace_531",
       "sourceTraceKey": "[[\"R_HOT_SERIES.pin1\"],[\"HOT_DATA_MCU\"],null,null]"
     },
     {
@@ -3772,7 +3772,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 21.646636, "y": -11.8, "layer": "top", "width": 0.2 },
         { "route_type": "wire", "x": 21.646636, "y": -10.7, "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_539",
+      "sourceTraceId": "source_trace_542",
       "sourceTraceKey": "[[\"R_COLD_SERIES.pin1\"],[\"COLD_DATA_MCU\"],null,null]"
     },
     {
@@ -3783,7 +3783,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "layer": "top", "width": 0.2, "x": -3.365804247852752, "y": -16.8 },
         { "route_type": "wire", "layer": "top", "width": 0.2, "x": -3.424936, "y": -16.799971 }
       ],
-      "sourceTraceId": "source_trace_322",
+      "sourceTraceId": "source_trace_325",
       "sourceTraceKey": "[[\"U_MCU.pin12\"],[\"COLD_DATA_MCU\"],null,null]"
     },
     {
@@ -3826,7 +3826,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 9.721814238555964, "y": -21.436748891183083, "width": 0.2, "layer": "inner1" },
         { "route_type": "wire", "x": 10.55, "y": -21.35, "width": 0.2, "layer": "inner1" }
       ],
-      "sourceTraceId": "source_trace_539",
+      "sourceTraceId": "source_trace_542",
       "sourceTraceKey": "[[\"R_COLD_SERIES.pin1\"],[\"COLD_DATA_MCU\"],null,null]"
     },
     {
@@ -3839,7 +3839,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": 18.718, "y": -1.716, "route_type": "wire", "width": 0.6, "layer": "inner2" },
         { "x": 18.718, "y": -1.716, "route_type": "wire", "width": 0.2, "layer": "inner2" }
       ],
-      "sourceTraceId": "source_trace_644",
+      "sourceTraceId": "source_trace_647",
       "sourceTraceKey": "[[\"C_EN_SENSE.pin1\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -3850,7 +3850,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": 18.246636, "y": -5, "route_type": "wire", "width": 0.6, "layer": "top" },
         { "x": 18.246636, "y": -5, "route_type": "wire", "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_541",
+      "sourceTraceId": "source_trace_544",
       "sourceTraceKey": "[[\"R_COLD_LIMIT.pin1\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -3860,7 +3860,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": 21.7, "y": -3.053000000000001, "route_type": "wire", "width": 0.2, "layer": "top" },
         { "x": 19.753364, "y": -5, "route_type": "wire", "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_543",
+      "sourceTraceId": "source_trace_546",
       "sourceTraceKey": "[[\"C_COLD_SENSOR.pin1\"],[\"COLD_PROBE_3V3\"],null,null]"
     },
     {
@@ -3887,7 +3887,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": -13.017609697334736, "y": 19.517241379310345, "route_type": "wire", "width": 0.2, "layer": "inner2" },
         { "x": -13.017609697334736, "y": 19.413793103448274, "route_type": "wire", "width": 0.2, "layer": "inner2" }
       ],
-      "sourceTraceId": "source_trace_108",
+      "sourceTraceId": "source_trace_111",
       "sourceTraceKey": "[[\"C_COMP_POLE.pin2\",\"C_COMP_ZERO.pin2\"],[],null,null]"
     },
     {
@@ -3897,7 +3897,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": 14.5, "y": 4.185, "route_type": "wire", "width": 0.2, "layer": "top" },
         { "x": 14, "y": 4.685, "route_type": "wire", "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_645",
+      "sourceTraceId": "source_trace_648",
       "sourceTraceKey": "[[\"C_EN_SENSE.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -3907,7 +3907,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": 10.35472684725259, "y": 0.3686263108635621, "route_type": "wire", "width": 0.2, "layer": "top" },
         { "x": 9.75, "y": 0.4, "route_type": "wire", "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_635",
+      "sourceTraceId": "source_trace_638",
       "sourceTraceKey": "[[\"U_EN_SENSE.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -3918,7 +3918,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": 13.045032, "y": 0.9499599999999998, "route_type": "wire", "width": 0.6, "layer": "top" },
         { "x": 13.045032, "y": 0.9499599999999998, "route_type": "wire", "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_644",
+      "sourceTraceId": "source_trace_647",
       "sourceTraceKey": "[[\"C_EN_SENSE.pin1\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -3933,7 +3933,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": 14.362, "y": -0.031, "route_type": "wire", "width": 0.6, "layer": "top" },
         { "x": 14.362, "y": -0.031, "route_type": "wire", "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_639",
+      "sourceTraceId": "source_trace_642",
       "sourceTraceKey": "[[\"U_EN_SENSE.pin6\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -3954,7 +3954,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": 12.575, "y": -14.899, "route_type": "wire", "width": 0.6, "layer": "inner2" },
         { "x": 12.575, "y": -14.899, "route_type": "wire", "width": 0.2, "layer": "inner2" }
       ],
-      "sourceTraceId": "source_trace_644",
+      "sourceTraceId": "source_trace_647",
       "sourceTraceKey": "[[\"C_EN_SENSE.pin1\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -3967,7 +3967,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": 11.219, "y": -15.693, "route_type": "wire", "width": 0.6, "layer": "top" },
         { "x": 11.219, "y": -15.693, "route_type": "wire", "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_644",
+      "sourceTraceId": "source_trace_647",
       "sourceTraceKey": "[[\"C_EN_SENSE.pin1\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -3980,7 +3980,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": 10.799994949366118, "y": -17.468005050633884, "route_type": "wire", "width": 0.6, "layer": "inner2" },
         { "x": 10.799994949366118, "y": -17.468005050633884, "route_type": "wire", "width": 0.2, "layer": "inner2" }
       ],
-      "sourceTraceId": "source_trace_644",
+      "sourceTraceId": "source_trace_647",
       "sourceTraceKey": "[[\"C_EN_SENSE.pin1\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -3991,7 +3991,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": 8.1, "y": -17.5, "route_type": "wire", "width": 0.6, "layer": "top" },
         { "x": 8.1, "y": -17.5, "route_type": "wire", "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_644",
+      "sourceTraceId": "source_trace_647",
       "sourceTraceKey": "[[\"C_EN_SENSE.pin1\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -4004,7 +4004,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": 10.22996, "y": -0.94996, "layer": "top", "route_type": "wire", "width": 0.2 },
         { "x": 10.754968, "y": -0.94996, "layer": "top", "route_type": "wire", "width": 0.2 }
       ],
-      "sourceTraceId": "source_trace_633",
+      "sourceTraceId": "source_trace_636",
       "sourceTraceKey": "[[\"R_EN_SENSE.pin2\"],[\"DRIVER_EN_SAMPLE\"],null,null]"
     },
     {
@@ -4013,7 +4013,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": -2.200148, "y": -18.425063, "layer": "top", "route_type": "wire", "width": 0.2 },
         { "x": -2.200148, "y": -19.48, "layer": "top", "route_type": "wire", "width": 0.2 }
       ],
-      "sourceTraceId": "source_trace_646",
+      "sourceTraceId": "source_trace_649",
       "sourceTraceKey": "[[\"U_MCU.pin16\"],[\"DRIVER_EN_SENSE\"],null,null]"
     },
     {
@@ -4022,7 +4022,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -30.819918, "y": -19.575058000000002 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -32.169928, "y": -20.430022 }
       ],
-      "sourceTraceId": "source_trace_250",
+      "sourceTraceId": "source_trace_253",
       "sourceTraceKey": "[[\"J_PROGRAM.pin13\"],[\"PROGRAM_USB_DP\"],null,null]"
     },
     {
@@ -4031,7 +4031,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -30.819918, "y": -20.424942 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -32.169928, "y": -19.579884 }
       ],
-      "sourceTraceId": "source_trace_252",
+      "sourceTraceId": "source_trace_255",
       "sourceTraceKey": "[[\"J_PROGRAM.pin12\"],[\"PROGRAM_USB_DM\"],null,null]"
     },
     {
@@ -4040,7 +4040,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -30.819918, "y": -19.575058000000002 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -28.849096, "y": -19.05004 }
       ],
-      "sourceTraceId": "source_trace_249",
+      "sourceTraceId": "source_trace_252",
       "sourceTraceKey": "[[\"J_PROGRAM.pin4\"],[\"PROGRAM_USB_DP\"],null,null]"
     },
     {
@@ -4049,7 +4049,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -30.819918, "y": -20.424942 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -28.849096, "y": -20.94996 }
       ],
-      "sourceTraceId": "source_trace_251",
+      "sourceTraceId": "source_trace_254",
       "sourceTraceKey": "[[\"J_PROGRAM.pin5\"],[\"PROGRAM_USB_DM\"],null,null]"
     },
     {
@@ -4059,7 +4059,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -25.9, "y": -19.05004 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -25, "y": -19.65 }
       ],
-      "sourceTraceId": "source_trace_255",
+      "sourceTraceId": "source_trace_258",
       "sourceTraceKey": "[[\"U_PROGRAM_ESD.pin3\"],[\"PROGRAM_USB_DP\"],null,null]"
     },
     {
@@ -4069,7 +4069,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -25.9, "y": -20.94996 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -25, "y": -20.45 }
       ],
-      "sourceTraceId": "source_trace_253",
+      "sourceTraceId": "source_trace_256",
       "sourceTraceKey": "[[\"U_PROGRAM_ESD.pin1\"],[\"PROGRAM_USB_DM\"],null,null]"
     },
     {
@@ -4091,7 +4091,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.24, "layer": "bottom", "x": 3, "y": -6.28 },
         { "route_type": "wire", "width": 0.24, "layer": "bottom", "x": 4.5, "y": -4.8 }
       ],
-      "sourceTraceId": "source_trace_250",
+      "sourceTraceId": "source_trace_253",
       "sourceTraceKey": "[[\"J_PROGRAM.pin13\"],[\"PROGRAM_USB_DP\"],null,null]"
     },
     {
@@ -4107,7 +4107,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.24, "layer": "bottom", "x": 4.5, "y": -6.72 },
         { "route_type": "wire", "width": 0.24, "layer": "bottom", "x": 6.1, "y": -4.8 }
       ],
-      "sourceTraceId": "source_trace_252",
+      "sourceTraceId": "source_trace_255",
       "sourceTraceKey": "[[\"J_PROGRAM.pin12\"],[\"PROGRAM_USB_DM\"],null,null]"
     },
     {
@@ -4118,7 +4118,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -29.8, "y": -15.1 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -28.753364, "y": -14 }
       ],
-      "sourceTraceId": "source_trace_238",
+      "sourceTraceId": "source_trace_241",
       "sourceTraceKey": "[[\"J_PROGRAM.pin1\"],[\"PROGRAM_CC1\"],null,null]"
     },
     {
@@ -4131,7 +4131,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -30, "y": -17.4 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -29.2, "y": -17.4 }
       ],
-      "sourceTraceId": "source_trace_239",
+      "sourceTraceId": "source_trace_242",
       "sourceTraceKey": "[[\"J_PROGRAM.pin14\"],[\"PROGRAM_CC2\"],null,null]"
     },
     {
@@ -4140,7 +4140,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -29.2, "y": -17.4 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -28.753364, "y": -16.5 }
       ],
-      "sourceTraceId": "source_trace_298",
+      "sourceTraceId": "source_trace_301",
       "sourceTraceKey": "[[\"R_PROGRAM_CC2.pin1\"],[\"PROGRAM_CC2\"],null,null]"
     },
     {
@@ -4149,7 +4149,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": -28.849096, "y": -20 },
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": -27.7, "y": -19.6 }
       ],
-      "sourceTraceId": "source_trace_258",
+      "sourceTraceId": "source_trace_261",
       "sourceTraceKey": "[[\"U_PROGRAM_ESD.pin5\"],[\"LOGIC_5V\"],null,null]"
     },
     {
@@ -4161,7 +4161,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.25, "layer": "bottom", "x": -28.9, "y": -21.6 },
         { "route_type": "wire", "width": 0.25, "layer": "bottom", "x": -28.4, "y": -22.1 }
       ],
-      "sourceTraceId": "source_trace_183",
+      "sourceTraceId": "source_trace_186",
       "sourceTraceKey": "[[\"C_DRIVER_VCC_HF.pin1\"],[\"LOGIC_5V\"],null,null]"
     },
     {
@@ -4170,7 +4170,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": -28.4, "y": -22.1 },
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": -28.4, "y": -23 }
       ],
-      "sourceTraceId": "source_trace_259",
+      "sourceTraceId": "source_trace_262",
       "sourceTraceKey": "[[\"C_PROGRAM_ESD.pin1\"],[\"LOGIC_5V\"],null,null]"
     },
     {
@@ -4181,7 +4181,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.25, "layer": "bottom", "x": -27.7, "y": -18.6 },
         { "route_type": "wire", "width": 0.25, "layer": "bottom", "x": -27.7, "y": -19.6 }
       ],
-      "sourceTraceId": "source_trace_183",
+      "sourceTraceId": "source_trace_186",
       "sourceTraceKey": "[[\"C_DRIVER_VCC_HF.pin1\"],[\"LOGIC_5V\"],null,null]"
     },
     {
@@ -4190,7 +4190,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.3, "layer": "top", "x": -26.550904, "y": -20 },
         { "route_type": "wire", "width": 0.3, "layer": "top", "x": -27.7, "y": -20.4 }
       ],
-      "sourceTraceId": "source_trace_257",
+      "sourceTraceId": "source_trace_260",
       "sourceTraceKey": "[[\"U_PROGRAM_ESD.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -4199,7 +4199,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.3, "layer": "top", "x": -27, "y": -23 },
         { "route_type": "wire", "width": 0.3, "layer": "top", "x": -27, "y": -23.9 }
       ],
-      "sourceTraceId": "source_trace_260",
+      "sourceTraceId": "source_trace_263",
       "sourceTraceKey": "[[\"C_PROGRAM_ESD.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -4217,7 +4217,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.4, "layer": "bottom", "x": 10.1, "y": -26.7 },
         { "route_type": "wire", "width": 0.4, "layer": "bottom", "x": 11.8, "y": -25 }
       ],
-      "sourceTraceId": "source_trace_183",
+      "sourceTraceId": "source_trace_186",
       "sourceTraceKey": "[[\"C_DRIVER_VCC_HF.pin1\"],[\"LOGIC_5V\"],null,null]"
     },
     {
@@ -4227,7 +4227,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.4, "layer": "bottom", "x": 10.8, "y": -23.5 },
         { "route_type": "wire", "width": 0.4, "layer": "bottom", "x": 9.6, "y": -22.3 }
       ],
-      "sourceTraceId": "source_trace_183",
+      "sourceTraceId": "source_trace_186",
       "sourceTraceKey": "[[\"C_DRIVER_VCC_HF.pin1\"],[\"LOGIC_5V\"],null,null]"
     },
     {
@@ -4236,7 +4236,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.4, "layer": "top", "x": 9.6, "y": -22.3 },
         { "route_type": "wire", "width": 0.4, "layer": "top", "x": 9.6, "y": -20 }
       ],
-      "sourceTraceId": "source_trace_183",
+      "sourceTraceId": "source_trace_186",
       "sourceTraceKey": "[[\"C_DRIVER_VCC_HF.pin1\"],[\"LOGIC_5V\"],null,null]"
     },
     {
@@ -4246,7 +4246,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.4, "layer": "bottom", "x": 9.6, "y": -15.2 },
         { "route_type": "wire", "width": 0.4, "layer": "bottom", "x": 10.1, "y": -14.7 }
       ],
-      "sourceTraceId": "source_trace_183",
+      "sourceTraceId": "source_trace_186",
       "sourceTraceKey": "[[\"C_DRIVER_VCC_HF.pin1\"],[\"LOGIC_5V\"],null,null]"
     },
     {
@@ -4257,7 +4257,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.4, "layer": "top", "x": 10.4, "y": -13.2 },
         { "route_type": "wire", "width": 0.4, "layer": "top", "x": 10.4, "y": -11.6 }
       ],
-      "sourceTraceId": "source_trace_183",
+      "sourceTraceId": "source_trace_186",
       "sourceTraceKey": "[[\"C_DRIVER_VCC_HF.pin1\"],[\"LOGIC_5V\"],null,null]"
     },
     {
@@ -4267,7 +4267,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 24, "y": 15.933712, "width": 0.5, "layer": "top" },
         { "route_type": "wire", "x": 24, "y": 20, "width": 0.5, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_100",
+      "sourceTraceId": "source_trace_103",
       "sourceTraceKey": "[[\"R_ISN_FILTER.pin1\",\"R_SENSE.pin2\"],[],null,null]"
     },
     {
@@ -4277,7 +4277,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": 24.18, "y": -9, "route_type": "wire", "width": 0.23, "layer": "top" },
         { "x": 24.149985, "y": -9.02996, "route_type": "wire", "width": 0.23, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_523",
+      "sourceTraceId": "source_trace_526",
       "sourceTraceKey": "[[\"J_COLD_SENSOR.pin1\"],[\"COLD_PROBE_3V3\"],null,null]"
     },
     {
@@ -4287,7 +4287,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": 24.779999999999998, "y": -6.5, "route_type": "wire", "width": 0.23, "layer": "top" },
         { "x": 24.149985, "y": -7.13004, "route_type": "wire", "width": 0.23, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_524",
+      "sourceTraceId": "source_trace_527",
       "sourceTraceKey": "[[\"J_COLD_SENSOR.pin2\"],[\"COLD_SENSOR_DATA\"],null,null]"
     },
     {
@@ -4299,7 +4299,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": 20.3410178871778, "y": -7.721017887177796, "route_type": "wire", "width": 0.2, "layer": "inner2" },
         { "x": 20.134, "y": -7.654, "route_type": "wire", "width": 0.2, "layer": "inner2" }
       ],
-      "sourceTraceId": "source_trace_108",
+      "sourceTraceId": "source_trace_111",
       "sourceTraceKey": "[[\"C_COMP_POLE.pin2\",\"C_COMP_ZERO.pin2\"],[],null,null]"
     },
     {
@@ -4309,7 +4309,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": 21.424014999999997, "y": -7.654, "route_type": "wire", "width": 0.2, "layer": "top" },
         { "x": 21.850015, "y": -8.08, "route_type": "wire", "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_547",
+      "sourceTraceId": "source_trace_550",
       "sourceTraceKey": "[[\"U_COLD_ESD.pin3\"],[\"GND\"],null,null]"
     },
     {
@@ -4323,7 +4323,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": 22.290449767175033, "y": -7.4550006, "route_type": "wire", "width": 0.2, "layer": "top" },
         { "x": 19.753364, "y": -5, "route_type": "wire", "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_542",
+      "sourceTraceId": "source_trace_545",
       "sourceTraceKey": "[[\"R_COLD_LIMIT.pin2\"],[\"COLD_PROBE_3V3\"],null,null]"
     },
     {
@@ -4333,7 +4333,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": 23.153364, "y": -6.133418999999999, "route_type": "wire", "width": 0.2, "layer": "top" },
         { "x": 24.149985, "y": -7.13004, "route_type": "wire", "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_538",
+      "sourceTraceId": "source_trace_541",
       "sourceTraceKey": "[[\"R_COLD_PULLUP.pin2\"],[\"COLD_SENSOR_DATA\"],null,null]"
     },
     {
@@ -4345,7 +4345,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": 24.946590458943326, "y": -8.31823319044666, "route_type": "wire", "width": 0.2, "layer": "top" },
         { "x": 24.992357268496665, "y": -8.364, "route_type": "wire", "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_546",
+      "sourceTraceId": "source_trace_549",
       "sourceTraceKey": "[[\"U_COLD_ESD.pin2\"],[\"COLD_SENSOR_DATA\"],null,null]"
     },
     {
@@ -4356,7 +4356,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": 24.96169451970596, "y": -9.592034151732545, "route_type": "wire", "width": 0.2, "layer": "inner2" },
         { "x": 25.026660367973417, "y": -9.657, "route_type": "wire", "width": 0.2, "layer": "inner2" }
       ],
-      "sourceTraceId": "source_trace_524",
+      "sourceTraceId": "source_trace_527",
       "sourceTraceKey": "[[\"J_COLD_SENSOR.pin2\"],[\"COLD_SENSOR_DATA\"],null,null]"
     },
     {
@@ -4366,7 +4366,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": 24.195999999999998, "y": -9.657, "route_type": "wire", "width": 0.2, "layer": "top" },
         { "x": 23.153364, "y": -10.7, "route_type": "wire", "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_540",
+      "sourceTraceId": "source_trace_543",
       "sourceTraceKey": "[[\"R_COLD_SERIES.pin2\"],[\"COLD_SENSOR_DATA\"],null,null]"
     },
     {
@@ -4375,7 +4375,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.3, "layer": "top", "x": -30.819918, "y": -17.875036 },
         { "route_type": "wire", "width": 0.3, "layer": "top", "x": -32.169928, "y": -17.880116 }
       ],
-      "sourceTraceId": "source_trace_247",
+      "sourceTraceId": "source_trace_250",
       "sourceTraceKey": "[[\"J_PROGRAM.pin10\"],[\"PROGRAM_VBUS_RAW\"],null,null]"
     },
     {
@@ -4384,7 +4384,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.3, "layer": "top", "x": -30.819918, "y": -22.124964 },
         { "route_type": "wire", "width": 0.3, "layer": "top", "x": -32.169928, "y": -22.130043999999998 }
       ],
-      "sourceTraceId": "source_trace_248",
+      "sourceTraceId": "source_trace_251",
       "sourceTraceKey": "[[\"J_PROGRAM.pin15\"],[\"PROGRAM_VBUS_RAW\"],null,null]"
     },
     {
@@ -4395,7 +4395,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.3, "layer": "bottom", "x": -33.5, "y": -22.130044 },
         { "route_type": "wire", "width": 0.3, "layer": "bottom", "x": -32.169928, "y": -22.130043999999998 }
       ],
-      "sourceTraceId": "source_trace_247",
+      "sourceTraceId": "source_trace_250",
       "sourceTraceKey": "[[\"J_PROGRAM.pin10\"],[\"PROGRAM_VBUS_RAW\"],null,null]"
     },
     {
@@ -4449,7 +4449,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -30.8, "y": -17.9 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -30.819918, "y": -17.875036 }
       ],
-      "sourceTraceId": "source_trace_245",
+      "sourceTraceId": "source_trace_248",
       "sourceTraceKey": "[[\"J_PROGRAM.pin3\"],[\"PROGRAM_VBUS_RAW\"],null,null]"
     },
     {
@@ -4459,7 +4459,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -18.8, "y": -15.1 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -26.8, "y": -15.1 }
       ],
-      "sourceTraceId": "source_trace_237",
+      "sourceTraceId": "source_trace_240",
       "sourceTraceKey": "[[\"C_PROGRAM_IN.pin1\"],[\"PROGRAM_VBUS\"],null,null]"
     },
     {
@@ -4468,7 +4468,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "layer": "bottom", "width": 0.25, "x": -33.3, "y": 25.3 },
         { "route_type": "wire", "layer": "bottom", "width": 0.25, "x": -35.14, "y": 25.3 }
       ],
-      "sourceTraceId": "source_trace_83",
+      "sourceTraceId": "source_trace_86",
       "sourceTraceKey": "[[\"C_PD_SURGE_IN.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -4479,7 +4479,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -22.95, "y": 17.8, "width": 0.25, "layer": "bottom" },
         { "route_type": "wire", "x": -23.3, "y": 17.8, "width": 0.25, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_79",
+      "sourceTraceId": "source_trace_82",
       "sourceTraceKey": "[[\"R_PD_ILIM.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -4492,7 +4492,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -30.35, "y": -12.965063, "width": 0.25, "layer": "bottom" },
         { "route_type": "wire", "x": -29, "y": -12.965063, "width": 0.25, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_218",
+      "sourceTraceId": "source_trace_221",
       "sourceTraceKey": "[[\"U_PROGRAM_OVP.pin5\"],[\"PROGRAM_VBUS_RAW\"],null,null]"
     },
     {
@@ -4503,7 +4503,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -27.32, "y": -14.58, "width": 0.25, "layer": "bottom" },
         { "route_type": "wire", "x": -26.8, "y": -15.1, "width": 0.25, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_219",
+      "sourceTraceId": "source_trace_222",
       "sourceTraceKey": "[[\"U_PROGRAM_OVP.pin6\"],[\"PROGRAM_VBUS\"],null,null]"
     },
     {
@@ -4512,7 +4512,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -32.6, "y": -13.55, "width": 0.22, "layer": "bottom" },
         { "route_type": "wire", "x": -33.58, "y": -13.55, "width": 0.22, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_223",
+      "sourceTraceId": "source_trace_226",
       "sourceTraceKey": "[[\"C_PROGRAM_RAW.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -4540,7 +4540,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": -26.730092834757126, "y": -9.99743999104255, "route_type": "wire", "width": 0.2, "layer": "bottom" },
         { "x": -27.4, "y": -10.003364, "route_type": "wire", "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_231",
+      "sourceTraceId": "source_trace_234",
       "sourceTraceKey": "[[\"R_PROGRAM_OVLO_TOP.pin2\"],[\"PROGRAM_OVLO\"],null,null]"
     },
     {
@@ -4554,7 +4554,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": -27.068081218546823, "y": -6.621445218546824, "route_type": "wire", "width": 0.2, "layer": "bottom" },
         { "x": -26.496636, "y": -6.05, "route_type": "wire", "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_232",
+      "sourceTraceId": "source_trace_235",
       "sourceTraceKey": "[[\"R_PROGRAM_OVLO_BOTTOM.pin1\"],[\"PROGRAM_OVLO\"],null,null]"
     },
     {
@@ -4564,7 +4564,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -30.553364, "y": -11.631637, "width": 0.2, "layer": "bottom" },
         { "route_type": "wire", "x": -29.8999982, "y": -12.2850031, "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_227",
+      "sourceTraceId": "source_trace_230",
       "sourceTraceKey": "[[\"R_PROGRAM_OVP_EN.pin2\"],[\"PROGRAM_OVP_EN\"],null,null]"
     },
     {
@@ -4574,7 +4574,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": -30.553364000000002, "y": -6.3553640000000025, "route_type": "wire", "width": 0.2, "layer": "bottom" },
         { "x": -29.7, "y": -5.50245, "route_type": "wire", "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_228",
+      "sourceTraceId": "source_trace_231",
       "sourceTraceKey": "[[\"D_PROGRAM_OVP_EN.pin1\"],[\"PROGRAM_OVP_EN\"],null,null]"
     },
     {
@@ -4584,7 +4584,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": -31.1, "y": -13.65, "route_type": "wire", "width": 0.2, "layer": "bottom" },
         { "x": -31.2, "y": -13.55, "route_type": "wire", "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_222",
+      "sourceTraceId": "source_trace_225",
       "sourceTraceKey": "[[\"C_PROGRAM_RAW.pin1\"],[\"PROGRAM_VBUS_RAW\"],null,null]"
     },
     {
@@ -4595,7 +4595,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": -26.671707793133894, "y": -9.103292206866108, "route_type": "wire", "width": 0.2, "layer": "bottom" },
         { "x": -26.667, "y": -9.108, "route_type": "wire", "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_230",
+      "sourceTraceId": "source_trace_233",
       "sourceTraceKey": "[[\"R_PROGRAM_OVLO_TOP.pin1\"],[\"PROGRAM_VBUS_RAW\"],null,null]"
     },
     {
@@ -4606,7 +4606,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": -26.667, "y": -10.742761615528941, "route_type": "wire", "width": 0.2, "layer": "inner2" },
         { "x": -26.598, "y": -10.743757615528942, "route_type": "wire", "width": 0.2, "layer": "inner2" }
       ],
-      "sourceTraceId": "source_trace_222",
+      "sourceTraceId": "source_trace_225",
       "sourceTraceKey": "[[\"C_PROGRAM_RAW.pin1\"],[\"PROGRAM_VBUS_RAW\"],null,null]"
     },
     {
@@ -4616,7 +4616,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": -27.881499319231533, "y": -10.818782973783154, "route_type": "wire", "width": 0.2, "layer": "bottom" },
         { "x": -29.046636, "y": -9.5, "route_type": "wire", "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_226",
+      "sourceTraceId": "source_trace_229",
       "sourceTraceKey": "[[\"R_PROGRAM_OVP_EN.pin1\"],[\"PROGRAM_VBUS_RAW\"],null,null]"
     },
     {
@@ -4628,7 +4628,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": -26.924341805327966, "y": -11.952341805327967, "route_type": "wire", "width": 0.2, "layer": "inner2" },
         { "x": -26.79, "y": -11.996, "route_type": "wire", "width": 0.2, "layer": "inner2" }
       ],
-      "sourceTraceId": "source_trace_222",
+      "sourceTraceId": "source_trace_225",
       "sourceTraceKey": "[[\"C_PROGRAM_RAW.pin1\"],[\"PROGRAM_VBUS_RAW\"],null,null]"
     },
     {
@@ -4640,7 +4640,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -27.221, "y": -13.02, "width": 0.2, "layer": "bottom" },
         { "route_type": "wire", "x": -29.84, "y": -13.02, "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_218",
+      "sourceTraceId": "source_trace_221",
       "sourceTraceKey": "[[\"U_PROGRAM_OVP.pin5\"],[\"PROGRAM_VBUS_RAW\"],null,null]"
     },
     {
@@ -4653,7 +4653,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -24.0833, "y": 20.153364, "width": 0.2, "layer": "bottom" },
         { "route_type": "wire", "x": -22.25, "y": 20.153364, "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_78",
+      "sourceTraceId": "source_trace_81",
       "sourceTraceKey": "[[\"R_PD_ILIM.pin1\"],[\"PD_EFUSE_ILIM\"],null,null]"
     },
     {
@@ -4664,7 +4664,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -29.26, "y": 21.599936, "width": 0.2, "layer": "bottom" },
         { "route_type": "wire", "x": -28.600024, "y": 21.6, "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_80",
+      "sourceTraceId": "source_trace_83",
       "sourceTraceKey": "[[\"C_PD_EFUSE_SLEW.pin1\"],[\"PD_EFUSE_SLEW\"],null,null]"
     },
     {
@@ -4676,7 +4676,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -25.24343, "y": 22.659934, "width": 0.2, "layer": "bottom" },
         { "route_type": "wire", "x": -25.2, "y": 22.703364, "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_76",
+      "sourceTraceId": "source_trace_79",
       "sourceTraceKey": "[[\"R_PD_OVP_LOW.pin1\"],[\"PD_OVP_SET\"],null,null]"
     },
     {
@@ -4686,7 +4686,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -24.096636, "y": 23.806728, "width": 0.2, "layer": "bottom" },
         { "route_type": "wire", "x": -24.096636, "y": 24.85, "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_75",
+      "sourceTraceId": "source_trace_78",
       "sourceTraceKey": "[[\"R_PD_OVP_HIGH.pin2\"],[\"PD_OVP_SET\"],null,null]"
     },
     {
@@ -4696,7 +4696,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -27.6253, "y": -12.2947, "width": 0.2, "layer": "bottom" },
         { "route_type": "wire", "x": -27.49, "y": -12.43, "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_108",
+      "sourceTraceId": "source_trace_111",
       "sourceTraceKey": "[[\"C_COMP_POLE.pin2\",\"C_COMP_ZERO.pin2\"],[],null,null]"
     },
     {
@@ -4705,7 +4705,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -25.2, "y": 21.196636, "width": 0.2, "layer": "bottom" },
         { "route_type": "wire", "x": -26.15, "y": 21.196636, "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_77",
+      "sourceTraceId": "source_trace_80",
       "sourceTraceKey": "[[\"R_PD_OVP_LOW.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -4725,7 +4725,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": -11.1, "y": -6.7 },
         { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": -11.05, "y": -6.7 }
       ],
-      "sourceTraceId": "source_trace_391",
+      "sourceTraceId": "source_trace_394",
       "sourceTraceKey": "[[\"R_SCL.pin2\"],[\"I2C_SCL\"],null,null]"
     },
     {
@@ -4738,7 +4738,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.6, "layer": "bottom", "x": -7.628065, "y": -26.285832 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -7.628065, "y": -26.285832 }
       ],
-      "sourceTraceId": "source_trace_644",
+      "sourceTraceId": "source_trace_647",
       "sourceTraceKey": "[[\"C_EN_SENSE.pin1\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -4750,7 +4750,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.6, "layer": "top", "x": 13.8, "y": -18.2 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 13.8, "y": -18.2 }
       ],
-      "sourceTraceId": "source_trace_644",
+      "sourceTraceId": "source_trace_647",
       "sourceTraceKey": "[[\"C_EN_SENSE.pin1\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -4762,7 +4762,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.6, "layer": "top", "x": 16.816074, "y": -22.035702 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 16.816074, "y": -22.035702 }
       ],
-      "sourceTraceId": "source_trace_644",
+      "sourceTraceId": "source_trace_647",
       "sourceTraceKey": "[[\"C_EN_SENSE.pin1\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -4771,7 +4771,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.4, "layer": "bottom", "x": 11.8, "y": -25 },
         { "route_type": "wire", "width": 0.4, "layer": "bottom", "x": 10.8, "y": -24 }
       ],
-      "sourceTraceId": "source_trace_183",
+      "sourceTraceId": "source_trace_186",
       "sourceTraceKey": "[[\"C_DRIVER_VCC_HF.pin1\"],[\"LOGIC_5V\"],null,null]"
     },
     {
@@ -4783,7 +4783,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": 10.4, "y": -1.6 },
         { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": 10.4, "y": -3.9 }
       ],
-      "sourceTraceId": "source_trace_410",
+      "sourceTraceId": "source_trace_413",
       "sourceTraceKey": "[[\"R_I_ADC.pin1\"],[\"DRIVER_CURRENT_MONITOR\"],null,null]"
     },
     {
@@ -4799,7 +4799,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 3.5, "y": 7.5 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 3.5, "y": 3.5 }
       ],
-      "sourceTraceId": "source_trace_410",
+      "sourceTraceId": "source_trace_413",
       "sourceTraceKey": "[[\"R_I_ADC.pin1\"],[\"DRIVER_CURRENT_MONITOR\"],null,null]"
     },
     {
@@ -4816,7 +4816,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": 16.2, "y": -27.7 },
         { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": 16.216074, "y": -27.735702 }
       ],
-      "sourceTraceId": "source_trace_501",
+      "sourceTraceId": "source_trace_504",
       "sourceTraceKey": "[[\"Q_FAN_TACH.pin3\"],[\"FAN_TACH\"],null,null]"
     },
     {
@@ -4835,7 +4835,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 18.3, "y": 3.2 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 18.3, "y": 3 }
       ],
-      "sourceTraceId": "source_trace_532",
+      "sourceTraceId": "source_trace_535",
       "sourceTraceKey": "[[\"C_HOT_SENSOR.pin1\"],[\"HOT_PROBE_3V3\"],null,null]"
     },
     {
@@ -4848,7 +4848,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 5.4, "y": -18 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 5.4, "y": -18.1 }
       ],
-      "sourceTraceId": "source_trace_406",
+      "sourceTraceId": "source_trace_409",
       "sourceTraceKey": "[[\"R_KILL_DRIVE.pin1\"],[\"MCU_DRIVER_PERMISSION\"],null,null]"
     },
     {
@@ -4860,7 +4860,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -6.8, "y": -6.3 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -6.753364, "y": -6.3 }
       ],
-      "sourceTraceId": "source_trace_402",
+      "sourceTraceId": "source_trace_405",
       "sourceTraceKey": "[[\"R_BOOTSEL.pin1\"],[\"BOOTSEL_PAD\"],null,null]"
     },
     {
@@ -4869,7 +4869,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": 4.753364, "y": 1 },
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": 5.55, "y": -1 }
       ],
-      "sourceTraceId": "source_trace_134",
+      "sourceTraceId": "source_trace_137",
       "sourceTraceKey": "[[\"R_DRIVER_EN_BOTTOM.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -4878,7 +4878,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": -27.246636, "y": -14 },
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": -28.25, "y": -15.15 }
       ],
-      "sourceTraceId": "source_trace_297",
+      "sourceTraceId": "source_trace_300",
       "sourceTraceKey": "[[\"R_PROGRAM_CC1.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -4887,7 +4887,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": -27.246636, "y": -16.5 },
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": -28.25, "y": -15.15 }
       ],
-      "sourceTraceId": "source_trace_299",
+      "sourceTraceId": "source_trace_302",
       "sourceTraceKey": "[[\"R_PROGRAM_CC2.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -4903,7 +4903,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 21.2, "y": -27.35 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 21.178, "y": -27.364 }
       ],
-      "sourceTraceId": "source_trace_497",
+      "sourceTraceId": "source_trace_500",
       "sourceTraceKey": "[[\"C_FAN_TACH_FILTER.pin1\"],[\"FAN_TACH_FILTERED\"],null,null]"
     },
     {
@@ -4920,7 +4920,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 21, "y": 11.6 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 21.004000978994302, "y": 11.603802108835461 }
       ],
-      "sourceTraceId": "source_trace_521",
+      "sourceTraceId": "source_trace_524",
       "sourceTraceKey": "[[\"J_HOT_SENSOR.pin2\"],[\"HOT_SENSOR_DATA\"],null,null]"
     },
     {
@@ -4930,7 +4930,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 10.75, "y": 0.95 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 12, "y": 0.95 }
       ],
-      "sourceTraceId": "source_trace_634",
+      "sourceTraceId": "source_trace_637",
       "sourceTraceKey": "[[\"U_EN_SENSE.pin1\"],[\"DRIVER_EN_SENSE\"],null,null]"
     },
     {
@@ -4944,7 +4944,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": 20, "y": -20.85 },
         { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": 20, "y": -23.65 }
       ],
-      "sourceTraceId": "source_trace_634",
+      "sourceTraceId": "source_trace_637",
       "sourceTraceKey": "[[\"U_EN_SENSE.pin1\"],[\"DRIVER_EN_SENSE\"],null,null]"
     },
     {
@@ -4963,7 +4963,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 14.35, "y": -23.65 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 14.15, "y": -23.45 }
       ],
-      "sourceTraceId": "source_trace_634",
+      "sourceTraceId": "source_trace_637",
       "sourceTraceKey": "[[\"U_EN_SENSE.pin1\"],[\"DRIVER_EN_SENSE\"],null,null]"
     },
     {
@@ -4974,7 +4974,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": 11.1, "y": -23.05 },
         { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": 10.05, "y": -24.1 }
       ],
-      "sourceTraceId": "source_trace_634",
+      "sourceTraceId": "source_trace_637",
       "sourceTraceKey": "[[\"U_EN_SENSE.pin1\"],[\"DRIVER_EN_SENSE\"],null,null]"
     },
     {
@@ -4986,7 +4986,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 6.3, "y": -26.75 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 5.8, "y": -27.25 }
       ],
-      "sourceTraceId": "source_trace_634",
+      "sourceTraceId": "source_trace_637",
       "sourceTraceKey": "[[\"U_EN_SENSE.pin1\"],[\"DRIVER_EN_SENSE\"],null,null]"
     },
     {
@@ -4998,7 +4998,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": -1.9, "y": -19.8 },
         { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": -2.25, "y": -19.8 }
       ],
-      "sourceTraceId": "source_trace_634",
+      "sourceTraceId": "source_trace_637",
       "sourceTraceKey": "[[\"U_EN_SENSE.pin1\"],[\"DRIVER_EN_SENSE\"],null,null]"
     },
     {
@@ -5009,7 +5009,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -2.2, "y": -19.5 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -2.200148, "y": -19.48 }
       ],
-      "sourceTraceId": "source_trace_634",
+      "sourceTraceId": "source_trace_637",
       "sourceTraceKey": "[[\"U_EN_SENSE.pin1\"],[\"DRIVER_EN_SENSE\"],null,null]"
     },
     {
@@ -5020,7 +5020,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 8.2, "y": -0.85 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 8.2, "y": -4.2 }
       ],
-      "sourceTraceId": "source_trace_632",
+      "sourceTraceId": "source_trace_635",
       "sourceTraceKey": "[[\"R_EN_SENSE.pin1\"],[\"DRIVER_ENABLE\"],null,null]"
     },
     {
@@ -5032,7 +5032,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -30.64, "y": 23.72 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -30.65, "y": 23.7 }
       ],
-      "sourceTraceId": "source_trace_51",
+      "sourceTraceId": "source_trace_53",
       "sourceTraceKey": "[[\"U_PD_EFUSE.pin6\"],[\"PD_UVLO_SET\"],null,null]"
     },
     {
@@ -5047,7 +5047,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -28.36, "y": 24.4 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -28.346636, "y": 24.4 }
       ],
-      "sourceTraceId": "source_trace_71",
+      "sourceTraceId": "source_trace_74",
       "sourceTraceKey": "[[\"R_PD_UVLO_HIGH.pin2\"],[\"PD_UVLO_SET\"],null,null]"
     },
     {
@@ -5059,7 +5059,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -26.56, "y": 25.96 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -26.553364000000002, "y": 25.95 }
       ],
-      "sourceTraceId": "source_trace_71",
+      "sourceTraceId": "source_trace_74",
       "sourceTraceKey": "[[\"R_PD_UVLO_HIGH.pin2\"],[\"PD_UVLO_SET\"],null,null]"
     },
     {
@@ -5072,7 +5072,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -26.16, "y": 21.2 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -26.15, "y": 21.2 }
       ],
-      "sourceTraceId": "source_trace_73",
+      "sourceTraceId": "source_trace_76",
       "sourceTraceKey": "[[\"R_PD_UVLO_LOW.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -5087,7 +5087,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -27.52, "y": -16.04 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -27.5, "y": -16.046636 }
       ],
-      "sourceTraceId": "source_trace_234",
+      "sourceTraceId": "source_trace_237",
       "sourceTraceKey": "[[\"R_PROGRAM_ILIM.pin1\"],[\"PROGRAM_ILIM\"],null,null]"
     },
     {
@@ -5097,7 +5097,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -27.52, "y": -17.56 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -28.36, "y": -17.56 }
       ],
-      "sourceTraceId": "source_trace_235",
+      "sourceTraceId": "source_trace_238",
       "sourceTraceKey": "[[\"R_PROGRAM_ILIM.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -5144,7 +5144,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -32.76, "y": 26.91 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": -32.75, "y": 26.9 }
       ],
-      "sourceTraceId": "source_trace_70",
+      "sourceTraceId": "source_trace_73",
       "sourceTraceKey": "[[\"R_PD_UVLO_HIGH.pin1\"],[\"PD_SURGE_IN\"],null,null]"
     },
     {
@@ -5165,7 +5165,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.3, "layer": "bottom", "x": -35.145, "y": 22.635 },
         { "route_type": "wire", "width": 0.3, "layer": "bottom", "x": -35.14, "y": 22.64 }
       ],
-      "sourceTraceId": "source_trace_108",
+      "sourceTraceId": "source_trace_111",
       "sourceTraceKey": "[[\"C_COMP_POLE.pin2\",\"C_COMP_ZERO.pin2\"],[],null,null]"
     },
     {
@@ -5178,7 +5178,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": -28.2, "y": 17.55, "layer": "bottom", "width": 1.8, "route_type": "wire" },
         { "x": -26.95, "y": 16.3, "layer": "bottom", "width": 1.8, "route_type": "wire" }
       ],
-      "sourceTraceId": "source_trace_282",
+      "sourceTraceId": "source_trace_285",
       "sourceTraceKey": "[[\"C_AUX_HF.pin1\"],[\"VBUS_FUSED\"],null,null]"
     },
     {
@@ -5189,7 +5189,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 1.8, "layer": "bottom", "x": -26.955, "y": 12.6 },
         { "route_type": "wire", "width": 1.8, "layer": "bottom", "x": -26.95, "y": 12.6 }
       ],
-      "sourceTraceId": "source_trace_282",
+      "sourceTraceId": "source_trace_285",
       "sourceTraceKey": "[[\"C_AUX_HF.pin1\"],[\"VBUS_FUSED\"],null,null]"
     },
     {
@@ -5200,7 +5200,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 12.92, "y": 0.12 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 12.03, "y": 0.12 }
       ],
-      "sourceTraceId": "source_trace_638",
+      "sourceTraceId": "source_trace_641",
       "sourceTraceKey": "[[\"U_EN_SENSE.pin5\"],[\"DRIVER_EN_REF\"],null,null]"
     },
     {
@@ -5211,7 +5211,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 12.04, "y": -0.64 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 12.05, "y": -0.6466359999999999 }
       ],
-      "sourceTraceId": "source_trace_640",
+      "sourceTraceId": "source_trace_643",
       "sourceTraceKey": "[[\"R_EN_REF_TOP.pin1\"],[\"DRIVER_EN_REF\"],null,null]"
     },
     {
@@ -5222,7 +5222,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 13.04, "y": -2.24 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 13.045, "y": -2.26 }
       ],
-      "sourceTraceId": "source_trace_637",
+      "sourceTraceId": "source_trace_640",
       "sourceTraceKey": "[[\"U_EN_SENSE.pin4\"],[\"DRIVER_EN_THRESHOLD\"],null,null]"
     },
     {
@@ -5234,7 +5234,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 12.04, "y": -2.16 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 12.05, "y": -2.153364 }
       ],
-      "sourceTraceId": "source_trace_641",
+      "sourceTraceId": "source_trace_644",
       "sourceTraceKey": "[[\"R_EN_REF_TOP.pin2\"],[\"DRIVER_EN_THRESHOLD\"],null,null]"
     },
     {
@@ -5246,7 +5246,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 12.04, "y": -2.16 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 12.05, "y": -2.153364 }
       ],
-      "sourceTraceId": "source_trace_642",
+      "sourceTraceId": "source_trace_645",
       "sourceTraceKey": "[[\"R_EN_REF_BOTTOM.pin1\"],[\"DRIVER_EN_THRESHOLD\"],null,null]"
     },
     {
@@ -5258,7 +5258,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 11, "y": -2.88 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": 10.99, "y": -2.86 }
       ],
-      "sourceTraceId": "source_trace_643",
+      "sourceTraceId": "source_trace_646",
       "sourceTraceKey": "[[\"R_EN_REF_BOTTOM.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -5270,7 +5270,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": 25.72, "y": 9.4 },
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": 25.709985, "y": 9.400039999999999 }
       ],
-      "sourceTraceId": "source_trace_520",
+      "sourceTraceId": "source_trace_523",
       "sourceTraceKey": "[[\"J_HOT_SENSOR.pin1\"],[\"HOT_PROBE_3V3\"],null,null]"
     },
     {
@@ -5282,7 +5282,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": 25.72, "y": 11.28 },
         { "route_type": "wire", "width": 0.25, "layer": "top", "x": 25.709985, "y": 11.29996 }
       ],
-      "sourceTraceId": "source_trace_521",
+      "sourceTraceId": "source_trace_524",
       "sourceTraceKey": "[[\"J_HOT_SENSOR.pin2\"],[\"HOT_SENSOR_DATA\"],null,null]"
     },
     {
@@ -5294,7 +5294,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.35, "layer": "top", "x": 23.52, "y": 9.28 },
         { "route_type": "wire", "width": 0.35, "layer": "top", "x": 23.510015, "y": 9.27 }
       ],
-      "sourceTraceId": "source_trace_536",
+      "sourceTraceId": "source_trace_539",
       "sourceTraceKey": "[[\"U_HOT_ESD.pin3\"],[\"GND\"],null,null]"
     },
     {
@@ -5306,7 +5306,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 24.12, "y": 12.08 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 24.133, "y": 12.067 }
       ],
-      "sourceTraceId": "source_trace_535",
+      "sourceTraceId": "source_trace_538",
       "sourceTraceKey": "[[\"U_HOT_ESD.pin2\"],[\"HOT_SENSOR_DATA\"],null,null]"
     },
     {
@@ -5320,7 +5320,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 22.04, "y": 7.84 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 22.053364000000002, "y": 7.85 }
       ],
-      "sourceTraceId": "source_trace_531",
+      "sourceTraceId": "source_trace_534",
       "sourceTraceKey": "[[\"R_HOT_LIMIT.pin2\"],[\"HOT_PROBE_3V3\"],null,null]"
     },
     {
@@ -5370,7 +5370,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.4, "layer": "top", "x": 4.6, "y": 13.8 },
         { "route_type": "wire", "width": 0.4, "layer": "top", "x": 4.600002, "y": 13.8 }
       ],
-      "sourceTraceId": "source_trace_183",
+      "sourceTraceId": "source_trace_186",
       "sourceTraceKey": "[[\"C_DRIVER_VCC_HF.pin1\"],[\"LOGIC_5V\"],null,null]"
     },
     {
@@ -5413,7 +5413,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": -6.65, "y": -7.4 },
         { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": -6.6725324790196465, "y": -7.396160702000222 }
       ],
-      "sourceTraceId": "source_trace_402",
+      "sourceTraceId": "source_trace_405",
       "sourceTraceKey": "[[\"R_BOOTSEL.pin1\"],[\"BOOTSEL_PAD\"],null,null]"
     },
     {
@@ -5427,7 +5427,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.23, "layer": "inner1", "x": 5.488, "y": -15.092 },
         { "route_type": "wire", "width": 0.23, "layer": "inner1", "x": 5.5, "y": -15.1 }
       ],
-      "sourceTraceId": "source_trace_644",
+      "sourceTraceId": "source_trace_647",
       "sourceTraceKey": "[[\"C_EN_SENSE.pin1\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -5439,7 +5439,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.45, "layer": "bottom", "x": -32.175, "y": -17.865 },
         { "route_type": "wire", "width": 0.45, "layer": "bottom", "x": -32.169928, "y": -17.880116 }
       ],
-      "sourceTraceId": "source_trace_224",
+      "sourceTraceId": "source_trace_227",
       "sourceTraceKey": "[[\"D_PROGRAM_TVS.pin1\"],[\"PROGRAM_VBUS_RAW\"],null,null]"
     },
     {
@@ -5451,7 +5451,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.45, "layer": "bottom", "x": -35.19, "y": -15.66 },
         { "route_type": "wire", "width": 0.45, "layer": "bottom", "x": -35.180082, "y": -15.674888 }
       ],
-      "sourceTraceId": "source_trace_225",
+      "sourceTraceId": "source_trace_228",
       "sourceTraceKey": "[[\"D_PROGRAM_TVS.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -5460,7 +5460,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.4, "layer": "bottom", "x": -35.775, "y": 18.65 },
         { "route_type": "wire", "width": 0.4, "layer": "bottom", "x": -35.775, "y": 18 }
       ],
-      "sourceTraceId": "source_trace_67",
+      "sourceTraceId": "source_trace_70",
       "sourceTraceKey": "[[\"D_FUSED_TVS.pin4\"],[\"VBUS_FUSED\"],null,null]"
     },
     {
@@ -5469,7 +5469,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.4, "layer": "bottom", "x": -35.775, "y": 17.35 },
         { "route_type": "wire", "width": 0.4, "layer": "bottom", "x": -35.775, "y": 18 }
       ],
-      "sourceTraceId": "source_trace_68",
+      "sourceTraceId": "source_trace_71",
       "sourceTraceKey": "[[\"D_FUSED_TVS.pin5\"],[\"VBUS_FUSED\"],null,null]"
     },
     {
@@ -5480,7 +5480,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": -33.9, "y": 17.55, "layer": "bottom", "width": 0.55, "route_type": "wire" },
         { "x": -33.3, "y": 17.55, "layer": "bottom", "width": 0.55, "route_type": "wire" }
       ],
-      "sourceTraceId": "source_trace_68",
+      "sourceTraceId": "source_trace_71",
       "sourceTraceKey": "[[\"D_FUSED_TVS.pin5\"],[\"VBUS_FUSED\"],null,null]"
     },
     {
@@ -5491,7 +5491,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.3, "layer": "bottom", "x": -37.08, "y": 18 },
         { "route_type": "wire", "width": 0.3, "layer": "bottom", "x": -36.75, "y": 18 }
       ],
-      "sourceTraceId": "source_trace_63",
+      "sourceTraceId": "source_trace_66",
       "sourceTraceKey": "[[\"D_FUSED_TVS.pin1\"],[\"GND\"],null,null]"
     },
     {
@@ -5500,7 +5500,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.3, "layer": "bottom", "x": -37.725, "y": 18 },
         { "route_type": "wire", "width": 0.3, "layer": "bottom", "x": -36.75, "y": 18 }
       ],
-      "sourceTraceId": "source_trace_64",
+      "sourceTraceId": "source_trace_67",
       "sourceTraceKey": "[[\"D_FUSED_TVS.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -5511,7 +5511,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.3, "layer": "bottom", "x": -37.08, "y": 18 },
         { "route_type": "wire", "width": 0.3, "layer": "bottom", "x": -36.75, "y": 18 }
       ],
-      "sourceTraceId": "source_trace_65",
+      "sourceTraceId": "source_trace_68",
       "sourceTraceKey": "[[\"D_FUSED_TVS.pin3\"],[\"GND\"],null,null]"
     },
     {
@@ -5523,7 +5523,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.55, "layer": "bottom", "x": -38.43, "y": 17.505 },
         { "route_type": "wire", "width": 0.55, "layer": "bottom", "x": -38.45, "y": 17.5 }
       ],
-      "sourceTraceId": "source_trace_66",
+      "sourceTraceId": "source_trace_69",
       "sourceTraceKey": "[[\"D_FUSED_TVS.pin7\"],[\"GND\"],null,null]"
     },
     {
@@ -5535,7 +5535,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.55, "layer": "bottom", "x": -38.43, "y": 18.495 },
         { "route_type": "wire", "width": 0.55, "layer": "bottom", "x": -38.45, "y": 18.5 }
       ],
-      "sourceTraceId": "source_trace_66",
+      "sourceTraceId": "source_trace_69",
       "sourceTraceKey": "[[\"D_FUSED_TVS.pin7\"],[\"GND\"],null,null]"
     },
     {
@@ -5549,7 +5549,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": -30.48, "y": 18.79, "layer": "bottom", "width": 0.2, "route_type": "wire" },
         { "x": -30.32, "y": 18.95, "layer": "bottom", "width": 0.2, "route_type": "wire" }
       ],
-      "sourceTraceId": "source_trace_56",
+      "sourceTraceId": "source_trace_59",
       "sourceTraceKey": "[[\"U_PD_EFUSE.pin14\"],[\"EFUSE_FLT\"],null,null]"
     },
     {
@@ -5561,7 +5561,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "x": -2.86, "y": -20.24, "layer": "top", "width": 0.2, "route_type": "wire" },
         { "x": -2.45, "y": -20.65, "layer": "top", "width": 0.2, "route_type": "wire" }
       ],
-      "sourceTraceId": "source_trace_325",
+      "sourceTraceId": "source_trace_328",
       "sourceTraceKey": "[[\"U_MCU.pin15\"],[\"EFUSE_FLT\"],null,null]"
     },
     {
@@ -5573,7 +5573,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -7.11, "y": -22.32 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -7.1, "y": -22.3 }
       ],
-      "sourceTraceId": "source_trace_61",
+      "sourceTraceId": "source_trace_64",
       "sourceTraceKey": "[[\"R_EFUSE_FLT_PULLUP.pin1\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -5585,7 +5585,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -9.585, "y": -25.155 },
         { "route_type": "wire", "width": 0.2, "layer": "bottom", "x": -9.6, "y": -25.14 }
       ],
-      "sourceTraceId": "source_trace_62",
+      "sourceTraceId": "source_trace_65",
       "sourceTraceKey": "[[\"R_EFUSE_FLT_PULLUP.pin2\"],[\"EFUSE_FLT\"],null,null]"
     },
     {
@@ -5627,7 +5627,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": -9.625, "y": -25.135 },
         { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": -9.6, "y": -25.14 }
       ],
-      "sourceTraceId": "source_trace_62",
+      "sourceTraceId": "source_trace_65",
       "sourceTraceKey": "[[\"R_EFUSE_FLT_PULLUP.pin2\"],[\"EFUSE_FLT\"],null,null]"
     },
     {
@@ -5646,7 +5646,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": -2.475, "y": -20.625 },
         { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": -2.45, "y": -20.65 }
       ],
-      "sourceTraceId": "source_trace_62",
+      "sourceTraceId": "source_trace_65",
       "sourceTraceKey": "[[\"R_EFUSE_FLT_PULLUP.pin2\"],[\"EFUSE_FLT\"],null,null]"
     },
     {
@@ -5672,7 +5672,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": 8.12, "y": -17.52 },
         { "route_type": "wire", "width": 0.2, "layer": "inner1", "x": 8.1, "y": -17.5 }
       ],
-      "sourceTraceId": "source_trace_644",
+      "sourceTraceId": "source_trace_647",
       "sourceTraceKey": "[[\"C_EN_SENSE.pin1\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -5684,14 +5684,15 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.32, "layer": "inner2", "x": 2.16, "y": -20.72 },
         { "route_type": "wire", "width": 0.32, "layer": "inner2", "x": 2.15, "y": -20.7 }
       ],
-      "sourceTraceId": "source_trace_108",
+      "sourceTraceId": "source_trace_111",
       "sourceTraceKey": "[[\"C_COMP_POLE.pin2\",\"C_COMP_ZERO.pin2\"],[],null,null]"
     },
     {
       "net": "PD_GATE_DRIVE",
       "route": [
         { "route_type": "wire", "x": -20.996636, "y": 12.5, "width": 0.2, "layer": "top" },
-        { "route_type": "wire", "x": -20.005123028896868, "y": 13.49151297110313, "width": 0.2, "layer": "top" },
+        { "route_type": "wire", "width": 0.2, "layer": "top", "x": -20.996636, "y": 13.72 },
+        { "route_type": "wire", "width": 0.2, "layer": "top", "x": -20.005123028896868, "y": 14.711512971103131 },
         { "route_type": "wire", "x": -20.005123028896868, "y": 19.522075991112665, "width": 0.2, "layer": "top" },
         { "route_type": "wire", "x": -22.070924008887335, "y": 19.522075991112665, "width": 0.2, "layer": "top" },
         { "route_type": "wire", "x": -22.092586, "y": 19.499998, "width": 0.2, "layer": "top" }
@@ -5789,7 +5790,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 4.8, "y": 3 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 4.753364, "y": 3 }
       ],
-      "sourceTraceId": "source_trace_213",
+      "sourceTraceId": "source_trace_216",
       "sourceTraceKey": "[[\"C_DRIVER_EN.pin1\"],[\"DRIVER_ENABLE\"],null,null]"
     },
     {
@@ -5801,7 +5802,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 3.2, "y": 1 },
         { "route_type": "wire", "width": 0.2, "layer": "top", "x": 3.246636, "y": 1 }
       ],
-      "sourceTraceId": "source_trace_211",
+      "sourceTraceId": "source_trace_214",
       "sourceTraceKey": "[[\"R_DRIVER_EN_BOTTOM.pin1\"],[\"DRIVER_ENABLE\"],null,null]"
     },
     {
@@ -5841,7 +5842,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 10.360950093656347, "y": -16.607586093656348, "width": 0.2, "layer": "top" },
         { "route_type": "wire", "x": 9.253364, "y": -15.5, "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_407",
+      "sourceTraceId": "source_trace_410",
       "sourceTraceKey": "[[\"R_KILL_DRIVE.pin2\"],[\"DRIVER_ENABLE\"],null,null]"
     },
     {
@@ -5910,22 +5911,13 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
       "sourceTraceKey": "[[\"U_PD.pin7\"],[\"I2C_SCL\"],null,null]"
     },
     {
-      "net": "GND",
-      "route": [
-        { "route_type": "wire", "layer": "top", "x": -23.402466, "y": -25.9, "width": 0.25 },
-        { "route_type": "wire", "layer": "top", "x": -22.35, "y": -25.9, "width": 0.25 }
-      ],
-      "sourceTraceId": "source_trace_490",
-      "sourceTraceKey": "[[\"D_FAN_TACH_ESD.pin2\"],[\"GND\"],null,null]"
-    },
-    {
       "net": "TEC_DIR",
       "route": [
         { "x": -3.302743939703727, "y": -19.237, "route_type": "wire", "width": 0.2, "layer": "top" },
         { "x": -3.302743939703727, "y": -17.722263060296275, "route_type": "wire", "width": 0.2, "layer": "top" },
         { "x": -3.424936, "y": -17.600071, "route_type": "wire", "width": 0.2, "layer": "top" }
       ],
-      "sourceTraceId": "source_trace_324",
+      "sourceTraceId": "source_trace_327",
       "sourceTraceKey": "[[\"U_MCU.pin14\"],[\"TEC_DIR\"],null,null]"
     },
     {
@@ -5937,7 +5929,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": -3.6, "y": -23.35 },
         { "route_type": "wire", "width": 0.2, "layer": "inner2", "x": -5.65, "y": -25.4 }
       ],
-      "sourceTraceId": "source_trace_556",
+      "sourceTraceId": "source_trace_559",
       "sourceTraceKey": "[[\"R_TEC_DIR_OFF.pin1\"],[\"TEC_DIR\"],null,null]"
     },
     {
@@ -5948,7 +5940,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -4.676710100075716, "y": 20.209603721780272, "width": 0.2, "layer": "bottom" },
         { "route_type": "wire", "x": -4.5, "y": 20.003364, "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_583",
+      "sourceTraceId": "source_trace_586",
       "sourceTraceKey": "[[\"R_TEC_LED_A_HIGH.pin1\"],[\"LOGIC_5V\"],null,null]"
     },
     {
@@ -5960,7 +5952,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -5.361556996893469, "y": 28.81455699689347, "width": 0.2, "layer": "bottom" },
         { "route_type": "wire", "x": -4.5, "y": 27.953364, "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_598",
+      "sourceTraceId": "source_trace_601",
       "sourceTraceKey": "[[\"R_TEC_LED_A_LOW.pin1\"],[\"LOGIC_5V\"],null,null]"
     },
     {
@@ -5972,7 +5964,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -12.173668613013735, "y": 27.279331386986264, "width": 0.2, "layer": "bottom" },
         { "route_type": "wire", "x": -11.5, "y": 27.953364, "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_583",
+      "sourceTraceId": "source_trace_586",
       "sourceTraceKey": "[[\"R_TEC_LED_A_HIGH.pin1\"],[\"LOGIC_5V\"],null,null]"
     },
     {
@@ -5988,7 +5980,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -5.637, "y": 18.866, "width": 0.2, "layer": "bottom" },
         { "route_type": "wire", "x": -4.5, "y": 20.003364, "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_613",
+      "sourceTraceId": "source_trace_616",
       "sourceTraceKey": "[[\"R_TEC_LED_B_HIGH.pin1\"],[\"LOGIC_5V\"],null,null]"
     },
     {
@@ -6009,7 +6001,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -10.394, "y": 27.499000000000002, "width": 0.2, "layer": "bottom" },
         { "route_type": "wire", "x": -9.27, "y": 26.375038, "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_567",
+      "sourceTraceId": "source_trace_570",
       "sourceTraceKey": "[[\"Q_HEAT_LED.pin3\"],[\"TEC_HEAT_LED_K\"],null,null]"
     },
     {
@@ -6031,7 +6023,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -7.509, "y": 28.136, "width": 0.2, "layer": "bottom" },
         { "route_type": "wire", "x": -9.27, "y": 26.375038, "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_595",
+      "sourceTraceId": "source_trace_598",
       "sourceTraceKey": "[[\"U_TEC_A_LOW.pin2\"],[\"TEC_HEAT_LED_K\"],null,null]"
     },
     {
@@ -6053,7 +6045,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -10.161999999999999, "y": 19.317, "width": 0.2, "layer": "bottom" },
         { "route_type": "wire", "x": -9.27, "y": 18.425038, "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_562",
+      "sourceTraceId": "source_trace_565",
       "sourceTraceKey": "[[\"Q_COOL_LED.pin3\"],[\"TEC_COOL_LED_K\"],null,null]"
     },
     {
@@ -6074,7 +6066,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -8.056000000000001, "y": 19.639, "width": 0.2, "layer": "bottom" },
         { "route_type": "wire", "x": -9.27, "y": 18.425038, "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_580",
+      "sourceTraceId": "source_trace_583",
       "sourceTraceKey": "[[\"U_TEC_A_HIGH.pin2\"],[\"TEC_COOL_LED_K\"],null,null]"
     },
     {
@@ -6096,7 +6088,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -5.116647708173444, "y": 26.91460305266751, "width": 0.2, "layer": "bottom" },
         { "route_type": "wire", "x": -4.5, "y": 26.446635999999998, "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_629",
+      "sourceTraceId": "source_trace_632",
       "sourceTraceKey": "[[\"R_TEC_LED_B_LOW.pin2\"],[\"TEC_LED_B_LOW\"],null,null]"
     },
     {
@@ -6108,7 +6100,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -4.383868717499604, "y": 18.380504717499605, "width": 0.2, "layer": "bottom" },
         { "route_type": "wire", "x": -4.5, "y": 18.496636, "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_614",
+      "sourceTraceId": "source_trace_617",
       "sourceTraceKey": "[[\"R_TEC_LED_B_HIGH.pin2\"],[\"TEC_LED_B_HIGH\"],null,null]"
     },
     {
@@ -6122,7 +6114,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -11.545709546293127, "y": 26.400926453706873, "width": 0.2, "layer": "bottom" },
         { "route_type": "wire", "x": -11.5, "y": 26.446635999999998, "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_599",
+      "sourceTraceId": "source_trace_602",
       "sourceTraceKey": "[[\"R_TEC_LED_A_LOW.pin2\"],[\"TEC_LED_A_LOW\"],null,null]"
     },
     {
@@ -6133,7 +6125,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -10.616308049601763, "y": 17.53003467837217, "width": 0.2, "layer": "bottom" },
         { "route_type": "wire", "x": -11.5, "y": 18.496636, "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_584",
+      "sourceTraceId": "source_trace_587",
       "sourceTraceKey": "[[\"R_TEC_LED_A_HIGH.pin2\"],[\"TEC_LED_A_HIGH\"],null,null]"
     },
     {
@@ -6157,7 +6149,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 13.692999999999998, "y": 28.74, "width": 0.2, "layer": "bottom" },
         { "route_type": "wire", "x": 13.502587, "y": 28.549931, "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_618",
+      "sourceTraceId": "source_trace_621",
       "sourceTraceKey": "[[\"Q_TEC_B_LOW.pin4\"],[\"TEC_GATE_B_LOW\"],null,null]"
     },
     {
@@ -6190,7 +6182,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": 6.903, "y": 28.856853079875425, "width": 0.2, "layer": "bottom" },
         { "route_type": "wire", "x": 6.9025870000000005, "y": 28.549931, "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_588",
+      "sourceTraceId": "source_trace_591",
       "sourceTraceKey": "[[\"Q_TEC_A_LOW.pin4\"],[\"TEC_GATE_A_LOW\"],null,null]"
     },
     {
@@ -6203,7 +6195,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "layer": "bottom", "x": -26.87, "y": -30.93, "width": 0.7 },
         { "route_type": "wire", "layer": "bottom", "x": -26.87, "y": -29.98, "width": 0.7 }
       ],
-      "sourceTraceId": "source_trace_485",
+      "sourceTraceId": "source_trace_488",
       "sourceTraceKey": "[[\"F_FAN.pin2\"],[\"FAN_12V_OUT\"],null,null]"
     },
     {
@@ -6212,7 +6204,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "layer": "top", "x": 20, "y": -25.3, "width": 0.25 },
         { "route_type": "wire", "layer": "top", "x": 20.12, "y": -26.02, "width": 0.25 }
       ],
-      "sourceTraceId": "source_trace_500",
+      "sourceTraceId": "source_trace_503",
       "sourceTraceKey": "[[\"Q_FAN_TACH.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -6222,7 +6214,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "layer": "bottom", "x": 1.25, "y": 23.694962, "width": 0.22 },
         { "route_type": "wire", "layer": "bottom", "x": 1.25, "y": 23.65, "width": 0.22 }
       ],
-      "sourceTraceId": "source_trace_612",
+      "sourceTraceId": "source_trace_615",
       "sourceTraceKey": "[[\"U_TEC_B_HIGH.pin4\"],[\"TEC_GATE_B_HIGH\"],null,null]"
     },
     {
@@ -6234,7 +6226,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "layer": "inner2", "x": 13.05, "y": 20.45, "width": 0.22 },
         { "route_type": "wire", "layer": "inner2", "x": 14.25, "y": 21.65, "width": 0.22 }
       ],
-      "sourceTraceId": "source_trace_603",
+      "sourceTraceId": "source_trace_606",
       "sourceTraceKey": "[[\"Q_TEC_B_HIGH.pin4\"],[\"TEC_GATE_B_HIGH\"],null,null]"
     },
     {
@@ -6244,7 +6236,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "layer": "bottom", "x": 14.004, "y": 21.65, "width": 0.22 },
         { "route_type": "wire", "layer": "bottom", "x": 13.502587, "y": 21.149931, "width": 0.22 }
       ],
-      "sourceTraceId": "source_trace_603",
+      "sourceTraceId": "source_trace_606",
       "sourceTraceKey": "[[\"Q_TEC_B_HIGH.pin4\"],[\"TEC_GATE_B_HIGH\"],null,null]"
     },
     {
@@ -6253,7 +6245,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "layer": "bottom", "x": -15.4, "y": 26.95, "width": 0.24 },
         { "route_type": "wire", "layer": "bottom", "x": -15.4, "y": 28.55, "width": 0.24 }
       ],
-      "sourceTraceId": "source_trace_561",
+      "sourceTraceId": "source_trace_564",
       "sourceTraceKey": "[[\"Q_COOL_LED.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -6262,7 +6254,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "layer": "bottom", "x": -15.253364, "y": 30.3, "width": 0.24 },
         { "route_type": "wire", "layer": "bottom", "x": -15.253364, "y": 31.4, "width": 0.24 }
       ],
-      "sourceTraceId": "source_trace_564",
+      "sourceTraceId": "source_trace_567",
       "sourceTraceKey": "[[\"R_COOL_LED_OFF.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -6271,7 +6263,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "layer": "bottom", "x": -21.4, "y": 26.95, "width": 0.24 },
         { "route_type": "wire", "layer": "bottom", "x": -21.4, "y": 28.55, "width": 0.24 }
       ],
-      "sourceTraceId": "source_trace_566",
+      "sourceTraceId": "source_trace_569",
       "sourceTraceKey": "[[\"Q_HEAT_LED.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -6281,7 +6273,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "layer": "bottom", "x": -21.253363999999998, "y": 28.696636, "width": 0.24 },
         { "route_type": "wire", "layer": "bottom", "x": -21.4, "y": 28.55, "width": 0.24 }
       ],
-      "sourceTraceId": "source_trace_569",
+      "sourceTraceId": "source_trace_572",
       "sourceTraceKey": "[[\"R_HEAT_LED_OFF.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -6290,7 +6282,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "layer": "bottom", "x": -9.27, "y": 32.624962, "width": 0.24 },
         { "route_type": "wire", "layer": "bottom", "x": -10.37, "y": 32.624962, "width": 0.24 }
       ],
-      "sourceTraceId": "source_trace_596",
+      "sourceTraceId": "source_trace_599",
       "sourceTraceKey": "[[\"U_TEC_A_LOW.pin3\"],[\"GND\"],null,null]"
     },
     {
@@ -6306,7 +6298,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "layer": "bottom", "x": -19.75, "y": 18.1, "width": 0.24 },
         { "route_type": "wire", "layer": "bottom", "x": -19.34, "y": 18.1, "width": 0.24 }
       ],
-      "sourceTraceId": "source_trace_549",
+      "sourceTraceId": "source_trace_552",
       "sourceTraceKey": "[[\"U_TEC_DIR.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -6315,7 +6307,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "layer": "bottom", "x": -19.453364, "y": 22.45, "width": 0.24 },
         { "route_type": "wire", "layer": "bottom", "x": -20.45, "y": 22.45, "width": 0.24 }
       ],
-      "sourceTraceId": "source_trace_557",
+      "sourceTraceId": "source_trace_560",
       "sourceTraceKey": "[[\"R_TEC_DIR_OFF.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -6324,7 +6316,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "layer": "bottom", "x": -18.353364, "y": 14.2, "width": 0.24 },
         { "route_type": "wire", "layer": "bottom", "x": -19.35, "y": 14.2, "width": 0.24 }
       ],
-      "sourceTraceId": "source_trace_559",
+      "sourceTraceId": "source_trace_562",
       "sourceTraceKey": "[[\"R_BRIDGE_EN_OFF.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -6334,7 +6326,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "layer": "bottom", "x": -9.6, "y": 24.674962, "width": 0.22 },
         { "route_type": "wire", "layer": "bottom", "x": -10.275038, "y": 25.35, "width": 0.22 }
       ],
-      "sourceTraceId": "source_trace_581",
+      "sourceTraceId": "source_trace_584",
       "sourceTraceKey": "[[\"U_TEC_A_HIGH.pin3\"],[\"TEC_A\"],null,null]"
     },
     {
@@ -6345,7 +6337,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "layer": "top", "x": 2.15, "y": 26.05, "width": 0.22 },
         { "route_type": "wire", "layer": "top", "x": 2.2, "y": 26, "width": 0.22 }
       ],
-      "sourceTraceId": "source_trace_581",
+      "sourceTraceId": "source_trace_584",
       "sourceTraceKey": "[[\"U_TEC_A_HIGH.pin3\"],[\"TEC_A\"],null,null]"
     },
     {
@@ -6354,7 +6346,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "layer": "bottom", "x": -2.27, "y": 24.674962, "width": 0.22 },
         { "route_type": "wire", "layer": "bottom", "x": -2.27, "y": 23.58, "width": 0.22 }
       ],
-      "sourceTraceId": "source_trace_611",
+      "sourceTraceId": "source_trace_614",
       "sourceTraceKey": "[[\"U_TEC_B_HIGH.pin3\"],[\"TEC_B\"],null,null]"
     },
     {
@@ -6367,7 +6359,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "layer": "inner1", "x": 8.8, "y": 27.75, "width": 0.22 },
         { "route_type": "wire", "layer": "inner1", "x": 8.8, "y": 26.8, "width": 0.22 }
       ],
-      "sourceTraceId": "source_trace_611",
+      "sourceTraceId": "source_trace_614",
       "sourceTraceKey": "[[\"U_TEC_B_HIGH.pin3\"],[\"TEC_B\"],null,null]"
     },
     {
@@ -6379,7 +6371,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -7.520058836440965, "y": 21.233981163559033, "width": 0.2, "layer": "bottom" },
         { "route_type": "wire", "x": -7.60704, "y": 21.147, "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_582",
+      "sourceTraceId": "source_trace_585",
       "sourceTraceKey": "[[\"U_TEC_A_HIGH.pin4\"],[\"TEC_GATE_A_HIGH\"],null,null]"
     },
     {
@@ -6390,7 +6382,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "layer": "inner1", "x": 5.75, "y": 19.75, "width": 0.22 },
         { "route_type": "wire", "layer": "inner1", "x": 7.7, "y": 21.7, "width": 0.22 }
       ],
-      "sourceTraceId": "source_trace_573",
+      "sourceTraceId": "source_trace_576",
       "sourceTraceKey": "[[\"Q_TEC_A_HIGH.pin4\"],[\"TEC_GATE_A_HIGH\"],null,null]"
     },
     {
@@ -6400,7 +6392,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "layer": "bottom", "x": 7.452656, "y": 21.7, "width": 0.22 },
         { "route_type": "wire", "layer": "bottom", "x": 6.902587, "y": 21.149931, "width": 0.22 }
       ],
-      "sourceTraceId": "source_trace_573",
+      "sourceTraceId": "source_trace_576",
       "sourceTraceKey": "[[\"Q_TEC_A_HIGH.pin4\"],[\"TEC_GATE_A_HIGH\"],null,null]"
     },
     {
@@ -6409,7 +6401,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "layer": "bottom", "x": -2.27, "y": 32.624962, "width": 0.24 },
         { "route_type": "wire", "layer": "bottom", "x": -2.27, "y": 31.525, "width": 0.24 }
       ],
-      "sourceTraceId": "source_trace_626",
+      "sourceTraceId": "source_trace_629",
       "sourceTraceKey": "[[\"U_TEC_B_LOW.pin3\"],[\"GND\"],null,null]"
     },
     {
@@ -6422,7 +6414,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -16.846636, "y": 14.85, "width": 0.2, "layer": "bottom" },
         { "route_type": "wire", "layer": "bottom", "x": -16.846636, "y": 14.2, "width": 0.2 }
       ],
-      "sourceTraceId": "source_trace_558",
+      "sourceTraceId": "source_trace_561",
       "sourceTraceKey": "[[\"R_BRIDGE_EN_OFF.pin1\"],[\"BRIDGE_EN\"],null,null]"
     },
     {
@@ -6446,7 +6438,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -17.444, "y": 22.953, "width": 0.2, "layer": "bottom" },
         { "route_type": "wire", "x": -17.946635999999998, "y": 22.45, "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_556",
+      "sourceTraceId": "source_trace_559",
       "sourceTraceKey": "[[\"R_TEC_DIR_OFF.pin1\"],[\"TEC_DIR\"],null,null]"
     },
     {
@@ -6457,7 +6449,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -20.100343592394736, "y": 29.946656407605264, "width": 0.2, "layer": "bottom" },
         { "route_type": "wire", "x": -19.746636, "y": 30.3, "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_565",
+      "sourceTraceId": "source_trace_568",
       "sourceTraceKey": "[[\"Q_HEAT_LED.pin1\"],[\"TEC_HEAT\"],null,null]"
     },
     {
@@ -6481,7 +6473,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -18.307759811010133, "y": 18.607789811010132, "width": 0.2, "layer": "bottom" },
         { "route_type": "wire", "x": -18.25001, "y": 18.55004, "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_565",
+      "sourceTraceId": "source_trace_568",
       "sourceTraceKey": "[[\"Q_HEAT_LED.pin1\"],[\"TEC_HEAT\"],null,null]"
     },
     {
@@ -6491,7 +6483,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -15.4, "y": 23.299999999999997, "width": 0.2, "layer": "bottom" },
         { "route_type": "wire", "x": -18.25001, "y": 20.44996, "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_560",
+      "sourceTraceId": "source_trace_563",
       "sourceTraceKey": "[[\"Q_COOL_LED.pin1\"],[\"TEC_COOL\"],null,null]"
     },
     {
@@ -6510,19 +6502,8 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -14.453636000000001, "y": 29.593, "width": 0.2, "layer": "bottom" },
         { "route_type": "wire", "x": -13.746636, "y": 30.3, "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_560",
+      "sourceTraceId": "source_trace_563",
       "sourceTraceKey": "[[\"Q_COOL_LED.pin1\"],[\"TEC_COOL\"],null,null]"
-    },
-    {
-      "net": "FAN_TACH_RAW",
-      "route": [
-        { "route_type": "wire", "x": -25.597534, "y": -25.9, "width": 0.2, "layer": "top" },
-        { "route_type": "wire", "x": -25.705, "y": -25.9, "width": 0.2, "layer": "top" },
-        { "route_type": "wire", "x": -25.705, "y": -28.605, "width": 0.2, "layer": "top" },
-        { "route_type": "wire", "x": -24.330000000000002, "y": -29.98001455, "width": 0.2, "layer": "top" }
-      ],
-      "sourceTraceId": "source_trace_489",
-      "sourceTraceKey": "[[\"D_FAN_TACH_ESD.pin1\"],[\"FAN_TACH_RAW\"],null,null]"
     },
     {
       "net": "FAN_TACH_RAW",
@@ -6539,7 +6520,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "layer": "inner1", "x": 21.101, "y": -23.849, "width": 0.2 },
         { "route_type": "wire", "layer": "inner1", "x": 21.65, "y": -23.3, "width": 0.2 }
       ],
-      "sourceTraceId": "source_trace_488",
+      "sourceTraceId": "source_trace_491",
       "sourceTraceKey": "[[\"J_FAN.pin3\"],[\"FAN_TACH_RAW\"],null,null]"
     },
     {
@@ -6553,7 +6534,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -15.55, "y": 19.5, "width": 0.2, "layer": "bottom" },
         { "route_type": "wire", "x": -15.54999, "y": 19.5, "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_554",
+      "sourceTraceId": "source_trace_557",
       "sourceTraceKey": "[[\"C_TEC_DIR.pin1\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -6578,7 +6559,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -11.435425147536133, "y": -8.935425147536133, "width": 0.2, "layer": "inner2" },
         { "route_type": "wire", "x": -11.6, "y": -9.1, "width": 0.2, "layer": "inner2" }
       ],
-      "sourceTraceId": "source_trace_554",
+      "sourceTraceId": "source_trace_557",
       "sourceTraceKey": "[[\"C_TEC_DIR.pin1\"],[\"CTRL_3V3\"],null,null]"
     },
     {
@@ -6587,7 +6568,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "layer": "top", "x": -1.8, "y": -18.425, "width": 0.2 },
         { "route_type": "wire", "layer": "top", "x": -1.8, "y": -17, "width": 0.2 }
       ],
-      "sourceTraceId": "source_trace_326",
+      "sourceTraceId": "source_trace_329",
       "sourceTraceKey": "[[\"U_MCU.pin17\"],[\"BRIDGE_EN\"],null,null]"
     },
     {
@@ -6597,7 +6578,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "layer": "top", "x": 21.65, "y": -22.303364, "width": 0.2 },
         { "route_type": "wire", "layer": "top", "x": 21.853364, "y": -22.1, "width": 0.2 }
       ],
-      "sourceTraceId": "source_trace_494",
+      "sourceTraceId": "source_trace_497",
       "sourceTraceKey": "[[\"R_FAN_TACH_PULLUP.pin2\"],[\"FAN_TACH_RAW\"],null,null]"
     },
     {
@@ -6607,7 +6588,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "layer": "bottom", "x": -16.18, "y": 16.73, "width": 0.22 },
         { "route_type": "wire", "layer": "bottom", "x": -16.18, "y": 17.07, "width": 0.22 }
       ],
-      "sourceTraceId": "source_trace_555",
+      "sourceTraceId": "source_trace_558",
       "sourceTraceKey": "[[\"C_TEC_DIR.pin2\"],[\"GND\"],null,null]"
     },
     {
@@ -6641,7 +6622,7 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -15.4496537544751, "y": 18.4496537544751, "width": 0.2, "layer": "bottom" },
         { "route_type": "wire", "x": -15.54999, "y": 18.55004, "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_553",
+      "sourceTraceId": "source_trace_556",
       "sourceTraceKey": "[[\"U_TEC_DIR.pin6\"],[\"TEC_DIR\"],null,null]"
     },
     {
@@ -6678,8 +6659,70 @@ export const savedCopper: Required<RoutedCopperProps> = JSON.parse(String.raw`{
         { "route_type": "wire", "x": -16.295, "y": 13.648, "width": 0.2, "layer": "bottom" },
         { "route_type": "wire", "x": -16.846636, "y": 14.2, "width": 0.2, "layer": "bottom" }
       ],
-      "sourceTraceId": "source_trace_558",
+      "sourceTraceId": "source_trace_561",
       "sourceTraceKey": "[[\"R_BRIDGE_EN_OFF.pin1\"],[\"BRIDGE_EN\"],null,null]"
+    },
+    {
+      "net": "PD_GATE",
+      "sourcePort": "D_PD_GATE_CLAMP.pin2",
+      "route": [
+        { "route_type": "wire", "width": 0.2, "layer": "top", "x": -20.15, "y": 11.75 },
+        { "route_type": "wire", "width": 0.2, "layer": "top", "x": -20.15, "y": 13.1 },
+        { "route_type": "wire", "width": 0.2, "layer": "top", "x": -19.65, "y": 13.6 },
+        { "route_type": "wire", "width": 0.2, "layer": "top", "x": -18.21005, "y": 13.6 },
+        { "route_type": "wire", "width": 0.2, "layer": "top", "x": -16.81005, "y": 15 },
+        { "route_type": "wire", "width": 0.2, "layer": "top", "x": -16.71005, "y": 15.1 },
+        { "route_type": "wire", "width": 0.2, "layer": "top", "x": -16.65005, "y": 15.1 }
+      ],
+      "sourceTraceId": "source_trace_48",
+      "sourceTraceKey": "[[\"D_PD_GATE_CLAMP.pin2\"],[\"PD_GATE\"],null,null]"
+    },
+    {
+      "net": "PFET_SOURCE",
+      "sourcePort": "D_PD_GATE_CLAMP.pin1",
+      "route": [
+        { "route_type": "wire", "width": 0.2, "layer": "top", "x": -19.24995, "y": 15.1 },
+        { "route_type": "wire", "width": 0.2, "layer": "top", "x": -18.73, "y": 15.62 },
+        { "route_type": "wire", "width": 0.2, "layer": "top", "x": -18.07, "y": 15.62 },
+        { "route_type": "wire", "width": 0.2, "layer": "top", "x": -17.79, "y": 15.9 },
+        { "route_type": "wire", "width": 0.2, "layer": "top", "x": -16.22, "y": 15.9 },
+        { "route_type": "wire", "width": 0.2, "layer": "top", "x": -15.84, "y": 15.52 },
+        { "route_type": "wire", "width": 0.2, "layer": "top", "x": -15.84, "y": 14.67 },
+        { "route_type": "wire", "width": 0.2, "layer": "top", "x": -17.26, "y": 13.25 },
+        { "route_type": "wire", "width": 0.2, "layer": "top", "x": -17.25, "y": 13.25 }
+      ],
+      "sourceTraceId": "source_trace_47",
+      "sourceTraceKey": "[[\"D_PD_GATE_CLAMP.pin1\"],[\"PFET_SOURCE\"],null,null]"
+    },
+    {
+      "net": "GND",
+      "sourcePort": "U_PD_EFUSE.pin11",
+      "route": [
+        { "route_type": "wire", "layer": "bottom", "width": 0.2, "x": -30.288396, "y": 20.199938 },
+        { "route_type": "wire", "layer": "bottom", "width": 0.2, "x": -31.05, "y": 20.199938 }
+      ],
+      "sourceTraceId": "source_trace_58",
+      "sourceTraceKey": "[[\"U_PD_EFUSE.pin11\"],[\"GND\"],null,null]"
+    },
+    {
+      "net": "GND",
+      "route": [
+        { "route_type": "wire", "layer": "top", "x": -23.402466, "y": -25.9, "width": 0.25 },
+        { "route_type": "wire", "layer": "top", "x": -22.35, "y": -25.9, "width": 0.25 }
+      ],
+      "sourceTraceId": "source_trace_493",
+      "sourceTraceKey": "[[\"D_FAN_TACH_ESD.pin2\"],[\"GND\"],null,null]"
+    },
+    {
+      "net": "FAN_TACH_RAW",
+      "route": [
+        { "route_type": "wire", "x": -25.597534, "y": -25.9, "width": 0.2, "layer": "top" },
+        { "route_type": "wire", "x": -25.705, "y": -25.9, "width": 0.2, "layer": "top" },
+        { "route_type": "wire", "x": -25.705, "y": -28.605, "width": 0.2, "layer": "top" },
+        { "route_type": "wire", "x": -24.330000000000002, "y": -29.98001455, "width": 0.2, "layer": "top" }
+      ],
+      "sourceTraceId": "source_trace_492",
+      "sourceTraceKey": "[[\"D_FAN_TACH_ESD.pin1\"],[\"FAN_TACH_RAW\"],null,null]"
     },
     {
       "net": "GND",

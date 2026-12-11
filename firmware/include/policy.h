@@ -93,6 +93,6 @@ uint16_t pd_reference_code(uint16_t voltage_mv);
 uint16_t pd_reference_mv(uint16_t code);
 uint32_t pd_tec_budget_uw(const pd_settings *settings, pd_offer input);
 uint16_t pd_input_current_limit(const pd_settings *settings, uint32_t budget_uw, uint16_t output_mv);
-pd_drive pd_budget_drive(const pd_settings *settings, uint32_t budget_uw, pd_drive ceilings, uint16_t load_mohm);
+pd_drive pd_budget_drive(const pd_settings *settings, uint32_t budget_uw, pd_drive ceilings, uint32_t load_mohm);
 uint8_t pd_current_code(uint16_t current_ma);
 #endif

@@ -75,7 +75,7 @@ static void gpio_put(unsigned pin, bool value) {
   if (pin == PD_TEC_DIR_PIN && value != was_high) {
     direction_changed_at = now_ms;
     unsafe_direction_change |= gpio_state[PD_BRIDGE_EN_PIN] ||
-                               gpio_state[PD_PERMISSION_PIN] || adc_values[0] >= 13;
+                               gpio_state[PD_PERMISSION_PIN] || adc_values[1] > 128u; /* About 0.90 V. */
   }
   if (pin == PD_PERMISSION_PIN && was_high && !value) {
     /* EN low resets the TPS55289 registers. */

@@ -14,8 +14,7 @@ export function StatusAndDebug() {
       <schematictext text="Red: latched protection" schX={7.5} schY={1.55} fontSize={0.25} />
       <schematictext text="PROGRAMMING / RECOVERY" schX={-9.75} schY={1} fontSize={0.35} anchor="left" />
       <schematictext text="POWER RAILS / REFERENCE" schX={-9.75} schY={-2} fontSize={0.35} anchor="left" />
-      <schematictext text="CONVERTER ENABLE" schX={-9.75} schY={-5} fontSize={0.35} anchor="left" />
-      <schematictext text="I2C CONTROL BUS" schX={-9.75} schY={-8} fontSize={0.35} anchor="left" />
+      <schematictext text="I2C CONTROL BUS" schX={-9.75} schY={-5} fontSize={0.35} anchor="left" />
       <schematictext text="BOOTSEL: short to GND during MCU_RUN reset, then release when RPI-RP2 appears." schX={-9.75} schY={-10.5} fontSize={0.25} anchor="left" />
       <schematictext text="All testpoints are fitted 1.5 mm copper pads; doNotPlace excludes them from the purchased BOM." schX={-9.75} schY={-11.1} fontSize={0.25} anchor="left" />
     </group>
@@ -63,11 +62,11 @@ export function StatusAndDebug() {
       pcbStyle={{ silkscreenTextVisibility: "hidden" }} pcbX={-22} pcbY={-18.699976} schSheetName="DEBUG"
       connections={{ pin1: "net.LOGIC_5V" }} />
 
-    <testpoint name="TP_SCL" schX={-8.25} schY={-9} schRotation={0} footprintVariant="pad" padDiameter={1.5} doNotPlace
+    <testpoint name="TP_SCL" schX={-8.25} schY={-6} schRotation={0} footprintVariant="pad" padDiameter={1.5} doNotPlace
       pcbStyle={{ silkscreenTextVisibility: "hidden" }} pcbX={-11} pcbY={-7.8} schSheetName="DEBUG"
       connections={{ pin1: "net.I2C_SCL" }} />
 
-    <testpoint name="TP_SDA" schX={-3.75} schY={-9} schRotation={0} footprintVariant="pad" padDiameter={1.5} doNotPlace
+    <testpoint name="TP_SDA" schX={-3.75} schY={-6} schRotation={0} footprintVariant="pad" padDiameter={1.5} doNotPlace
       pcbStyle={{ silkscreenTextVisibility: "hidden" }} pcbX={-11} pcbY={-10.7} schSheetName="DEBUG"
       connections={{ pin1: "net.I2C_SDA" }} />
 

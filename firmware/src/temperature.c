@@ -16,7 +16,7 @@ uint8_t pd_temp_crc(const uint8_t *bytes, size_t length) {
 }
 pd_temp_status pd_temp_decode(const uint8_t data[9], int16_t *sixteenths_c) {
   if (pd_temp_crc(data, 8) != data[8]) return PD_TEMP_CRC;
-  if ((data[4] & 0x9Fu) != 0x1Fu || data[5] != 0xFFu || data[7] != 0x10u) return PD_TEMP_DATA;
+  if ((data[4] & 0x9Fu) != 0x1Fu) return PD_TEMP_DATA;
   unsigned resolution = (data[4] >> 5) & 3u;
   uint16_t raw = (uint16_t)data[0] | ((uint16_t)data[1] << 8);
   raw &= (uint16_t)~((1u << (3u - resolution)) - 1u); /* Low bits are undefined below 12 bits. */

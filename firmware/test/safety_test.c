@@ -63,6 +63,7 @@ static void reset_fixture(void) {
   output_checked_at = output_changed_at = permission_changed_at = output_bad_ms = output_last_bad_at = 0;
   permission = manual_output = pd_qualified = input_fault_seen = false;
   flash_valid = true;
+  saved_offset = saved_generation = 0;
   memset(flash_data, 0xFF, sizeof flash_data);
   flash_programs = flash_erases = flash_erase_ms = 0;
   en_override = -1;
@@ -129,12 +130,18 @@ static void safety_seconds(unsigned seconds, int hot, int cold, bool fan_spinnin
   }
 }
 
+static void wait_for_discharge(void) {
+  for (unsigned i = 0; i < 100 && discharge.active; ++i) safety_tick(true);
+  CHECK(!gpio_state[PD_PERMISSION_PIN]);
+}
+
 static void spin_up(void) {
   for (unsigned tick = 0; tick <= 310; ++tick) safety_tick(true);
   CHECK(fan_ready());
 }
 
 static void run_cool(void) {
+  wait_for_discharge();
   if (!fan_ready()) spin_up();
   follow_output();
   hot_sample(35 * 16);
@@ -183,9 +190,9 @@ static void overtemperature(void) {
   CHECK(running);
   hot_sample((PD_HOT_DEFAULT_CC * 16 / 100) + 1);
   check_output();
-  CHECK(!running && !gpio_state[PD_PERMISSION_PIN]);
+  CHECK(!running && !gpio_state[PD_BRIDGE_EN_PIN]);
   CHECK(strstr(send("STATUS"), "\"fault\":\"OVERTEMP\"") != NULL);
-  CHECK(strcmp(send("RUN"), "ERR RUN_CHECK_STATUS\r\n") == 0);
+  CHECK(strcmp(send("RUN"), "ERR OUTPUT_DISCHARGING\r\n") == 0);
   run_cool();
   CHECK(running && fault == FAULT_NONE && flash_programs == 0);
 }
@@ -202,14 +209,14 @@ static void invalid_or_stale_hot_sample(void) {
   hot_sensor.valid = false;
   hot_sensor.status = PD_TEMP_CRC;
   check_output();
-  CHECK(!running && !gpio_state[PD_PERMISSION_PIN]);
+  CHECK(!running && !gpio_state[PD_BRIDGE_EN_PIN]);
   CHECK(strstr(send("STATUS"), "\"fault\":\"HOT_SENSOR\"") != NULL);
 
   run_cool();
   now_ms = hot_sensor.sampled_at + 2001;
   cold_sample(25);
   check_output();
-  CHECK(!running && !gpio_state[PD_PERMISSION_PIN]);
+  CHECK(!running && !gpio_state[PD_BRIDGE_EN_PIN]);
   CHECK(strstr(send("STATUS"), "\"fault\":\"HOT_SENSOR\"") != NULL);
 }
 
@@ -249,7 +256,7 @@ static void sustained_adc_excess(void) {
   for (unsigned i = 0; i < LIMIT_WINDOW_SAMPLES; ++i) current_sample(sustained_current);
   CHECK(running);
   for (unsigned i = 0; i < LIMIT_WINDOW_SAMPLES; ++i) current_sample(sustained_current);
-  CHECK(!running && !gpio_state[PD_PERMISSION_PIN]);
+  CHECK(!running && !gpio_state[PD_BRIDGE_EN_PIN]);
   CHECK(strstr(send("STATUS"), "\"fault\":\"LIMIT\"") != NULL);
 }
 
@@ -264,10 +271,10 @@ static void cold_overtemperature(void) {
   CHECK(running);
   cold_sample(50.0625f);
   safety_tick(true);
-  CHECK(!running && !gpio_state[PD_PERMISSION_PIN]);
+  CHECK(!running && !gpio_state[PD_BRIDGE_EN_PIN]);
   CHECK(strstr(send("STATUS"), "\"fault\":\"COLD_OVERTEMP\"") != NULL);
-  CHECK(strcmp(send("RUN"), "ERR RUN_CHECK_STATUS\r\n") == 0);
-  CHECK(!active && !gpio_state[PD_PERMISSION_PIN]);
+  CHECK(strcmp(send("RUN"), "ERR OUTPUT_DISCHARGING\r\n") == 0);
+  CHECK(!active && !gpio_state[PD_BRIDGE_EN_PIN]);
   CHECK(strstr(send("STATUS"), "\"fault\":\"COLD_OVERTEMP\"") != NULL);
 }
 
@@ -338,7 +345,7 @@ static void thermal_control(void) {
   CHECK(strstr(send("STATUS"), "\"mode\":\"TEMP\"") != NULL);
   CHECK(strstr(send("STATUS"), "\"target_c\":15.00") != NULL);
   CHECK(strstr(send("STATUS"), "\"drive_ma\":") != NULL);
-  CHECK(strstr(send("STATUS"), "\"duty_pct\":") != NULL);
+  CHECK(strstr(send("STATUS"), "\"drive_floor_pct\":") != NULL);
   CHECK(strcmp(send("SAVE"), "ERR STOP_FIRST\r\n") == 0);
   CHECK(strcmp(send("SET 12000 5500"), "ERR STOP_FIRST\r\n") == 0);
 
@@ -449,8 +456,8 @@ static void saved_temperature_profile(void) {
   CHECK(strcmp(send("SET 15000 4800"), "OK SET\r\n") == 0);
   run_cool();
   for (unsigned second = 0; second < 60; ++second) thermal_second(45);
-  CHECK(programmed_ref == pd_reference_code(10000));
-  CHECK(applied_current() == 2000);
+  CHECK(output_settings.voltage_mv == 15000 && output_settings.current_ma == 4800);
+  CHECK(programmed_ref == pd_reference_code(15000) && applied_current() > 2000);
   CHECK(strcmp(send("TARGET 50"), "OK TARGET\r\n") == 0);
   for (unsigned second = 0; second < 60; ++second) thermal_second(45);
   CHECK(active && running && gpio_state[PD_TEC_DIR_PIN] && applied_current() > 0);
@@ -552,6 +559,11 @@ static void status_fits(void) {
   CHECK(strstr(response, ",\"cold_age_ms\":4294967295,\"cold_status\":\"CONVERSION\",") != NULL);
   CHECK(strstr(response, "\"target_c\":-55.00") != NULL);
   CHECK(strlen(response) < CFG_TUD_CDC_TX_BUFSIZE);
+  CHECK(strstr(response, "\"status_version\":2") != NULL && strstr(response, "\"drive_floor_pct\":100") != NULL);
+  CHECK(strchr(response, '\r') == response + strlen(response) - 2);
+  char tiny[5];
+  CHECK(!status_checks(tiny, sizeof tiny));
+  CHECK(!status_overrides(tiny, sizeof tiny));
 }
 
 /* Feed the real polling path with the applied register current and controlled
@@ -569,6 +581,7 @@ static void trace_second(float hot, float cold) {
   }
 }
 static void begin_trace(float hot, float cold) {
+  wait_for_discharge();
   adc_values[0] = adc_values[1] = 0;
   spin_up();
   hot_sample((int16_t)(hot * 16.0f + 0.5f));
@@ -576,7 +589,8 @@ static void begin_trace(float hot, float cold) {
   CHECK(strcmp(send("RUN"), "OK RUN\r\n") == 0);
 }
 static void expect_trip(const char *reason) {
-  CHECK(!active && !running && !gpio_state[PD_PERMISSION_PIN]);
+  CHECK(!active && !running && !gpio_state[PD_BRIDGE_EN_PIN]);
+  CHECK(!gpio_state[PD_PERMISSION_PIN] || converter_registers[6] == TPS_MODE_OFF);
   CHECK(strcmp(fault_names[fault], reason) == 0);
 }
 
@@ -1068,7 +1082,7 @@ static void core0_stall_keeps_supervisor_running(void) {
   supervisor_without_core0(CORE0_STALL_MS / 10 - 1);
   CHECK(active && gpio_state[PD_PERMISSION_PIN]);
   supervisor_without_core0(1);
-  CHECK(!active && !gpio_state[PD_PERMISSION_PIN]);
+  CHECK(!active && !gpio_state[PD_BRIDGE_EN_PIN]);
   watchdog_core_mask = 0;
   supervisor_without_core0(1);
   CHECK(adc_core_mask == (1u << 1) && watchdog_core_mask == (1u << 1));
@@ -1104,7 +1118,7 @@ static void heartbeat_override_persists_and_keeps_other_checks(void) {
   test_core = 1;
   supervise_once();
   test_core = 0;
-  CHECK(!active && !gpio_state[PD_PERMISSION_PIN] && fault == FAULT_OVERTEMP);
+  CHECK(!active && !gpio_state[PD_BRIDGE_EN_PIN] && fault == FAULT_OVERTEMP);
 }
 
 /* The USB commands and GPIO checks describe the development board contract. */
@@ -1192,29 +1206,21 @@ static void development_direction_waits_for_zero(void) {
     }
     safety_tick(true);
   }
-  CHECK(!running && !gpio_state[PD_PERMISSION_PIN] && gpio_state[PD_BRIDGE_EN_PIN]);
+  CHECK(!running && gpio_state[PD_PERMISSION_PIN] && gpio_state[PD_BRIDGE_EN_PIN]);
 
   manual_output = true;
-  adc_values[1] = 0;
-  adc_values[0] = 25; /* About 100 mA after shutdown. */
-  safety_seconds(1, 35, 25, true);
-  CHECK(gpio_state[PD_BRIDGE_EN_PIN] && !gpio_state[PD_TEC_DIR_PIN]);
-
-  adc_values[0] = 12; /* 48 mA qualifies. */
-  for (unsigned tick = 0; tick < 10; ++tick) safety_tick(true);
-  CHECK(gpio_state[PD_BRIDGE_EN_PIN] && !gpio_state[PD_TEC_DIR_PIN]);
-  adc_values[0] = 13; /* 52 mA restarts the wait. */
-  safety_tick(true);
   adc_values[0] = 0;
+  adc_values[1] = 100;
+  for (unsigned tick = 0; tick < 10; ++tick) safety_tick(true);
+  CHECK(gpio_state[PD_BRIDGE_EN_PIN] && !gpio_state[PD_TEC_DIR_PIN]);
+  adc_values[1] = 200; /* An excursion above 900 mV restarts the timer. */
+  safety_tick(true);
+  adc_values[1] = 100;
   for (unsigned tick = 0; tick < 10; ++tick) safety_tick(true);
   CHECK(gpio_state[PD_BRIDGE_EN_PIN] && !gpio_state[PD_TEC_DIR_PIN]);
 
   safety_tick(true);
   CHECK(!gpio_state[PD_BRIDGE_EN_PIN] && !gpio_state[PD_TEC_DIR_PIN]);
-  safety_tick(true);
-  CHECK(!gpio_state[PD_BRIDGE_EN_PIN] && !gpio_state[PD_TEC_DIR_PIN]);
-  safety_tick(true);
-  CHECK(!gpio_state[PD_BRIDGE_EN_PIN] && gpio_state[PD_TEC_DIR_PIN]);
   manual_output = false;
   safety_seconds(1, 35, 25, true);
   CHECK(running && gpio_state[PD_BRIDGE_EN_PIN] && applied_current() >= 50 && applied_current() <= 500);
@@ -1260,7 +1266,8 @@ static void development_fan_voltage(void) {
   CHECK(strcmp(send("UNLOCK LIMITS"), "OK UNLOCK LIMITS\r\n") == 0);
   CHECK(strcmp(send("LIMITS CHECK FAN-VOLTAGE OFF"), "OK LIMITS\r\n") == 0);
   safety_seconds(4, 30, 25, false);
-  CHECK(strncmp(send("RUN"), "ERR", 3) == 0 && fault == FAULT_FAN);
+  CHECK(strncmp(send("RUN"), "ERR", 3) == 0 && !active);
+  CHECK(fault == FAULT_FAN_VOLTAGE); /* Keep the first failed qualification. */
   safety_seconds(4, 30, 25, true);
   CHECK(strcmp(send("RUN"), "OK RUN\r\n") == 0);
   safety_seconds(4, 30, 25, true);
@@ -1282,7 +1289,8 @@ static void development_waits_for_contract(void) {
   CHECK(running);
   pd_i2c_ok = false;
   safety_tick(true);
-  CHECK(!active && !gpio_state[PD_PERMISSION_PIN] && !gpio_state[PD_BRIDGE_EN_PIN]);
+  CHECK(!active && !gpio_state[PD_BRIDGE_EN_PIN]);
+  CHECK(!gpio_state[PD_PERMISSION_PIN] || converter_registers[6] == TPS_MODE_OFF);
 }
 
 static void development_current_ramp_and_leds(void) {
@@ -1322,9 +1330,98 @@ static void development_current_ramp_and_leds(void) {
     saw_on |= gpio_state[PD_FAULT_LED_PIN];
     saw_off |= !gpio_state[PD_FAULT_LED_PIN];
   }
-  CHECK(saw_on && saw_off);
+  CHECK(saw_on && !saw_off);
   CHECK(strncmp(send("RUN"), "ERR", 3) == 0 && fault == FAULT_CHARGER_WEAK);
   CHECK(strstr(send("STATUS"), "charger too weak") != NULL);
+}
+
+static void reversal_with_charge_after_shunt(void) {
+  run_cool();
+  CHECK(strcmp(send("POLARITY HEAT"), "OK POLARITY\r\n") == 0);
+  for (unsigned i = 0; i < 1500 && running; ++i) {
+    if (i % 100 == 0) {
+      hot_sample(35 * 16);
+      cold_sample(25);
+    }
+    safety_tick(true);
+  }
+  CHECK(!running && gpio_state[PD_BRIDGE_EN_PIN]);
+  manual_output = true;
+  adc_values[0] = 0; /* No shunt current while the bridge-side capacitor is charged. */
+  adc_values[1] = 280; /* About 1.96 V on DRIVER_OUT. */
+  for (unsigned i = 0; i < 20; ++i) safety_tick(true);
+  CHECK(gpio_state[PD_BRIDGE_EN_PIN] && !gpio_state[PD_TEC_DIR_PIN]);
+  CHECK(gpio_state[PD_PERMISSION_PIN] && converter_registers[6] == TPS_MODE_OFF);
+  adc_values[1] = 100; /* About 0.70 V, below the discharge threshold. */
+  for (unsigned i = 0; i < 9; ++i) safety_tick(true);
+  CHECK(gpio_state[PD_BRIDGE_EN_PIN] && !gpio_state[PD_TEC_DIR_PIN]);
+  manual_output = false;
+  safety_seconds(1, 35, 25, true);
+  CHECK(running && gpio_state[PD_TEC_DIR_PIN]);
+  CHECK(!unsafe_direction_change && direction_changed_at - bridge_disabled_at >= BRIDGE_GATE_SETTLE_MS);
+}
+
+static void stop_discharges_converter_output(void) {
+  run_cool();
+  manual_output = true;
+  CHECK(strcmp(send("STOP"), "OK STOP\r\n") == 0);
+  CHECK(!active && !running && gpio_state[PD_BRIDGE_EN_PIN] && gpio_state[PD_PERMISSION_PIN]);
+  CHECK(converter_registers[6] == TPS_MODE_OFF);
+  for (unsigned i = 0; i < 20; ++i) safety_tick(true);
+  CHECK(gpio_state[PD_BRIDGE_EN_PIN] && gpio_state[PD_PERMISSION_PIN]);
+  adc_values[0] = adc_values[1] = 0;
+  for (unsigned i = 0; i < 20; ++i) safety_tick(true);
+  CHECK(!gpio_state[PD_PERMISSION_PIN] && !gpio_state[PD_BRIDGE_EN_PIN] && fault == FAULT_STOP);
+}
+
+static void discharge_does_not_hide_first_fault(void) {
+  run_cool();
+  manual_output = true;
+  while (now_ms % 1000u < 500u) safety_tick(true);
+  gpio_state[TEST_EFUSE_FLT_PIN] = false;
+  adc_values[2] = 0;
+  pd_registers[0] = pd_registers[1] = 0;
+  safety_tick(true);
+  CHECK(fault == FAULT_INPUT_EFUSE && !gpio_state[PD_BRIDGE_EN_PIN]);
+  CHECK(gpio_state[PD_FAULT_LED_PIN]);
+  for (unsigned i = 0; i < 150; ++i) safety_tick(true);
+  CHECK(fault == FAULT_INPUT_EFUSE && gpio_state[PD_FAULT_LED_PIN]);
+  CHECK(!gpio_state[PD_PERMISSION_PIN] && !gpio_state[PD_TEC_DIR_PIN]);
+}
+
+static void unlocked_high_resistance_uses_full_width(void) {
+  CHECK(strcmp(send("UNLOCK LIMITS"), "OK UNLOCK LIMITS\r\n") == 0);
+  CHECK(strcmp(send("LIMITS CONTROL 500 50"), "OK LIMITS\r\n") == 0);
+  run_cool();
+  manual_output = true;
+  adc_values[0] = 13; /* Approximately 52 mA. */
+  adc_values[1] = 1600; /* Approximately 11.2 V. */
+  safety_tick(true);
+  unsigned expected = (uint32_t)measured_mv * 1000u / measured_ma + 10u;
+  CHECK(expected > UINT16_MAX && load_mohm == expected);
+}
+
+static void interrupted_save_preserves_profile(void) {
+  CHECK(strcmp(send("SET 12000 3000"), "OK SET\r\n") == 0);
+  CHECK(strcmp(send("SAVE"), "OK SAVE\r\n") == 0);
+  CHECK(strcmp(send("SET 13000 4000"), "OK SET\r\n") == 0);
+  flash_program_bytes = 8; /* Power failed after erase and before a complete page. */
+  CHECK(strcmp(send("SAVE"), "ERR SAVE\r\n") == 0);
+  power_on_reset();
+  CHECK(saved_valid && load_saved_profile());
+  CHECK(saved_settings.voltage_mv == 12000 && saved_settings.current_ma == 3000);
+  CHECK(!active && !running);
+
+  flash_program_bytes = FLASH_PAGE_SIZE;
+  CHECK(strcmp(send("SAVE"), "OK SAVE\r\n") == 0);
+  CHECK(load_saved_profile());
+  CHECK(saved_settings.voltage_mv == 13000 && saved_settings.current_ma == 4000);
+
+  CHECK(strcmp(send("SET 14000 4500"), "OK SET\r\n") == 0);
+  flash_program_bytes = sizeof(pd_profile) + sizeof(uint32_t); /* Torn generation metadata. */
+  CHECK(strcmp(send("SAVE"), "ERR SAVE\r\n") == 0);
+  CHECK(load_saved_profile());
+  CHECK(saved_settings.voltage_mv == 13000 && saved_settings.current_ma == 4000);
 }
 
 typedef struct { const char *name; void (*check)(void); } scenario;
@@ -1350,7 +1447,7 @@ int main(void) {
     {"temperature mode stops on invalid and stale COLD readings", thermal_cold_fault},
     {"live current readback mismatch reports a BUS fault", thermal_live_readback},
     {"v1 profile loads in FIXED and saves as v7", legacy_profile_loads_fixed},
-    {"saved TEMP ceilings cap explicit RUN", saved_temperature_profile},
+    {"TEMP RUN applies live ceilings after loading a saved profile", saved_temperature_profile},
     {"STATUS sends a complete JSON line with long probe ages", status_fits},
     {"COLD overtemperature turns output off in FIXED", cold_overtemperature},
     {"FIXED requires a valid COLD probe at startup and in operation", fixed_requires_cold_probe},
@@ -1400,7 +1497,12 @@ int main(void) {
     {"core0 stall disarms TEMP even at zero demand", core0_stall_disarms_idle_temp},
     {"heartbeat override persists and core1 still enforces the other checks", heartbeat_override_persists_and_keeps_other_checks},
     {"TEMP heats below its target", development_temp_heats},
-    {"TEMP reversal waits for measured zero current", development_direction_waits_for_zero},
+    {"TEMP reversal restarts its low-voltage window after a voltage excursion", development_direction_waits_for_zero},
+    {"reversal waits for bridge-side charge with zero shunt current", reversal_with_charge_after_shunt},
+    {"STOP discharges the rail before disabling the bridge", stop_discharges_converter_output},
+    {"a latched input fault keeps its code and LED through shutdown", discharge_does_not_hide_first_fault},
+    {"low current does not truncate the load resistance", unlocked_high_resistance_uses_full_width},
+    {"an interrupted save preserves the last complete profile", interrupted_save_preserves_profile},
   };
   unsigned failed = 0;
   for (unsigned i = 0; i < count_of(tests); ++i) {
