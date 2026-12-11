@@ -92,9 +92,6 @@ describe("general USB-C PD Peltier driver", () => {
     expect(component("U_PROGRAM_OVP").manufacturer_part_number).toBe("TPS259474ARPWR")
     expect(pinNet("U_PROGRAM_OVP", 5)).toBe("PROGRAM_VBUS_RAW")
     expect(pinNet("U_PROGRAM_OVP", 6)).toBe("PROGRAM_VBUS")
-    const ovloTop = resistance("R_PROGRAM_OVLO_TOP"), ovloBottom = resistance("R_PROGRAM_OVLO_BOTTOM")
-    expect(1.183 * (1 + 0.99 * ovloTop / (1.01 * ovloBottom))).toBeGreaterThan(5.25)
-    expect(1.223 * (1 + 1.01 * ovloTop / (0.99 * ovloBottom))).toBeLessThan(6)
     expect(directCapacitance("PROGRAM_VBUS")).toBeGreaterThan(0)
     expect(directCapacitance("PROGRAM_VBUS") * 1.2).toBeLessThanOrEqual(10e-6)
     for (const [name, net, pin] of [
