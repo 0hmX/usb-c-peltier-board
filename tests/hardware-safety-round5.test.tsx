@@ -50,7 +50,7 @@ test("PD input passes the initial 5 V contract and disconnects on overvoltage", 
   expect(pinGroupNets(nets, "U_PD_EFUSE.7")).toEqual(["PD_OVP_SET"])
 })
 
-test("PROGRAM OVLO passes USB power and trips near 5.5 V", () => {
+test("PROGRAM OVLO passes USB power and trips by the power mux operating limit", () => {
   const part = (name: string) => board.db.source_component.list().find(candidate => candidate.name === name)
   const upper = 35_700
   const lower = 10_000
@@ -61,7 +61,8 @@ test("PROGRAM OVLO passes USB power and trips near 5.5 V", () => {
   const lowTrip = 1.183 * (1 + upper * 0.999 / (lower * 1.01)) - upper * 1.001 * 0.1e-6
   const highTrip = 1.223 * (1 + upper * 1.001 / (lower * 0.99)) + upper * 1.001 * 0.1e-6
   expect(lowTrip).toBeGreaterThan(5.25)
-  expect(highTrip).toBeLessThan(5.7)
+  // TPS2116 §6.3 sets 5.5 V as the maximum recommended VIN.
+  expect(highTrip).toBeLessThanOrEqual(5.5)
 })
 
 test("bottom PD input and eFuse output copper maintain 0.5 mm separation", () => {
