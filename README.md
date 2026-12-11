@@ -1,51 +1,128 @@
-# Simple USB-C PD Peltier driver
+# USB-C Peltier dev board
 
-An adjustable **voltage and current limited power driver** for two-wire DC Peltier modules, with two USB-C ports: **PD POWER** for the load and **USB PROGRAM** for firmware and serial configuration. The default module is one **HiLetgo TEC1-12706 from Amazon**, with a **12 V / 3.0 A commissioning profile**. Control uses an **RP2040** with a 12 MHz crystal and 16 MiB QSPI flash. Two **DS18B20 probe ports** monitor the hot and cold sides, and a keyed PC fan header provides fixed **12 V / 0.30 A** fan power.
+A small **general-purpose development board** for driving a Peltier (TEC) module from a USB-C charger. It can **cool or heat**, hold a temperature using two plug-in probes, and runs a 12 V fan for the heatsink. An RP2040 controls everything, and you can change the firmware.
 
-The PD sink starts with the highest fixed offer up to 20 V that can supply 1.25 A. The controller can read other offers on I²C. Available output power depends on the selected PD contract. The 12 V fan buck requires input voltage above 12 V to regulate.
+This is a dev board, not a finished appliance. It has the basic protections a bench board needs (input fuse and eFuse, surge clamps, output off at power-up, over-temperature cutoff, fan check). Mounting, enclosure and thermal design are up to you.
 
-## Configure and start over USB
+> **Status:** design files and unit-tested firmware only. No board has been built or bench-tested yet.
 
-The RP2040 reads fan tach on GP10, input eFuse fault on GP12 and converter enable on GP13. GP2 controls whether the converter can turn on. GP11 selects heating or cooling and GP14 enables the TEC bridge. The firmware on this hardware branch still targets the older board.
+## What it does
 
-Connect one [HiLetgo DS18B20 probe](https://www.amazon.com/dp/B00M1PM55K) to **HOT** and another to **COLD** for operation: **red → 3V3, yellow → DATA, black → GND**. Use a 3-position JST PH plug for HOT and a 4-position JST XA plug for COLD; leave COLD position 4 empty. The selected Amazon five-pack has 1 m factory cables; two probes are used. USB `STATUS` reports both temperatures, validity, age and sensor status. By default, output latches off on HOT above 55 °C, COLD above 50 °C, or loss of either fresh reading during operation. One failed read retains the last good sample for up to two seconds from conversion. Firmware checks thermal trends throughout powered operation. The default COLD floor is 10 °C in FIXED mode, with a saved opt-in for colder operation. TEMP accepts targets up to 50 °C and clamps targets below 10 °C to the floor. Below 0.50 A of demand, TEMP tapers the voltage reference toward 0.8 V while keeping the current limit at 0.50 A. The sub-2 V operating range awaits bench validation.
+- **Works with any USB-C PD charger.** The board reads the list of fixed voltages the charger offers (5–20 V) and limits the Peltier power to what that charger can supply. A normal 3 A USB-C cable is fine. Bigger chargers give more cooling power:
 
-Plug the selected [Noctua NF-A8 PWM 12 V fan](https://www.amazon.com/dp/B00NEMG62M) directly into **FAN**, using its factory 4-pin cable. Its manufacturer-rated maximum draw is **0.08 A / 0.96 W**, within the board's 0.30 A continuous fan budget at a PTC ambient of 60 °C. The Molex 47053-1000 header also accepts compatible 12 V 3- and 4-wire PC fans. Fan power starts with qualified PD and stays on when the Peltier output is stopped. The FAN header uses pin 1 for GND, pin 2 for +12 V, and pin 3 for open-collector tach to RP2040 GPIO10. The default firmware profile requires 600–4400 RPM from fan tach before enabling output and latches off if a measurement window falls outside that range. PWM is unwired, so this Noctua runs at full speed (2200 rpm). Connect directly without the supplied Low-Noise Adaptor. [Selection and specifications](docs/fan-sourcing.json) record the exact 12 V model, Amazon availability and compatibility.
+  | Charger | Peltier power limit |
+  |---|---:|
+  | 27 W (9 V) | about 18 W (the fan needs 15 V or more; see below) |
+  | 45 W | about 31 W |
+  | 65 W | about 46 W |
+  | 100 W | about 59 W (the most this board can deliver) |
 
-For another module, configure limits within its ratings before connecting PD. The board switches the polarity of its two-wire TEC output. Change direction only with the converter stopped, the bridge disabled and TEC current at zero. Programming USB alone powers the control electronics and probe ports. The probe connectors expose independent 3.3 V GPIO signals for other digital sensors with suitable firmware; the existing SDA/SCL debug pads also expose the I²C bus.
+  The limit leaves a 12% safety margin, 3 W for the fan and logic, and about 15% for losses in the power converter. The input eFuse caps the board's input at about 4.1 A, which is why a 100 W charger tops out around 59 W.
 
-## Mount and wire the board
+- **Cooling and heating.** A smooth, adjustable DC supply (TPS55289, with current and voltage limits) feeds the Peltier through a polarity switch (an H-bridge of MOSFETs). The switch only flips when the current is zero, so the Peltier always sees steady DC, never pulsed PWM.
+- **Temperature control.** In TEMP mode the firmware holds the COLD probe at a target temperature and heats or cools as needed. In FIXED mode you set a voltage, current and direction yourself.
+- **Live control from a PC.** You can watch and change everything over USB while the board is running.
 
-Mount the board on four M3 standoffs and measure the underside lead clearance. Disconnect both USB cables before wiring. Connect the TEC directly to the two-pin XT30 output using a mating pigtail rated for the load. Keep the board clear of condensation and fit a hot-side heatsink to the TEC.
+## Why two USB-C ports?
 
-## Board and build
+| Port | Use |
+|---|---|
+| **PD POWER** | Power for the Peltier and fan. Plug a USB-C charger in here. |
+| **USB PROGRAM** | Connection to your computer: live status, settings and firmware updates. It also powers the logic on its own, so you can set the board up with no charger connected. |
 
-The **73.3 × 70.45 mm, four-layer board** uses broad power copper, Kelvin shunt sensing, an inner1 ground plane and an inner2 USB ground reference. Both USB ports face left. The TEC, probe and fan connectors are top-entry. The ten marked copper debug pads are excluded from the assembly BOM. Both eFuses and the fan PTC use underside placements. [PCB assembly inventory](docs/component-sourcing.csv)
+Wall chargers only carry power, not data. With two ports you can run the Peltier at full power from a charger **and** watch or adjust it from your computer at the same time.
+
+## Quick start
+
+1. Mount a heatsink and fan on the Peltier's hot side. **Never run a Peltier without a heatsink.**
+2. Connect the Peltier to the **TEC** connector (XT30), the fan to **FAN**, and the probes to **HOT** (heatsink side) and **COLD** (the side you're controlling).
+3. Connect your computer to **USB PROGRAM** and set limits that suit your module, for example 12 V and 3 A:
+
+   ```sh
+   pip install -r firmware/host/requirements.txt
+   python3 firmware/host/control.py configure 12.0 3.0
+   ```
+
+4. Plug a USB-C charger into **PD POWER** and start:
+
+   ```sh
+   python3 firmware/host/control.py run
+   python3 firmware/host/control.py status
+   ```
+
+To hold a temperature instead, for example 15 °C:
+
+```sh
+python3 firmware/host/control.py configure 12.0 3.0 --mode temp --target 15 --run
+```
+
+`status` includes a line like `PD: 45 W charger (20.0 V 2.25 A), TEC limited to 31.1 W`. All the commands are in the [firmware guide](firmware/README.md).
+
+## Lights
+
+| LED | Meaning |
+|---|---|
+| POWER | Logic has power |
+| RUN solid | Output on with a strong charger (100 W class) |
+| RUN slow blink | Output on, but power is limited by a smaller charger |
+| FAULT slow blink | Charger too weak, no PD, or below 15 V while the fan check is on |
+| FAULT solid | Another fault turned the output off (over-temperature, probe lost, fan stopped, eFuse…) |
+
+After a fault, the output stays off until you send `run` again. It starts once the problem has cleared.
+
+## Built-in protection
+
+These checks are on by default. You can change or turn off the firmware checks over USB (`limits` commands) once you know what you're doing. The hardware protections always stay on.
+
+- **Hardware:** input fuse, eFuse and surge clamps on both USB ports. The converter stays off at power-up and reset until the firmware turns it on.
+- **Firmware:**
+  - over-temperature cutoff: HOT above 55 °C or COLD above 50 °C
+  - output off if a probe stops reading
+  - fan speed check
+  - the power limit set by the charger
+  - soft current ramp-up
+
+## Parts you add
+
+- **Peltier:** any two-wire module within **15 V and 6 A**, for example a TEC1-12706. Larger modules work, just at reduced power.
+- **Probes:** two 3-wire DS18B20 probes (red 3V3, yellow DATA, black GND). HOT uses a 3-pin JST PH plug; COLD uses a 4-pin JST XA plug with pin 4 left empty.
+- **Fan:** a 12 V PC fan (3- or 4-pin) on the FAN header, up to 0.30 A. The reference is a Noctua NF-A8 PWM. PWM isn't connected, so the fan runs at full speed. The fan supply needs a charger offer of **15 V or more**. With a 9 V or 12 V charger, the firmware keeps the Peltier off unless you disable the fan voltage check.
+- **Mounting:** four M3 holes, one in each corner.
+
+The probe ports are plain 3.3 V GPIO lines, and the I²C bus is on debug pads, so you can use other sensors with your own firmware.
+
+## Board
+
+- **Size and stack-up:** 73.3 × 70.45 mm, 4 layers, 1.6 mm thick, 2 oz outer copper.
+- **Connector placement:** both USB ports on the left edge, the probes on the right, the TEC output at the top, the fan at the lower left.
+- **Power path:** `USB-C charger → fuse → eFuse → HUSB238 PD sink → TPS55289 buck-boost (CC/CV) → 10 mΩ shunt → H-bridge → Peltier`
+- **Control:** RP2040, 16 MiB flash, 12 MHz crystal. It shares one I²C bus with the HUSB238 (0x08) and the TPS55289 (0x75).
+- **Debug pads:** ten pads for SWD, BOOTSEL, reset, power rails, converter EN and I²C.
+
+| RP2040 pin | Use |
+|---|---|
+| GP0 / GP1 | I²C SDA / SCL (PD sink and converter) |
+| GP2 | Converter enable (pulled low = off) |
+| GP6 / GP7 | RUN / FAULT LEDs |
+| GP8 / GP9 | HOT / COLD probes |
+| GP10 | Fan tach |
+| GP11 | TEC direction (low = cool) |
+| GP12 | eFuse fault |
+| GP13 | Converter enable readback |
+| GP14 | H-bridge enable (pulled low = off) |
+| GP26–29 | ADC: TEC current, TEC voltage, PD input voltage, PROGRAM voltage |
+
+More detail: [design notes](docs/general-pd-driver.md), [PCB fabrication](docs/pcb-fabrication.md), [part list](docs/component-sourcing.csv), [firmware guide](firmware/README.md).
+
+## Build from source
 
 ```sh
 bun install --frozen-lockfile
 bun run typecheck
 bun test ./tests
+bun run dev            # PCB, schematic and 3D view in the browser
 bun run build --site --preview-images --use-cdn-javascript
-bun run scripts/build-assembly.ts
 bun run fabrication:export
-bun run dev
 ```
 
-Cloud builds use tscircuit’s default pipeline to generate the preview site (`dist/index.html`), preview images, circuit JSON and JavaScript library exports from source. The dev server displays the PCB, schematic and native 3D assembly directly from source. Run `bun run assembly` locally for standalone 3D exports.
-
-Routing checks compare the original net partition and inspect actual pads, traces, vias and pours for connectivity, shorts, clearances and legal dimensions. `tests/routing.test.tsx` invokes physical and native checks explicitly for the saved copper. These checks do not establish thermal performance or USB compliance.
-
-Hand-placed trace, via and pour geometry is kept in `src/board/routing-data.json`; the routing TSX files retain the electrical branches and their constraints. After editing source order or saved routes, run `bun run routing:rebind` to regenerate source associations without changing copper geometry, then rerun the routing tests. An optional output path, such as `bun run routing:rebind work/final.circuit.json`, saves the same circuit render for further audits without rendering again. Preserve `sourcePort` on local constrained branches; leave it unset on global supply trunks so they do not inherit a bypass capacitor's short-route limit.
-
-Fabrication targets **JLC041621-7628**, nominal **1.6 mm**, **2 oz outer / 1 oz inner copper**, with **epoxy-filled, copper-capped vias (POFV)** wherever thermal vias intersect exposed solder lands. The USB pair uses a calculator-derived 90 Ω target. [Fabrication requirements](docs/pcb-fabrication.md) record the exact stack, via process, measured local power-width exceptions and required bench qualification.
-
-TEC, HOT, COLD and FAN sit along the right board edge, with the sensor protection parts inboard and the assembly cables following the same connector placements. Both USB ports use the [GCT USB4085-GF-A through-hole receptacle](https://gct.co/connector/usb4085): its two rows of eight drilled contacts are intentional. The small via arrays around the converter connect VIN, VOUT and ground copper between layers and help spread heat; they are not mounting holes. Retain these arrays and the exposed-pad fill/cap process described above.
-
-Circuit TSX uses explicit parts, coordinates, purchasing identifiers and pin connections. Small files group the programming supply, RP2040, sensing, fan power and status/debug circuitry; CAD geometry calculations stay in the assembly model file.
-
-In **Schematic**, use the **Sheet** menu to follow the A4 pages for PD input, TEC power, USB and logic supplies, controller signals, measurements, debug, fan and probes. The MCU units share one physical RP2040; labels carry signals between pages. `tests/schematic.test.tsx` renders the schematics with native rule checks and verifies symbol separation and all 57 MCU package pins.
-
-`index.circuit.tsx` opens the complete native assembly in the dev server's **3D** tab: the board, selected Peltier, two USB cables, both temperature probes, the Noctua fan and their factory cables. The **PCB** and **Schematic** tabs show the driver circuitry. External accessories use `assembly.device` / `assembly.part` CAD geometry and do not add purchased PCB parts or electrical nets. The export also produces `dist/assembly/assembly.html`, `assembly.glb` and `assembly.png`. Supplier component CAD, manufacturer fan CAD and illustrative probe/cable geometry are distinguished in [model provenance](assets/assembly/provenance.json).
-
-See [design and sources](docs/general-pd-driver.md), [JLC inventory](docs/component-sourcing.csv), [stock snapshot](docs/jlc-stock-audit.json), [Amazon probe selection](docs/sensor-sourcing.json), [Amazon fan selection](docs/fan-sourcing.json), and [firmware build and flash instructions](firmware/README.md). The Peltier, probes, fan and cables are separately purchased accessories. USB, power regulation and thermal performance have not been bench-tested. Fabricator acceptance of the stack and via process, followed by hardware qualification, remains necessary before manufacturing release.
+The saved copper lives in `src/board/routing-data.json`. After editing parts or routes, run `bun run routing:rebind` and then the routing tests. These tests check connections, shorts and clearances in the layout. They don't prove thermal or electrical performance; that still needs testing on a real board.
