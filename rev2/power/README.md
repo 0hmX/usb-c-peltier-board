@@ -4,7 +4,7 @@ The 94 × 84 mm Power board has its own schematic and PCB entry point. `rev2/pow
 
 ```sh
 bun run build --disable-parts-engine --schematic-svgs --schematic-png rev2/power/index.tsx
-bun test tests/rev2-power.test.tsx
+bun test tests/rev2-power.test.tsx tests/rev2-power-routing.test.tsx
 ngspice -b rev2/power/screening.cir
 ```
 
@@ -21,7 +21,7 @@ ngspice -b rev2/power/screening.cir
 
 Use the Rev-1 JLC041621-7628 stack, nominal 1.6 mm, with 70 µm outer and 30 µm inner copper. Keep inner1 as local GND. The 94 × 84 mm outline leaves room for the four bridge inductor and FET groups, power copper, and two-sided placement. The USB-C insertion face lies on the left edge. The TEC and fan connectors mate vertically near the top or bottom edge, and the vertical JST link faces the Control side of the panel. The four M3 sites use Ø3.2 mm NPTH and Ø7.5 mm copper keepouts on all layers. [Rev-1 fabrication basis](../../docs/pcb-fabrication.md)
 
-At a 10 °C trace rise, use the IPC-2221 screen `A = (I / (k × 10^0.44))^(1/0.725)` in square mils and divide by finished copper thickness in mils. Use `k = 0.048` on outer layers and `0.024` on inner layers. The IPC-2152 universal chart provides a conservative comparison. Its result depends on stack, neighboring copper and heat removal. [TI TIDUCS7, equation 7](https://www.ti.com/lit/pdf/tiducs7)
+At a 10 °C trace rise, use the IPC-2221 screen `A = (I / (k × 10^0.44))^(1/0.725)` in square mils and divide by finished copper thickness in mils. Use `k = 0.048` on outer layers and `0.024` on inner layers. The IPC-2152 universal chart provides a conservative comparison. Its result depends on stack, neighboring copper and heat removal. [TI TIDUCS7, equation 7](https://www.ti.com/lit/pdf/tiducs7) · [IPC-2152, figure 5-1 and application basis](https://www.ipc.org/system/files/technical_resource/E7%26S22_03.pdf)
 
 | Current | 70 µm outer copper | 30 µm inner copper |
 | ---: | ---: | ---: |
@@ -30,6 +30,14 @@ At a 10 °C trace rise, use the IPC-2221 screen `A = (I / (k × 10^0.44))^(1/0.7
 | 8 A switch-path screen | 2.64 mm | 16.05 mm |
 
 Target 3 mm on the continuous top power paths and keep package necks short. An 8 A screen provides room for converter ripple. Confirm RMS and peak currents, temperatures at 50 °C inlet with the intended airflow, and the fabricator's finished copper and POFV process before release.
+
+The 3 mm top corridors carry the qualified bus and the main TEC paths. The bridge ceramic feeds the high-side drain locally. The low-side source lands return to the ceramic ground land and a four-via bank into inner1. The short switch-node path joins the high-side source fingers to the low-side drain and the inductor input. Filtered output A reaches the shunt before the connector. Its Kelvin taps leave the inner edges of the shunt lands and connect through the schematic's two 0 Ω links.
+
+The attach rail uses a 3 mm bottom trunk and two banks of nine Ø0.30/0.60 mm through vias. Equal sharing would put about 0.56 A on each via at 5 A. The short connector and eFuse land escapes remain narrower than the uniform-trace calculations. Measure these transitions under load. [TI via-current screen, table 3-1](https://www.ti.com/lit/pdf/slva959b)
+
+The 83 drill sites named `POFV_*` in `routing-data.json` are the FET and eFuse thermal arrays. Specify epoxy fill, planarization and copper caps for those sites. The low-side FET drain arrays terminate locally on the switching nets. Keep their bottom spreading copper small and confirm the effect on switch-node capacitance and emissions. The remaining vias use solder-mask tenting on both sides. [Rev-1 POFV fabrication basis](../../docs/pcb-fabrication.md#manufacturing-rules)
+
+The draft includes saved power copper and a solid inner1 ground plane. Remaining routing is required before fabrication. The root build and Rev-1 tests still use the original board.
 
 ## Ideal simulation
 
