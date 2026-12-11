@@ -2,5 +2,5 @@
   "$schema": "https://cdn.jsdelivr.net/npm/@tscircuit/cli/types/tscircuit.config.schema.json",
   "mainEntrypoint": "index.circuit.tsx",
   "ignoredFiles": ["work/**", "dist/**", "firmware/**", "tests/**"],
-  "buildCommand": "bunx tsci build --preview-images --site --use-cdn-javascript --ignore-errors"
+  "buildCommand": "bunx tsci build --pcb-svgs --site --use-cdn-javascript --ignore-errors && bun scripts/build-release-previews.ts"
 }
