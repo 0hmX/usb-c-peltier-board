@@ -25,7 +25,7 @@ export function Rp2040Control() {
       <schematictext text="Unused GPIO: intentionally NC" schX={10} schY={-2.7} fontSize={0.32} />
     </group>
     <RP2040 name="U_MCU" noSchematicRepresentation pcbX={0} pcbY={-15} schSheetName="MCU"
-      noConnect={["GPIO5", "GPIO11", "GPIO14", "GPIO15",
+      noConnect={["GPIO4", "GPIO5", "GPIO11", "GPIO14", "GPIO15",
         "GPIO16", "GPIO17", "GPIO18", "GPIO19", "GPIO20", "GPIO21", "GPIO22", "GPIO23", "GPIO24", "GPIO25"]}
       connections={{
         pin1: "net.CTRL_3V3", pin10: "net.CTRL_3V3", pin22: "net.CTRL_3V3",
@@ -33,7 +33,7 @@ export function Rp2040Control() {
         pin44: "net.CTRL_3V3", pin48: "net.CTRL_3V3", pin49: "net.CTRL_3V3",
         pin19: "net.GND", pin57: "net.GND", pin23: "net.RP_CORE_1V1", pin50: "net.RP_CORE_1V1", pin45: "net.RP_CORE_1V1",
         pin2: "net.I2C_SDA", pin3: "net.I2C_SCL", pin4: "net.MCU_DRIVER_PERMISSION",
-        pin5: "net.DRIVER_FAULT", pin6: "net.PD_FAULT_SENSE", pin8: "net.LED_RUN_DRIVE", pin9: "net.LED_FAULT_DRIVE",
+        pin5: "net.DRIVER_FAULT", pin8: "net.LED_RUN_DRIVE", pin9: "net.LED_FAULT_DRIVE",
         pin11: "net.HOT_DATA_MCU", pin12: "net.COLD_DATA_MCU",
         pin13: "net.FAN_TACH", pin15: "net.EFUSE_FLT",
         pin20: "net.XIN", pin21: "net.XOUT", pin24: "net.SWCLK", pin25: "net.SWDIO", pin26: "net.MCU_RUN",
@@ -43,7 +43,7 @@ export function Rp2040Control() {
       }} />
     <schematicbox name="U_MCU_IO" chipRef=".U_MCU" width={3.29} height={2.77} schX={-11} schY={6} schSheetName="MCU"
       pinLabels={{ pin2: ["GP0_SDA", "GPIO0"], pin3: ["GP1_SCL", "GPIO1"], pin4: ["GP2_ALLOW", "GPIO2"],
-        pin5: ["GP3_FAULT", "GPIO3"], pin6: ["GP4_PD", "GPIO4"], pin8: ["GP6_RUN_LED", "GPIO6"],
+        pin5: ["GP3_FAULT", "GPIO3"], pin6: ["GP4", "GPIO4"], pin8: ["GP6_RUN_LED", "GPIO6"],
         pin9: ["GP7_FAULT_LED", "GPIO7"], pin11: ["GP8_HOT", "GPIO8"], pin12: ["GP9_COLD", "GPIO9"],
         pin13: ["GP10_TACH", "GPIO10"], pin14: ["GP11", "GPIO11"], pin15: ["GP12_EFUSE_FLT", "GPIO12"],
         pin16: ["GP13_EN_SENSE", "GPIO13"], pin17: ["GP14", "GPIO14"] }}

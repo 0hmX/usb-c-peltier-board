@@ -1,14 +1,13 @@
 import { EnableReadback } from "./enable-readback"
 import { boardMounts, boardSize } from "./board-outline"
 import { Fragment } from "react"
-import { CYPD3177_24LQXQT } from "../../imports/CYPD3177_24LQXQT"
+import { HUSB238_002DD } from "../../imports/HUSB238_002DD"
 import { AO4407A } from "../../imports/AO4407A"
 import { USB4085_GF_A } from "../../imports/USB4085_GF_A"
 import { connectorPlacements } from "../assembly/connector-placement"
 import { XT30UPB_F30_G_Y } from "../../imports/XT30UPB_F30_G_Y"
 import { A_0451007_MRL } from "../../imports/A_0451007_MRL"
 import { SMBJ22A } from "../../imports/SMBJ22A"
-import { MMBT3904_RANGE_100_300_ } from "../parts/C20526"
 import { GRM31CC72A475KE11L } from "../parts/C237304"
 import { PdInputProtection } from "./pd-input-protection"
 import { AdjustablePowerStage } from "./power-stage"
@@ -18,7 +17,6 @@ import { TemperaturePorts } from "./temperature-ports"
 import { RoutedCopper, type RoutedCopperProps } from "./routed-copper"
 import routingData from "./routing-data.json"
 import { A_0603WAF1001T5E as Resistor0603 } from "../../imports/A_0603WAF1001T5E"
-import { CC0603KRX7R9BB104 as Capacitor100nF } from "../parts/C14663"
 import { CC0603KRX7R8BB105 as Capacitor1uF } from "../../imports/CC0603KRX7R8BB105"
 
 export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicDisabled?: boolean } = {}) {
@@ -47,7 +45,7 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
     <net name="OUTPUT_VOLTAGE_ADC" isPowerNet={false} />
     <net name="INPUT_VOLTAGE_ADC" isPowerNet={false} />
     <net name="PROGRAM_VBUS_SENSE" isPowerNet={false} />
-    <schematicsheet name="PD" displayName="100 W USB-C PD input" sheetIndex={1} />
+    <schematicsheet name="PD" displayName="USB-C PD input and negotiation" sheetIndex={1} />
     <schematicsheet name="POWER" displayName="Adjustable voltage and current limits" sheetIndex={2} />
     <schematicsheet name="LOGIC" displayName="USB programming and logic supplies" sheetIndex={3} />
     <schematicsheet name="MCU" displayName="RP2040 signals, flash and clock" sheetIndex={4} />
@@ -67,20 +65,13 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
     <SMBJ22A name="D_VBUS_TVS" pcbX={-28.75} pcbY={28.2} pcbRotation={270} layer="bottom"
       schX={-8} schY={-2} schRotation={270} schSheetName="PD"
       connections={{ pin1: "net.PD_SURGE_IN", pin2: "net.GND" }} />
-    <CYPD3177_24LQXQT name="U_PD" pcbX={-24} pcbY={18.5} pcbRotation={180} schX={-2} schY={2.5} schRotation={0} schSheetName="PD" schWidth={2.71} schHeight={3.64}
-      schPinArrangement={{
-        leftSide: { direction: "top-to-bottom", pins: ["CC1", "CC2", "D_NEG", "D_POS", "HPI_INT", "GPIO_1", "FLIP", "HPI_SDA", "HPI_SCL"] },
-        rightSide: { direction: "top-to-bottom", pins: ["VBUS_FET_EN", "VDC_OUT", "FAULT", "SAFE_PWR_EN", "DNU1", "DNU2"] },
-        topSide: { direction: "left-to-right", pins: ["VBUS_IN", "VBUS_MIN", "VBUS_MAX", "ISNK_COARSE", "ISNK_FINE"] },
-        bottomSide: { direction: "left-to-right", pins: ["VDDD", "VCCD", "GND1", "GND2", "EP"] },
-      }}
-      connections={{
-        // Datasheet tables 2–4: MIN=MAX=20 V, COARSE=5 A, FINE=0 A.
-        pin1: "net.PD_3V3", pin2: "net.PD_3V3", pin3: "net.PD_GATE_DRIVE",
-        pin5: "net.PD_3V3", pin6: "net.GND", pin9: "net.PD_FAULT", pin11: "net.PD_VDC_OUT",
-        pin14: "net.CC2", pin15: "net.CC1", pin18: "net.VBUS_FUSED", pin19: "net.GND",
-        pin22: "net.GND", pin23: "net.PD_3V3", pin24: "net.PD_CORE", pin25: "net.GND",
-      }} noConnect={["SAFE_PWR_EN", "HPI_INT", "GPIO_1", "FLIP", "HPI_SDA", "HPI_SCL", "DNU1", "DNU2", "D_NEG", "D_POS"]} />
+    <HUSB238_002DD name="U_PD" pcbX={-23.5} pcbY={18.5} pcbRotation={270} schX={-2} schY={2.5}
+      schSheetName="PD" schWidth={2.055} schHeight={1.465}
+      schPinArrangement={{ leftSide: [4, 5, 2, 3], rightSide: [10, 6, 7], topSide: [1], bottomSide: [8, 9, 11] }}
+      connections={{ pin1: "net.VBUS_FUSED", pin4: "net.CC1", pin5: "net.CC2",
+        pin6: "net.I2C_SDA", pin7: "net.I2C_SCL", pin9: "net.PD_ISET",
+        pin10: "net.PD_GATE_DRIVE", pin11: "net.GND" }}
+      noConnect={["D_POS", "D_NEG", "VSET"]} />
     {/* Every parallel MOSFET source and drain pin is wired explicitly. */}
     <AO4407A name="Q_INPUT" pcbX={-25} pcbY={9} pcbRotation={90} schX={7.5} schY={5} schRotation={0} schSheetName="PD" />
     <trace from=".Q_INPUT > .pin1" to="net.PFET_SOURCE" />
@@ -102,49 +93,26 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
     <trace from=".Q_REVERSE > .pin8" to="net.VBUS_QUALIFIED" />
     <GRM31CC72A475KE11L name="C_USB" pcbX={-23.7} pcbY={4.5} pcbRotation={0} schX={-8} schY={7} schRotation={270} schSheetName="PD"
       connections={{ pin1: "net.VBUS_FUSED", pin2: "net.GND" }} />
-    <Capacitor100nF name="C_PD_VBUS" maxVoltageRating="50V" pcbX={-27.96} pcbY={17.250066} pcbRotation={180} schX={-5.5} schY={7} schRotation={270} schSheetName="PD"
+    <Capacitor1uF name="C_PD_VBUS" maxVoltageRating="25V" pcbX={-27.96} pcbY={17.250066}
+      pcbRotation={180} schX={-5.5} schY={7} schRotation={270} schSheetName="PD"
       connections={{ pin1: "net.VBUS_FUSED", pin2: "net.GND" }} />
-    <Capacitor1uF name="C_PD_3V3" maxVoltageRating="25V" pcbX={-23.750938} pcbY={14.54} pcbRotation={270} schX={-7} schY={-1.5} schRotation={270} schSheetName="PD"
-      connections={{ pin1: "net.PD_3V3", pin2: "net.GND" }} />
-    <Capacitor100nF name="C_PD_3V3_HF1" maxVoltageRating="50V" pcbX={-20.04} pcbY={17.250066} pcbRotation={0} schX={-4} schY={-1.5} schRotation={270} schSheetName="PD"
-      connections={{ pin1: "net.PD_3V3", pin2: "net.GND" }} />
-    <Capacitor100nF name="C_PD_3V3_HF2" maxVoltageRating="50V" pcbX={-20.04} pcbY={19.250066} pcbRotation={0} schX={-1} schY={-1.5} schRotation={270} schSheetName="PD"
-      connections={{ pin1: "net.PD_3V3", pin2: "net.GND" }} />
-    <Capacitor1uF name="C_PD_CORE" maxVoltageRating="25V" pcbX={-22.249066} pcbY={14.54} pcbRotation={270} schX={2} schY={-1.5} schRotation={270} schSheetName="PD"
-      connections={{ pin1: "net.PD_CORE", pin2: "net.GND" }} />
-    <MMBT3904_RANGE_100_300_ name="Q_PD_FAULT" pcbX={-15.5} pcbY={20.65} pcbRotation={0} schX={-2} schY={-6} schRotation={0} schSheetName="PD"
-      connections={{ pin1: "net.PD_FAULT_BASE", pin2: "net.GND", pin3: "net.DRIVER_ENABLE" }} />
-    <Resistor0603 name="R_GATE" resistance="1k" pcbX={-21.75} pcbY={12.5} pcbRotation={180} schX={3.5} schY={5} schRotation={0} schSheetName="PD"
-      manufacturerPartNumber="0603WAF1001T5E" supplierPartNumbers={{ jlcpcb: ["C21190"] }}
+    <Resistor0603 name="R_PD_ISET" resistance="0" pcbX={-20.04} pcbY={17.250066}
+      schX={0} schY={-2} schRotation={270} schSheetName="PD"
+      manufacturerPartNumber="0603WAF0000T5E" supplierPartNumbers={{ jlcpcb: ["C21189"] }}
+      connections={{ pin1: "net.PD_ISET", pin2: "net.GND" }} />
+    <Resistor0603 name="R_GATE" resistance="5.1k" pcbX={-21.75} pcbY={12.5} pcbRotation={180} schX={3.5} schY={5} schRotation={0} schSheetName="PD"
+      manufacturerPartNumber="0603WAF5101T5E" supplierPartNumbers={{ jlcpcb: ["C23186"] }}
       connections={{ pin1: "net.PD_GATE_DRIVE", pin2: "net.PD_GATE" }} />
     <Resistor0603 name="R_GATE_OFF" resistance="49.9k" pcbX={-18.7} pcbY={12.5} pcbRotation={0} schX={10.5} schY={2} schRotation={90} schSheetName="PD"
       manufacturerPartNumber="0603WAF4992T5E" supplierPartNumbers={{ jlcpcb: ["C23184"] }}
       connections={{ pin1: "net.PFET_SOURCE", pin2: "net.PD_GATE" }} />
-    <Resistor0603 name="R_DC_SENSE" resistance="1k" pcbX={-24.75} pcbY={22.5} pcbRotation={270} schX={13} schY={0} schRotation={270} schSheetName="PD"
-      manufacturerPartNumber="0603WAF1001T5E" supplierPartNumbers={{ jlcpcb: ["C21190"] }}
-      connections={{ pin1: "net.VBUS_QUALIFIED", pin2: "net.PD_VDC_OUT" }} />
-    <Resistor0603 name="R_FAULT_BASE" resistance="10k" pcbX={-19} pcbY={21.6} pcbRotation={0} schX={-6} schY={-6} schRotation={0} schSheetName="PD"
-      manufacturerPartNumber="0603WAF1002T5E" supplierPartNumbers={{ jlcpcb: ["C25804"] }}
-      connections={{ pin1: "net.PD_FAULT", pin2: "net.PD_FAULT_BASE" }} />
-    <Resistor0603 name="R_FAULT_OFF" resistance="100k" pcbX={-17} pcbY={17} pcbRotation={0} schX={-3.5} schY={-8} schRotation={270} schSheetName="PD"
-      manufacturerPartNumber="0603WAF1003T5E" supplierPartNumbers={{ jlcpcb: ["C25803"] }}
-      connections={{ pin1: "net.PD_FAULT_BASE", pin2: "net.GND" }} />
     <group schSheetName="PD">
-      <schematictext text="100 W USB-C PD INPUT" schX={-11} schY={9.5} fontSize={0.35} anchor="left" />
-      <schematictext text="20 V / 5 A contract - use a 5 A e-marked cable" schX={-11} schY={8.7} fontSize={0.22} anchor="left" />
+      <schematictext text="USB-C PD INPUT · 5–20 V" schX={-11} schY={9.5} fontSize={0.35} anchor="left" />
+      <schematictext text="HUSB238 address 0x08. RP2040 can select a source offer over I2C." schX={-11} schY={8.7} fontSize={0.22} anchor="left" />
       <schematictext text="Back-to-back P-FETs" schX={7.5} schY={8.5} fontSize={0.25} anchor="left" />
-      <schematictext text="Straps: MIN = MAX = 20 V; COARSE = 5 A; FINE = 0 A" schX={-10} schY={-3.8} fontSize={0.22} anchor="left" />
-      <schematictext text="PD FAULT disables the load converter" schX={-10} schY={-5} fontSize={0.25} anchor="left" />
-      <netlabel net="GND" connection=".J_USB > .pin2" schX={-10.3} schY={1.4} anchorSide="top" />
-      <netlabel net="GND" connection=".U_PD > .pin19" schX={-1.6} schY={-0.8} anchorSide="top" />
-      <netlabel net="GND" connection=".C_USB > .pin2" schX={-8} schY={5.3} anchorSide="top" />
-      <netlabel net="GND" connection=".C_PD_VBUS > .pin2" schX={-5.5} schY={5.3} anchorSide="top" />
-      <netlabel net="GND" connection=".C_PD_3V3 > .pin2" schX={-7} schY={-2.7} anchorSide="top" />
-      <netlabel net="GND" connection=".C_PD_3V3_HF1 > .pin2" schX={-4} schY={-2.7} anchorSide="top" />
-      <netlabel net="GND" connection=".C_PD_3V3_HF2 > .pin2" schX={-1} schY={-2.7} anchorSide="top" />
-      <netlabel net="GND" connection=".C_PD_CORE > .pin2" schX={2} schY={-2.7} anchorSide="top" />
-      <netlabel net="GND" connection=".Q_PD_FAULT > .pin2" schX={-2} schY={-7.1} anchorSide="top" />
-      <netlabel net="GND" connection=".R_FAULT_OFF > .pin2" schX={-3.5} schY={-9.1} anchorSide="top" />
+      <schematictext text="VSET open sets a 20 V ceiling. ISET = 0 Ω sets 1.25 A at boot." schX={-10} schY={-4.6} fontSize={0.22} anchor="left" />
+      <netlabel net="GND" connection=".C_PD_VBUS > .pin2" schX={-5.5} schY={5.7} anchorSide="top" />
+      <netlabel net="GND" connection=".R_PD_ISET > .pin2" schX={0} schY={-3.3} anchorSide="top" />
     </group>
     <PdInputProtection />
     <AdjustablePowerStage />
@@ -158,7 +126,7 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
     <EnableReadback />
 
     <group name="OPERATOR_LABELS">
-      <silkscreentext pcbX={-33.5} pcbY={17.35} fontSize={2.2} anchorAlignment="center" text="PD 20V" />
+      <silkscreentext pcbX={-33.5} pcbY={17.35} fontSize={2.2} anchorAlignment="center" text="PD" />
       <silkscreentext pcbX={-34} pcbY={-27.1} fontSize={2.2} anchorAlignment="center" text="PROG" />
       <silkscreentext pcbX={19.2} pcbY={-28.55} fontSize={2.2} anchorAlignment="center" text="FAN" />
       <silkscreentext pcbX={22.99} pcbY={-30.6} fontSize={2.2} anchorAlignment="center" text="1" />

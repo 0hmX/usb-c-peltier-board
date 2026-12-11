@@ -31,7 +31,7 @@ describe("general USB-C PD Peltier driver", () => {
     expect(placed.filter(part => part.layer === "bottom").map(part => nameOf(part.source_component_id)).sort())
       .toEqual([
         "C_PD_EFUSE_SLEW", "C_PD_SURGE_IN", "C_PROGRAM_RAW", "D_FUSED_TVS",
-        "D_PROGRAM_OVP_EN", "D_PROGRAM_TVS", "D_VBUS_TVS", "F_FAN", "Q_MCU_RELEASE",
+        "D_PROGRAM_OVP_EN", "D_PROGRAM_TVS", "D_VBUS_TVS", "F_FAN",
         "R_EFUSE_FLT_PULLUP", "R_EN_REF_BOTTOM", "R_EN_REF_TOP", "R_PD_ILIM",
         "R_PD_OVP_HIGH", "R_PD_OVP_LOW", "R_PROGRAM_ILIM", "R_PROGRAM_OVLO_BOTTOM", "R_PROGRAM_OVLO_TOP",
         "R_PROGRAM_OVP_EN", "U_PD_EFUSE", "U_PROGRAM_OVP",
@@ -110,17 +110,23 @@ describe("general USB-C PD Peltier driver", () => {
     }
   })
 
-  test("20 V / 5 A PD qualification is the only input to the load converter", () => {
+  test("the PD sink and protection feed the load converter", () => {
     // Count the complete directly exposed capacitor bank, rather than one
     // designator: USB-C legacy attachment allows at most 10uF on raw VBUS.
     const rawCapacitanceF = directCapacitance("PD_SURGE_IN") + directCapacitance("VBUS_RAW")
     expect(rawCapacitanceF).toBeGreaterThan(0)
     expect(rawCapacitanceF * 1.2).toBeLessThanOrEqual(10e-6)
     expect(component("J_USB").manufacturer_part_number).toBe("USB4085-GF-A")
-    for (const pin of [1, 2, 5, 23]) expect(pinNet("U_PD", pin)).toBe("PD_3V3")
-    expect(pinNet("U_PD", 6)).toBe("GND")
-    expect(pinNet("U_PD", 18)).toBe("VBUS_FUSED")
-    for (const pin of [16, 17]) expect(pinNet("U_PD", pin)).toBeUndefined()
+    expect(component("U_PD").manufacturer_part_number).toBe("HUSB238_002DD")
+    expect(pinNet("U_PD", 1)).toBe("VBUS_FUSED")
+    expect(pinNet("U_PD", 4)).toBe("CC1")
+    expect(pinNet("U_PD", 5)).toBe("CC2")
+    expect(pinNet("U_PD", 8)).toBeUndefined() // Open VSET selects 20 V.
+    expect(pinNet("U_PD", 9)).toBe("PD_ISET")
+    expect(component("R_PD_ISET")).toMatchObject({ resistance: 0 })
+    expect(pinNet("R_PD_ISET", 2)).toBe("GND")
+    expect(pinNet("U_PD", 10)).toBe("PD_GATE_DRIVE")
+    expect(pinNet("U_PD", 11)).toBe("GND")
     expect(pinNet("J_USB", 1)).toBe("CC1")
     expect(pinNet("J_USB", 14)).toBe("CC2")
     for (const pin of [3, 7, 10, 15]) expect(pinNet("J_USB", pin)).toBe("VBUS_RAW")
@@ -133,9 +139,6 @@ describe("general USB-C PD Peltier driver", () => {
       expect(pinNet("Q_REVERSE", pin)).toBe("VBUS_QUALIFIED")
     }
     expect(pinNet("U_DRIVER", 7)).toBe("VBUS_QUALIFIED")
-    expect(pinNet("R_DC_SENSE", 1)).toBe("VBUS_QUALIFIED")
-    expect(pinNet("R_DC_SENSE", 2)).toBe("PD_VDC_OUT")
-    expect(pinNet("U_PD", 11)).toBe("PD_VDC_OUT")
     expect(pinNet("J_TEC", 1)).toBe("TEC_POS")
     expect(pinNet("J_TEC", 2)).toBe("GND")
   })

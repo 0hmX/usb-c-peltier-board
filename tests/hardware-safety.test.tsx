@@ -43,7 +43,7 @@ test("five M3 standoffs have 7.5 mm all-layer keepouts and 3 mm edge webs", () =
 test("top silkscreen identifies power, probe wiring and safety controls", () => {
   const labels = circuit.db.pcb_silkscreen_text.list().filter(label => label.layer === "top")
     .map(label => label.text)
-  for (const text of ["TEC+", "TEC-", "HOT", "COLD", "PD 20V", "PROG", "FAN", "1",
+  for (const text of ["TEC+", "TEC-", "HOT", "COLD", "PD", "PROG", "FAN", "1",
     "HOT SURFACES", "DISCONNECT USB BEFORE WIRING"]) {
     expect(labels).toContain(text)
   }
@@ -110,7 +110,7 @@ test("the PD input has a series fuse and downstream TVS, and the fan feed has a 
   expect(boardPinNets(circuit, "F_USB.2")).toContain("PD_SURGE_IN")
   expect(boardPinNets(circuit, "Q_INPUT.5")).toEqual(boardPinNets(circuit, "U_PD_EFUSE.17"))
   expect(boardPinNets(circuit, "U_AUX.4")).toEqual(boardPinNets(circuit, "U_PD_EFUSE.17"))
-  expect(boardPinNets(circuit, "U_PD.18")).toEqual(boardPinNets(circuit, "U_PD_EFUSE.17"))
+  expect(boardPinNets(circuit, "U_PD.1")).toEqual(boardPinNets(circuit, "U_PD_EFUSE.17"))
   expect(boardPinNets(circuit, "D_VBUS_TVS.1")).toEqual(boardPinNets(circuit, "F_USB.2"))
   expect(boardPinNets(circuit, "D_VBUS_TVS.2")).toContain("GND")
   expect(boardPinNets(circuit, "F_FAN.1")).toContain("FAN_12V")

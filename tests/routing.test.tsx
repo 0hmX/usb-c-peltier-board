@@ -20,12 +20,12 @@ beforeAll(async () => {
 describe("complete PCB routing", () => {
   test("routing preserves the named pins, NC pins and electrical net partition with the input protection", () => {
     // Canonical {net names, component.pin groups} excludes placement and copper.
-    const protectionNetlist = "0a62436b2e7373addc0f689f3c3e090ea55d3692bce4b028faca6e31fecc984a"
+    const protectionNetlist = "5e2394720390bdb802038c497cf74f5f313a56ef66f6416e701c8f97bb68ca33"
     expect(createHash("sha256").update(sourceConnectivity(circuit.getCircuitJson()).signature).digest("hex"))
       .toBe(protectionNetlist)
-    expect(physical.requiredPortCount).toBe(525)
-    expect(physical.groups).toHaveLength(98)
-    expect(physical.ignoredNcPortCount).toBe(51)
+    expect(physical.requiredPortCount).toBe(488)
+    expect(physical.groups).toHaveLength(91)
+    expect(physical.ignoredNcPortCount).toBe(45)
     // Physical package metal is limited to the original connector shells and
     // verified USBLC6 flow-through conductors; it cannot stand in for PCB wires.
     const packageMetal = [
@@ -46,11 +46,6 @@ describe("complete PCB routing", () => {
     expect(physical.minimumCopperEdgeClearance!).toBeGreaterThanOrEqual(1 - 1e-6)
     const ground = circuit.db.source_net.list().find(net => net.name === "GND")!
     expect(circuit.db.pcb_copper_pour.list().some(pour => pour.source_net_id === ground.source_net_id)).toBe(true)
-  })
-
-  test("the PD fault readback uses no signal vias", () => {
-    const net = circuit.db.source_net.list().find(net => net.name === "PD_FAULT_SENSE")!
-    expect(circuit.db.pcb_via.list().filter(via => via.source_net_id === net.source_net_id)).toEqual([])
   })
 
   test("saved copper renders with finite coordinates, legal widths and physical through vias", () => {
@@ -135,7 +130,7 @@ describe("complete PCB routing", () => {
     const thermal = inspectThermalVias(json)
     expect(thermal.missing).toEqual([])
     expect(thermal.invalid).toEqual([])
-    expect(thermal.allowedErrorIds.size).toBe(17)
+    expect(thermal.allowedErrorIds.size).toBe(13)
     expect(drillSmtClearanceViolations(json, thermal.allowedErrorIds)).toEqual([])
     // Keep original diagnostics intact. Native rechecks identify exact pad/via
     // pairs; core renumbers embedded duplicates, so match only their exact text.

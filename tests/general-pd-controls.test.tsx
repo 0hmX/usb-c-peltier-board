@@ -11,37 +11,18 @@ import { directCapacitance } from "./helpers/direct-capacitance"
 beforeAll(loadGeneralPd, FIXTURE_RENDER_TIMEOUT)
 
 describe("general USB-C PD Peltier driver", () => {
-  test("reset and PD fault independently disable output while live logic has a 5 V driver bias", () => {
+  test("GP2 enables the converter while a pulldown holds it off at reset", () => {
     expect(pinNet("U_DRIVER", 1)).toBe("DRIVER_ENABLE")
-    expect(pinNet("R_DRIVER_EN_TOP", 1)).toBe("VBUS_QUALIFIED")
-    expect(pinNet("R_DRIVER_EN_TOP", 2)).toBe("DRIVER_ENABLE")
     expect(pinNet("R_DRIVER_EN_BOTTOM", 1)).toBe("DRIVER_ENABLE")
     expect(pinNet("R_DRIVER_EN_BOTTOM", 2)).toBe("GND")
-    const uvlo = 1.23 * (1 + resistance("R_DRIVER_EN_TOP") / resistance("R_DRIVER_EN_BOTTOM"))
-    expect(uvlo).toBeGreaterThan(16)
-    expect(uvlo).toBeLessThan(18.5)
-    expect(pinNet("R_KILL_RESET", 1)).toBe("LOGIC_5V")
-    expect(pinNet("R_KILL_RESET", 2)).toBe("DRIVER_KILL_BASE")
-    expect(resistance("R_KILL_RESET")).toBe(4_700)
-    expect(pinNet("U_MCU", 4)).toBe("MCU_DRIVER_PERMISSION") // GP2 defaults to an input; external pull-down holds OFF.
+    expect(pinNet("U_MCU", 4)).toBe("MCU_DRIVER_PERMISSION")
     expect(pinNet("R_KILL_DRIVE", 1)).toBe("MCU_DRIVER_PERMISSION")
-    expect(pinNet("R_KILL_DRIVE", 2)).toBe("DRIVER_RELEASE_GATE")
-    expect(resistance("R_KILL_DRIVE")).toBe(1_000)
-    // The permission MOSFET defaults off even when the MCU's 3V3 rail fails.
-    expect(pinNet("R_RELEASE_OFF", 1)).toBe("DRIVER_RELEASE_GATE")
-    expect(pinNet("R_RELEASE_OFF", 2)).toBe("GND")
-    expect(resistance("R_RELEASE_OFF")).toBe(100_000)
-    expect(pinNet("Q_MCU_RELEASE", 1)).toBe("DRIVER_RELEASE_GATE")
-    expect(pinNet("Q_MCU_RELEASE", 2)).toBe("GND")
-    expect(pinNet("Q_MCU_RELEASE", 3)).toBe("DRIVER_KILL_BASE")
-    for (const [name, base] of [["Q_MCU_KILL", "DRIVER_KILL_BASE"], ["Q_PD_FAULT", "PD_FAULT_BASE"]]) {
-      expect(pinNet(name!, 1)).toBe(base)
-      expect(pinNet(name!, 2)).toBe("GND")
-      expect(pinNet(name!, 3)).toBe("DRIVER_ENABLE")
-    }
-    expect(pinNet("U_PD", 9)).toBe("PD_FAULT")
-    expect(pinNet("R_FAULT_BASE", 1)).toBe("PD_FAULT")
-    expect(pinNet("R_FAULT_BASE", 2)).toBe("PD_FAULT_BASE")
+    expect(pinNet("R_KILL_DRIVE", 2)).toBe("DRIVER_ENABLE")
+    const series = resistance("R_KILL_DRIVE")
+    const pulldown = resistance("R_DRIVER_EN_BOTTOM")
+    // TPS55289 §6.5: 1.26 V maximum rising EN/UVLO threshold.
+    expect(3.3 * pulldown / (series + pulldown)).toBeGreaterThan(1.26)
+    expect(pulldown).toBe(10_000)
 
     // A fixed 3.3 V SKU here would not supply the driver's required external bias.
     expect(component("U_AUX").manufacturer_part_number).toBe("LMR50410Y5FQDBVRQ1")
@@ -60,9 +41,17 @@ describe("general USB-C PD Peltier driver", () => {
     expect(pinNet("U_MCU", 19)).toBe("GND") // TESTEN must not float.
     expect(pinNet("U_MCU", 57)).toBe("GND")
     expect(pinNet("U_MCU", 5)).toBe("DRIVER_FAULT")
-    expect(pinNet("U_MCU", 6)).toBe("PD_FAULT_SENSE")
+    expect(pinNet("U_MCU", 6)).toBeUndefined()
     expect(pinNet("R_SCL", 1)).toBe("CTRL_3V3")
     expect(pinNet("R_SDA", 1)).toBe("CTRL_3V3")
+    expect(resistance("R_SDA")).toBe(4_700)
+    expect(resistance("R_SCL")).toBe(4_700)
+    expect(pinNet("R_SDA", 2)).toBe("I2C_SDA")
+    expect(pinNet("R_SCL", 2)).toBe("I2C_SCL")
+    expect(pinNet("U_PD", 6)).toBe("I2C_SDA")
+    expect(pinNet("U_PD", 7)).toBe("I2C_SCL")
+    expect(pinNet("U_DRIVER", 4)).toBe("I2C_SDA")
+    expect(pinNet("U_DRIVER", 3)).toBe("I2C_SCL")
     expect(pinNet("U_MCU", 3)).toBe("I2C_SCL")
     expect(pinNet("U_MCU", 2)).toBe("I2C_SDA")
     // ADC conversion factors must describe the installed sense network.
