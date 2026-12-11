@@ -129,9 +129,8 @@ describe("general USB-C PD Peltier driver", () => {
     expect(pinNet("U_PD", 4)).toBe("CC1")
     expect(pinNet("U_PD", 5)).toBe("CC2")
     expect(pinNet("U_PD", 8)).toBeUndefined() // Open VSET selects 20 V.
-    expect(pinNet("U_PD", 9)).toBe("PD_ISET")
-    expect(component("R_PD_ISET")).toMatchObject({ resistance: 0 })
-    expect(pinNet("R_PD_ISET", 2)).toBe("GND")
+    expect(pinNet("U_PD", 9)).toBe("GND")
+    expect(generalPd.circuit.db.source_component.list().some(part => part.name === "R_PD_ISET")).toBe(false)
     expect(pinNet("U_PD", 10)).toBe("PD_GATE_DRIVE")
     expect(pinNet("U_PD", 11)).toBe("GND")
     expect(pinNet("J_USB", 1)).toBe("CC1")

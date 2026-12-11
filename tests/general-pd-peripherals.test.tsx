@@ -128,9 +128,9 @@ describe("general USB-C PD Peltier driver", () => {
     expect(pinNet("C_FAN_TACH_FILTER", 1)).toBe("FAN_TACH_FILTERED")
     expect(pinNet("C_FAN_TACH_FILTER", 2)).toBe("GND")
     expect(pinNet("Q_FAN_TACH", 1)).toBe("FAN_TACH_FILTERED")
-    expect(component("D_FAN_TACH_GATE").supplier_part_numbers?.jlcpcb).toEqual(["C14643"])
-    expect(pinNet("D_FAN_TACH_GATE", 1)).toBe("FAN_TACH_FILTERED")
-    expect(pinNet("D_FAN_TACH_GATE", 2)).toBe("GND")
+    // A unidirectional input clamp also forward-clamps negative tach pulses.
+    expect(component("D_FAN_TACH_ESD").supplier_part_numbers?.jlcpcb).toEqual(["C20615812"])
+    expect(generalPd.circuit.db.source_component.list().some(part => part.name === "D_FAN_TACH_GATE")).toBe(false)
     expect(pinNet("Q_FAN_TACH", 2)).toBe("GND")
     expect(pinNet("Q_FAN_TACH", 3)).toBe("FAN_TACH")
     expect(pinNet("R_FAN_TACH_DRAIN", 1)).toBe("CTRL_3V3")
