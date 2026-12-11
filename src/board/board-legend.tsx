@@ -36,7 +36,7 @@ const top = [
   ["PROG", -33, -12.4],
   // Board bring-up and rework references.
   ["U_MCU", 6.5, -21],
-  ["Q_INPUT", -22, 15.5],
+  ["Q_INPUT", -17.25, 20.25],
   ["Q_REVERSE", -13, 11.5, 90],
   ["L_OUT", 0, 30.4],
   ["F_USB", -38.25, 22.65, 90],
