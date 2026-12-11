@@ -7,9 +7,9 @@
 #define PD_MIN_REF_MV 802u /* First DAC step at or above 0.8 V, rounded up to mV. */
 #define PD_MAX_REF_MV 15965u /* Rounded-up mV at the last DAC step. */
 #define PD_MAX_REF_MA 6350u
-/* Input current the budget may use: below the TPS26630 eFuse's 4185 mA
- * minimum limit (4.02 kOhm ILIM, 4.5 A nominal). */
-#define PD_INPUT_MAX_MA 4100u
+/* Input current the budget may use: a 5 A charger's full offer, below the
+ * TPS26630 eFuse's minimum limit (3.09 kOhm ILIM: 18 / 3.09 = 5.83 A, -7% = 5.42 A). */
+#define PD_INPUT_MAX_MA 5000u
 /* Assumed TPS55289 efficiency, matching the previous fixed-contract budget. */
 #define PD_CONVERTER_EFFICIENCY_PCT 85u
 #define PD_MAX_MV 15000u

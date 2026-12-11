@@ -64,7 +64,7 @@ test("the TEC bridge defaults to cooling direction and stays disabled at reset",
 
 /* TPS2663 datasheet §8.3.7.1, Equation 5: I(OL) = 18 / R(ILIM in kΩ), ±7%
  * (§6.5: 4.02 kΩ gives 4.185 A minimum). A 100 W charger offers 20 V at 5 A. */
-test.failing("the input eFuse passes a 100 W charger's full 5 A", () => {
+test("the input eFuse passes a 100 W charger's full 5 A", () => {
   const ilim = findSourcePart(board, "R_PD_ILIM")
   if (ilim?.ftype !== "simple_resistor") throw new Error("R_PD_ILIM is not a resistor")
   const ilimOhms = ilim.resistance

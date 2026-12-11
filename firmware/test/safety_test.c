@@ -350,12 +350,12 @@ static void thermal_control(void) {
   for (unsigned second = 0; second < 300; ++second) {
     thermal_second(45);
     unsigned ma = applied_current();
-    CHECK(ma >= 500 && ma <= 3900);
+    CHECK(ma >= 500 && ma <= 4800);
     CHECK(100ull * applied_voltage() * ma <= 100ull * input_budget());
     CHECK(ma <= previous + 500);
     previous = ma;
   }
-  CHECK(previous == 3900 && live_writes[2] > 0);
+  CHECK(previous == 4800 && live_writes[2] > 0);
 
   /* Release saturation into a plant with a reachable 15 C equilibrium. */
   float cold = 25, lowest = cold;
@@ -421,7 +421,7 @@ static void legacy_profile_loads_fixed(void) {
   CHECK(!active);
   run_cool();
   safety_seconds(3, 37, 24, true);
-  CHECK(running && applied_current() == 4850); /* 12 V within the 58.8 W budget. */
+  CHECK(running && applied_current() == 5500);
   CHECK(strstr(send("STATUS"), "\"mode\":\"FIXED\"") != NULL);
   pd_profile_make(&record, &saved_settings);
   CHECK(record.version == 7);
@@ -696,19 +696,19 @@ static void live_drive_writes_stay_within_budget(void) {
   CHECK(peak_live_ref_product * 100ull <= 75200ull * input_budget());
 }
 /* Input power = TEC budget / 85% converter efficiency + fan/logic reserve.
- * It must fit the charger's offer and stay below the eFuse's 4185 mA
- * minimum current limit (TPS26630, 4.02 kOhm ILIM). */
+ * It must fit the charger's offer and stay below the eFuse's 5420 mA
+ * minimum current limit (TPS26630, 3.09 kOhm ILIM). */
 static void budget_fits_charger_and_efuse(void) {
   const pd_offer offers[] = {{20000, 2250}, {20000, 3000}, {20000, 5000}, {9000, 3000}, {15000, 3000}};
   for (unsigned i = 0; i < count_of(offers); ++i) {
     uint64_t input_uw = (uint64_t)pd_tec_budget_uw(&settings, offers[i]) * 100u / 85u +
                         settings.runtime.reserve_mw * 1000u;
     CHECK(input_uw <= (uint64_t)offers[i].mv * offers[i].ma);
-    CHECK(input_uw / offers[i].mv < 4185u);
+    CHECK(input_uw / offers[i].mv < 5420u);
   }
 }
-static void nominal_100w_contract_allows_58w(void) {
-  CHECK(pd_tec_budget_uw(&settings, (pd_offer){20000, 5000}) == 58786000u);
+static void nominal_100w_contract_allows_72w(void) {
+  CHECK(pd_tec_budget_uw(&settings, (pd_offer){20000, 5000}) == 72250000u);
 }
 static void continuous_low_drive(void) {
   if (!select_temperature("TARGET 20")) return;
@@ -967,7 +967,7 @@ static void override_budget_parameters(void) {
   CHECK(strcmp(send("LIMITS BUDGET 4 2000"), "OK LIMITS\r\n") == 0);
   CHECK(strcmp(send("SET 15965 6350"), "OK SET\r\n") == 0);
   run_cool();
-  CHECK(running && applied_current() == 4050 && programmed_ref == 2047);
+  CHECK(running && applied_current() == 5000 && programmed_ref == 2047);
   CHECK(strstr(send("STATUS"), "\"overrides\":[\"set\",\"budget\"]") != NULL);
   safety_seconds(3, 35, 25, true);
   CHECK(running);
@@ -1121,7 +1121,7 @@ static void development_pd_budget(void) {
   const struct { unsigned volts, code, reg; const char *status; } chargers[] = {
     {20, 7, 7, "PD: 45 W charger (20.0 V 2.25 A), TEC limited to 31.1 W"},
     {20, 10, 7, "PD: 60 W charger (20.0 V 3.00 A), TEC limited to 42.3 W"},
-    {20, 15, 7, "PD: 100 W charger (20.0 V 5.00 A), TEC limited to 58.8 W"},
+    {20, 15, 7, "PD: 100 W charger (20.0 V 5.00 A), TEC limited to 72.3 W"},
     {9, 10, 3, "PD: 27 W charger (9.0 V 3.00 A), TEC limited to 17.6 W"},
     {15, 10, 5, "PD: 45 W charger (15.0 V 3.00 A), TEC limited to 31.1 W"},
   };
@@ -1372,7 +1372,7 @@ int main(void) {
     {"valid loaded voltage allows a lower REF and higher ILIM within budget", input_budget_uses_loaded_voltage},
     {"SET accepts independent 15 V and 6 A ceilings", accepts_independent_ceilings},
     {"each live REF and ILIM write stays within the power budget", live_drive_writes_stay_within_budget},
-    {"100 W contract leaves 58.7 W after losses and the eFuse cap", nominal_100w_contract_allows_58w},
+    {"100 W contract leaves 72.3 W after losses", nominal_100w_contract_allows_72w},
     {"TEC budget covers converter losses and the input eFuse", budget_fits_charger_and_efuse},
     {"positive sub-floor demand tapers REF with output continuously enabled", continuous_low_drive},
     {"blank profile defaults to 36 W and 55 C HOT", derated_defaults},

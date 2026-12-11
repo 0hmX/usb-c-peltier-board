@@ -15,9 +15,9 @@ This is a dev board, not a finished appliance. It has the basic protections a be
   | 27 W (9 V) | about 18 W (the fan needs 15 V or more; see below) |
   | 45 W | about 31 W |
   | 65 W | about 46 W |
-  | 100 W | about 59 W (the most this board can deliver) |
+  | 100 W | about 72 W (the most this board can deliver) |
 
-  The limit leaves a 12% safety margin, 3 W for the fan and logic, and about 15% for losses in the power converter. The input eFuse caps the board's input at about 4.1 A, which is why a 100 W charger tops out around 59 W.
+  The limit leaves a 12% safety margin, 3 W for the fan and logic, and about 15% for losses in the power converter. A 100 W charger needs a USB-C cable rated for 5 A (most chargers only offer 5 A when the cable supports it). With a normal 3 A cable, the same charger gives about 42 W.
 
 - **Cooling and heating.** A smooth, adjustable DC supply (TPS55289, with current and voltage limits) feeds the Peltier through a polarity switch (an H-bridge of MOSFETs). The switch only flips when the current is zero, so the Peltier always sees steady DC, never pulsed PWM.
 - **Temperature control.** In TEMP mode the firmware holds the COLD probe at a target temperature and heats or cools as needed. In FIXED mode you set a voltage, current and direction yourself.
@@ -63,7 +63,7 @@ python3 firmware/host/control.py configure 12.0 3.0 --mode temp --target 15 --ru
 | LED | Meaning |
 |---|---|
 | POWER | Logic has power |
-| RUN solid | Output on with a strong charger (100 W class) |
+| RUN solid | Output on with a 100 W-class charger (about 70 W or more for the Peltier) |
 | RUN slow blink | Output on, but power is limited by a smaller charger |
 | FAULT slow blink | Charger too weak, no PD, or below 15 V while the fan check is on |
 | FAULT solid | Another fault turned the output off (over-temperature, probe lost, fan stopped, eFuse…) |
