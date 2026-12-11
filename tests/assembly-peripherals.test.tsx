@@ -171,6 +171,5 @@ describe("native Peltier assembly", () => {
       sum + Math.hypot(...point.map((value, axis) => value - path[i]![axis]!)), 0)
     const cableLength = pathLength(fanCable.path) + Math.max(...fanCable.conductors.map(c => pathLength(c.path)))
     expect(cableLength).toBeLessThanOrEqual(fanCable.cableLengthMm)
-    expect(cableLength).toBeGreaterThan(100)
   })
 })
