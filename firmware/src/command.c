@@ -29,7 +29,7 @@ static bool temperature(const char **p, int16_t *value) {
   }
   int32_t centi = (int32_t)whole * 100 + fraction;
   if (negative) centi = -centi;
-  if (centi < PD_PROBE_MIN_CC || centi > PD_LIMIT_MAX_CC) return false;
+  if (centi < PD_PROBE_MIN_CC || centi > PD_PROBE_MAX_CC) return false;
   *value = (int16_t)centi;
   return true;
 }
@@ -43,11 +43,34 @@ static bool word(const char **line, const char *name) {
   return true;
 }
 
+static bool parse_check(const char **line, pd_command *command) {
+  for (unsigned i = 0; i < PD_CHECK_COUNT; ++i) {
+    const char *name = pd_check_names[i];
+    const char *token = *line;
+    while (*name && *token == (*name >= 'a' && *name <= 'z' ? *name - 'a' + 'A' : *name)) {
+      ++token;
+      ++name;
+    }
+    if (*name || !delimiter(*token)) continue;
+    spaces(&token);
+    command->limit = LIMIT_CHECK;
+    command->check = (pd_check)i;
+    command->enabled = word(&token, "ON");
+    if (!command->enabled && !word(&token, "OFF")) return false;
+    *line = token;
+    return true;
+  }
+  return false;
+}
+
 static bool parse_limits(const char **line, pd_command *command) {
+  if (word(line, "CHECK")) return parse_check(line, command);
   const struct { const char *name; pd_limit_kind kind; unsigned count; } groups[] = {
     {"HOT", LIMIT_HOT, 1}, {"COLD", LIMIT_COLD, 2}, {"TEMP", LIMIT_TEMP, 2},
     {"FAN", LIMIT_FAN, 2}, {"PILOT", LIMIT_PILOT, 2},
     {"RESPONSE", LIMIT_RESPONSE, 7}, {"DETACH", LIMIT_DETACH, 7},
+    {"BUDGET", LIMIT_BUDGET, 3}, {"PD", LIMIT_PD, 2},
+    {"PILOT-START", LIMIT_PILOT_START, 1}, {"CONTROL", LIMIT_CONTROL, 2}, {"PROBES", LIMIT_PROBES, 2},
   };
   for (unsigned i = 0; i < sizeof groups / sizeof groups[0]; ++i) {
     if (!word(line, groups[i].name)) continue;
@@ -63,6 +86,11 @@ static bool parse_limits(const char **line, pd_command *command) {
       if (command->limit == LIMIT_HOT || command->limit == LIMIT_COLD || command->limit == LIMIT_TEMP) {
         if (!temperature(line, &command->temperatures[arg])) return false;
       } else if (!integer(line, &command->values[arg])) return false;
+    }
+    if (command->limit == LIMIT_PD) {
+      spaces(line);
+      command->enabled = **line != 0;
+      if (command->enabled && !integer(line, &command->values[2])) return false;
     }
     return true;
   }
@@ -82,10 +110,8 @@ bool pd_parse_command(const char *line, pd_command *command) {
     return !*line;
   }
   if (word(&line, "SET")) {
-    pd_settings settings;
     if (!integer(&line, &command->voltage_mv) || !delimiter(*line) ||
-        !integer(&line, &command->current_ma) ||
-        !pd_set(&settings, command->voltage_mv, command->current_ma)) return false;
+        !integer(&line, &command->current_ma)) return false;
     command->kind = CMD_SET;
   } else if (word(&line, "MODE")) {
     if (word(&line, "FIXED")) command->mode = PD_MODE_FIXED;
@@ -97,11 +123,10 @@ bool pd_parse_command(const char *line, pd_command *command) {
     command->kind = CMD_TARGET;
   } else if (word(&line, "GAINS")) {
     if (!integer(&line, &command->kp_ma_per_c) || !delimiter(*line) ||
-        !integer(&line, &command->ki_ma_per_c_s) || command->kp_ma_per_c > PD_MAX_KP ||
-        command->ki_ma_per_c_s == 0 || command->ki_ma_per_c_s > PD_MAX_KI) return false;
+        !integer(&line, &command->ki_ma_per_c_s)) return false;
     command->kind = CMD_GAINS;
   } else if (word(&line, "ALLOW-SUBAMBIENT")) {
-    if (word(&line, "ON")) command->allow_subambient = true;
+    if (word(&line, "ON")) command->enabled = true;
     else if (!word(&line, "OFF")) return false;
     command->kind = CMD_ALLOW_SUBAMBIENT;
   } else if (word(&line, "LIMITS")) {

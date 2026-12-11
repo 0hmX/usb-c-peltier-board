@@ -34,22 +34,44 @@ static void profile_tests(void) {
     .detach_hot = 160, .detach_gap = 80, .flat_gap = 24, .flat_motion = 6,
     .step_hot = 8, .step_initial_hot = 2, .step_cold = 64,
   };
+  settings.runtime = (pd_runtime_limits){
+    .checks = (settings.runtime.checks & ~(PD_CHECK_BIT(PD_CHECK_BUDGET) | PD_CHECK_BIT(PD_CHECK_DELIVERY) |
+                                          PD_CHECK_BIT(PD_CHECK_PILOT))) | PD_CHECK_BIT(PD_CHECK_AUTOSTART),
+    .input_ma = 4200, .reserve_mw = 6300, .efficiency_pct = 90, .pd_min_mv = 15000, .pd_max_mv = 23000,
+    .pd_qualify_ms = 500, .pilot_start_ma = 2500, .slew_ma_per_s = 50, .temp_drive_floor_ma = 100,
+    .probe_age_ms = 5000, .probe_failures = 4,
+  };
   pd_profile record;
   pd_profile_make(&record, &settings);
   /* Golden CRC generated independently by Python zlib over the wire bytes. */
-  assert(sizeof record == 72 && record.version == 4 && record.crc == 0xF025247Au);
+  assert(sizeof record == 96 && record.version == 5 && record.crc == 0x5FD38915u);
   assert(pd_profile_read(&record, &restored));
+  assert(pd_check_enabled(&restored, PD_CHECK_CORE0_STALL)); /* Existing v5 record. */
   assert(restored.voltage_mv == 12000 && restored.current_ma == 5500);
   assert(restored.mode == PD_MODE_TEMP && restored.target_centi_c == -500 && restored.limits_unlocked);
   assert(restored.kp_ma_per_c == 375 && restored.ki_ma_per_c_s == 7);
   assert(memcmp(&restored.limits, &settings.limits, sizeof settings.limits) == 0);
 
+  assert(memcmp(&restored.runtime, &settings.runtime, sizeof settings.runtime) == 0);
+
+  const uint8_t v4[] = {
+    0x31,0x50,0x44,0x50,0x04,0x00,0xE0,0x2E,0x7C,0x15,0x0B,0x00,0x0C,0xFE,0x77,0x01,
+    0x07,0x00,0x00,0x00,0x64,0x19,0x18,0xFC,0x70,0x17,0x18,0xFC,0x7C,0x15,0x01,0x00,
+    0xBC,0x02,0x5C,0x12,0xB8,0x0B,0x20,0x4E,0x08,0x00,0x0C,0x00,0x01,0x00,0x06,0x00,
+    0x08,0x00,0x32,0x00,0x5A,0x00,0xA0,0x00,0x50,0x00,0x18,0x00,0x06,0x00,0x08,0x00,
+    0x02,0x00,0x40,0x00,0x7A,0x24,0x25,0xF0,
+  };
+  pd_settings defaults;
+  pd_defaults(&defaults);
+  assert(pd_profile_read(v4, &restored));
+  assert(restored.mode == PD_MODE_TEMP && restored.limits_unlocked && restored.target_centi_c == -500);
+  assert(memcmp(&restored.limits, &settings.limits, sizeof settings.limits) == 0);
+  assert(memcmp(&restored.runtime, &defaults.runtime, sizeof defaults.runtime) == 0);
+
   const uint8_t v2[] = {
     0x31,0x50,0x44,0x50,2,0,0xE0,0x2E,0x7C,0x15,3,0,0xF3,0xFD,0x77,1,7,0,0,0,0xFA,0xAE,0x6D,0x23,
   };
   assert(pd_profile_read(v2, &restored));
-  pd_settings defaults;
-  pd_defaults(&defaults);
   assert(restored.mode == PD_MODE_TEMP && restored.target_centi_c == 1000 && !restored.limits_unlocked);
   assert(memcmp(&restored.limits, &defaults.limits, sizeof defaults.limits) == 0);
   const uint8_t v3_locked[] = {
@@ -80,7 +102,7 @@ static void profile_tests(void) {
   }
   /* These records have valid CRCs, but unsupported identifiers or semantics. */
   const uint8_t unsupported[][24] = {
-    {0x31,0x50,0x44,0x50,5,0,0xE0,0x2E,0x7C,0x15,3,0,0xF3,0xFD,0x77,1,7,0,0,0,0x8F,0x56,0x94,0xDE},
+    {0x31,0x50,0x44,0x50,6,0,0xE0,0x2E,0x7C,0x15,3,0,0xF3,0xFD,0x77,1,7,0,0,0,0x7D,0xE2,0x5C,0xF7},
     {0x31,0x50,0x44,0x50,2,0,0xE0,0x2E,0x7C,0x15,3,0,0x83,0xEA,0x77,1,7,0,0,0,0x2A,0x9D,0x44,0x2D},
     {0x31,0x50,0x44,0x50,2,0,0xE0,0x2E,0x7C,0x15,3,0,0xF3,0xFD,0x77,1,0,0,0,0,0x43,0x96,0xBA,0xBE},
   };
@@ -96,7 +118,7 @@ static void profile_tests(void) {
   pd_profile_make(&record, &invalid_setup);
   rejects_atomically(&record);
   const uint16_t invalid[][2] = {
-    {2000, 500}, {15100, 6000}, {12000, 6050}, {2110, 500}, {12000, 501},
+    {801, 500}, {15966, 6000}, {12000, 6400}, {2110, 501},
   };
   for (unsigned i = 0; i < sizeof invalid / sizeof invalid[0]; ++i) {
     settings.voltage_mv = invalid[i][0];
@@ -104,7 +126,7 @@ static void profile_tests(void) {
     pd_profile_make(&record, &settings);
     rejects_atomically(&record);
   }
-  const uint16_t boundaries[][2] = {{2100, 500}, {15000, 6000}};
+  const uint16_t boundaries[][2] = {{802, 0}, {15965, 6350}};
   for (unsigned i = 0; i < sizeof boundaries / sizeof boundaries[0]; ++i) {
     assert(pd_set(&settings, boundaries[i][0], boundaries[i][1]));
     pd_profile_make(&record, &settings);
@@ -116,25 +138,27 @@ static void profile_tests(void) {
 
 static void session_tests(void) {
   pd_session session = {0};
-  assert(!pd_session_tick(&session, false, 0));
-  assert(!pd_session_tick(&session, true, 10));
-  assert(!pd_session_tick(&session, true, 1009));
-  assert(pd_session_tick(&session, true, 1010));
-  assert(pd_session_tick(&session, true, 1020));
+  assert(!pd_session_tick(&session, false, 0, PD_SESSION_QUALIFY_MS));
+  assert(!pd_session_tick(&session, true, 10, PD_SESSION_QUALIFY_MS));
+  assert(!pd_session_tick(&session, true, 1009, PD_SESSION_QUALIFY_MS));
+  assert(pd_session_tick(&session, true, 1010, PD_SESSION_QUALIFY_MS));
+  assert(pd_session_tick(&session, true, 1020, PD_SESSION_QUALIFY_MS));
 
   /* Any readiness interruption starts a new one-second qualification. */
-  assert(!pd_session_tick(&session, false, 1100));
-  assert(!pd_session_tick(&session, true, 1150));
-  assert(!pd_session_tick(&session, true, 2149));
-  assert(pd_session_tick(&session, true, 2150));
+  assert(!pd_session_tick(&session, false, 1100, PD_SESSION_QUALIFY_MS));
+  assert(!pd_session_tick(&session, true, 1150, PD_SESSION_QUALIFY_MS));
+  assert(!pd_session_tick(&session, true, 2149, PD_SESSION_QUALIFY_MS));
+  assert(pd_session_tick(&session, true, 2150, PD_SESSION_QUALIFY_MS));
 
   /* PD qualification still runs for a subsequent explicit RUN when latched. */
   session = (pd_session){.safety_latched = true};
   uint32_t start = UINT32_MAX - 300u;
-  assert(!pd_session_tick(&session, true, start));
-  assert(!pd_session_tick(&session, true, start + 999u));
-  assert(pd_session_tick(&session, true, start + 1000u));
+  assert(!pd_session_tick(&session, true, start, PD_SESSION_QUALIFY_MS));
+  assert(!pd_session_tick(&session, true, start + 999u, PD_SESSION_QUALIFY_MS));
+  assert(pd_session_tick(&session, true, start + 1000u, PD_SESSION_QUALIFY_MS));
   assert(session.safety_latched);
+  session = (pd_session){0};
+  assert(pd_session_tick(&session, true, 0, 0));
 }
 
 int main(void) {
