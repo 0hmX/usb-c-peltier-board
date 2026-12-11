@@ -10,13 +10,13 @@ export function PdInputProtection() {
   return <>
     <schematicsheet name={sheet} displayName="PD input overvoltage and current limit" sheetIndex={2} />
     <group schSheetName={sheet}>
-      <netlabel net="VBUS_FUSED" schX={2.5} schY={1.4} anchorSide="left" />
+      <netlabel net="VBUS_FUSED" schX={3.1} schY={1.4} anchorSide="left" />
       <schematictext text="Undervoltage" schX={-10} schY={4.8} fontSize={0.28} />
       <schematictext text="Overvoltage" schX={-6} schY={4.8} fontSize={0.28} />
     </group>
     {/* Keep the supply live at the initial 5 V contract so the PD controller can negotiate. */}
     <TPS26630RGER name="U_PD_EFUSE" pcbX={-32.2} pcbY={20.95} pcbRotation={90} layer="bottom"
-      schX={0} schY={1} schWidth={2.245} schHeight={1.95} schSheetName={sheet}
+      schX={0} schY={1} schWidth={2.85} schHeight={1.95} schSheetName={sheet}
       schPinArrangement={{ leftSide: [1, 2, 5, 6, 7], rightSide: [17, 18, 13, 14, 16], bottomSide: [8, 9, 10, 15, 25],
         topSide: [3, 4, 11, 12, 19, 20, 21, 22, 23, 24] }}
       connections={{ pin1: "net.PD_SURGE_IN", pin2: "net.PD_SURGE_IN", pin5: "net.PD_SURGE_IN", pin6: "net.PD_UVLO_SET",
