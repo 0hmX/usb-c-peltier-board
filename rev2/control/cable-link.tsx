@@ -21,13 +21,13 @@ const inputs = [
   ["LINK_PRESENT_N", [-9.95, -9.4], [-11.15, 15.55]],
   ["CH1_FAULT_N", [-6.8, -10.45], [-11.15, 13.95]],
   ["CH2_FAULT_N", [-9.95, -11.05], [-7.4, 12.2]],
-  ["FAN_TACH_N", [-13.7, -19.15], [-9.95, 8.05]],
+  ["FAN_TACH_N", [-13.7, -18.8], [-9.95, 8.05]],
   ["INTERLOCK_OK_N", [-1.55, -7], [-1.4, 2.85]],
 ] as const
 const esdPairs = [
-  ["PWR_SDA", "PWR_SCL", -10.15, 10.3], ["CH1_EN", "CH1_DIR", 2.9, 4.05], ["CH1_PWM", "CH1_FAULT_N", -10.15, 5.6],
-  ["CH2_EN", "CH2_DIR", -10.15, 2.05], ["CH2_PWM", "CH2_FAULT_N", -10.15, -1.5], ["FAN_PWM", "FAN_TACH_N", -7.45, -1.6],
-  ["KEEPALIVE", "INTERLOCK_OK_N", -7.45, 2.05], ["LINK_PRESENT_N", undefined, -7.6, -5.25],
+  ["PWR_SDA", "PWR_SCL", -10.15, 10.3], ["CH1_EN", "CH1_DIR", -7.35, 7.95], ["CH1_PWM", "CH1_FAULT_N", -10.15, 5.6],
+  ["CH2_EN", "CH2_DIR", -10.15, 2.05], ["CH2_PWM", "CH2_FAULT_N", -10.15, -1.5], ["FAN_PWM", "FAN_TACH_N", -7.6, -5.42],
+  ["KEEPALIVE", "INTERLOCK_OK_N", -7.6, 2.8], ["LINK_PRESENT_N", undefined, -10.6, 16.8],
 ] as const
 
 export function CableLink() {
@@ -46,7 +46,7 @@ export function CableLink() {
         connections={{ pin1: `net.${first}`, ...(second ? { pin2: `net.${second}` } : {}), pin3: "net.GND" }}
         noConnect={second ? [] : ["pin2"]} />)}
     <SMF6_0A name="D_AUX_TVS" schSheetName={link} schX={11.3} schY={-3} schRotation={90}
-      pcbX={-6.35} pcbY={13.35} connections={{ pin1: "net.AUX_5V", pin2: "net.GND" }} />
+      pcbX={-10} pcbY={13.45} connections={{ pin1: "net.AUX_5V", pin2: "net.GND" }} />
     <group schSheetName={link}>
       <netlabel net="GND" connection=".D_LINK_3 > .pin3" schX={11.3} schY={4.85} anchorSide="top" />
       <schematictext text="Pins 1 and 5 join the local ground plane. Loop clamps are on the STOP sheet."

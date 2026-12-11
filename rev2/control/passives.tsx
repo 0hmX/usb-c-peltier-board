@@ -30,28 +30,29 @@ type Placement = {
   schSectionName?: string
   sch: readonly [number, number]
   pcb: readonly [number, number]
+  pcbRotation?: number
+  layer?: "top" | "bottom"
 }
 
-export function R({ name, value, from, to, schSheetName, schSectionName, sch, pcb, vertical, layer }: Placement & {
+export function R({ name, value, from, to, schSheetName, schSectionName, sch, pcb, pcbRotation, vertical, layer }: Placement & {
   value: keyof typeof resistorCodes
   from: string
   to: string
   vertical?: boolean
-  layer?: "top" | "bottom"
 }) {
   const [mpn, code] = resistorCodes[value]
   return <resistor name={name} resistance={value} footprint="0603"
     manufacturerPartNumber={mpn} supplierPartNumbers={{ jlcpcb: [code] }}
     schSheetName={schSheetName} schSectionName={schSectionName} schX={sch[0]} schY={sch[1]} schRotation={vertical ? 270 : 0}
-    pcbX={pcb[0]} pcbY={pcb[1]} layer={layer} connections={{ pin1: `net.${from}`, pin2: `net.${to}` }} />
+    pcbX={pcb[0]} pcbY={pcb[1]} pcbRotation={pcbRotation} layer={layer} connections={{ pin1: `net.${from}`, pin2: `net.${to}` }} />
 }
 
-export function C({ name, value, net, schSheetName, sch, pcb }: Placement & {
+export function C({ name, value, net, schSheetName, sch, pcb, pcbRotation, layer }: Placement & {
   value: keyof typeof capacitors
   net: string
 }) {
   const Capacitor = capacitors[value]
   return <Capacitor name={name} schSheetName={schSheetName}
-    schX={sch[0]} schY={sch[1]} schRotation={270} pcbX={pcb[0]} pcbY={pcb[1]}
+    schX={sch[0]} schY={sch[1]} schRotation={270} pcbX={pcb[0]} pcbY={pcb[1]} pcbRotation={pcbRotation} layer={layer}
     connections={{ pin1: `net.${net}`, pin2: "net.GND" }} />
 }

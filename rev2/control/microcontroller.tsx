@@ -23,19 +23,19 @@ const gpioNets = {
 
 const unused = [16, 34, 35, 36, 37, 38, 39, 40, 41] as const
 const decoupling = [
-  ["IOVDD1", "100nF", "CTRL_3V3", -8.4, 5, -8, 4.35],
-  ["IOVDD10", "100nF", "CTRL_3V3", -6.55, 5, -3.2, -6.7],
-  ["IOVDD22", "100nF", "CTRL_3V3", -4.7, 5, 1.05, -8.3],
-  ["IOVDD33", "100nF", "CTRL_3V3", -2.85, 5, 4.05, -3.7],
-  ["IOVDD42", "100nF", "CTRL_3V3", -1, 5, 4.05, 0.7],
-  ["IOVDD49", "100nF", "CTRL_3V3", 0.85, 5, 0.7, 3.05],
-  ["ADC", "100nF", "CTRL_3V3", 2.7, 5, 4.05, 1.7],
-  ["USB_VDD", "100nF", "CTRL_3V3", 4.55, 5, 4, -0.35],
-  ["DVDD23", "100nF", "RP_CORE_1V1", 3, -4.5, 4.1, -5.75],
-  ["DVDD50", "100nF", "RP_CORE_1V1", 4.8, -4.5, -1.75, 3.05],
-  ["VREG_IN", "1uF", "CTRL_3V3", 6.4, 5, 9.95, -2.55],
-  ["VREG_OUT", "1uF", "RP_CORE_1V1", 6.6, -4.5, -4, 3.05],
-  ["MCU_BULK", "10uF", "CTRL_3V3", 8.25, 5, -0.45, 4.55],
+  ["IOVDD1", "100nF", "CTRL_3V3", -8.4, 5, -6.15, 0.600071, 180],
+  ["IOVDD10", "100nF", "CTRL_3V3", -6.55, 5, -6.15, -2.999871, 180],
+  ["IOVDD22", "100nF", "CTRL_3V3", -4.7, 5, -0.8, -7.275, 270],
+  ["IOVDD33", "100nF", "CTRL_3V3", -2.85, 5, 3.87, -2.999871, 0],
+  ["IOVDD42", "100nF", "CTRL_3V3", -1, 5, 3.87, 0.600071, 0],
+  ["IOVDD49", "100nF", "CTRL_3V3", 0.85, 5, -1.82, 2.9, 90],
+  ["ADC", "100nF", "CTRL_3V3", 2.7, 5, 4.3, 1.75, 0],
+  ["USB_VDD", "100nF", "CTRL_3V3", 4.55, 5, -0.6, 3.125, 90],
+  ["DVDD23", "100nF", "RP_CORE_1V1", 3, -4.5, 0.05, -7.275, 270],
+  ["DVDD50", "100nF", "RP_CORE_1V1", 4.8, -4.5, -3.1, 3.1, 0],
+  ["VREG_IN", "1uF", "CTRL_3V3", 6.4, 5, 2.55, 3.58, 90],
+  ["VREG_OUT", "1uF", "RP_CORE_1V1", 6.6, -4.5, 1.1, 3.58, 90],
+  ["MCU_BULK", "10uF", "CTRL_3V3", 8.25, 5, -3.62, -7.26, 0],
 ] as const
 
 export function Microcontroller() {
@@ -70,32 +70,32 @@ export function Microcontroller() {
         pin49: "IOVDD1", pin43: "ADC_AVDD", pin48: "USB_VDD", pin44: ["VREG_VIN", "VREG_IN"], pin45: "VREG_VOUT",
         pin23: "DVDD2", pin50: "DVDD1", pin19: "TESTEN", pin57: "GND" }}
       schPinArrangement={{ leftSide: [1, 10, 22, 33, 42, 49], rightSide: [43, 48, 44, 45, 23, 50], bottomSide: [19, 57] }} />
-    {decoupling.map(([name, value, net, schX, schY, pcbX, pcbY]) =>
-      <C key={name} name={`C_${name}`} value={value} net={net} schSheetName={supply} sch={[schX, schY]} pcb={[pcbX, pcbY]} />)}
+    {decoupling.map(([name, value, net, schX, schY, pcbX, pcbY, pcbRotation]) =>
+      <C key={name} name={`C_${name}`} value={value} net={net} schSheetName={supply} sch={[schX, schY]} pcb={[pcbX, pcbY]} pcbRotation={pcbRotation} />)}
 
     <schematicbox name="U_MCU_BOOT" chipRef=".U_MCU" width={2.6} height={1.6} schX={0} schY={3.8} schSheetName={boot}
       pinLabels={{ pin20: "XIN", pin21: "XOUT", pin46: "USB_DM", pin47: "USB_DP", pin24: "SWCLK",
         pin25: ["SWDIO", "SWD"], pin26: "RUN", pin56: "QSPI_SS", pin52: "QSPI_SCLK",
         pin53: "QSPI_SD0", pin55: "QSPI_SD1", pin54: "QSPI_SD2", pin51: "QSPI_SD3" }}
       schPinArrangement={{ leftSide: [20, 21, 46, 47, 24, 25, 26], rightSide: [56, 52, 53, 55, 54, 51] }} />
-    <W25Q128JVSIQ name="U_FLASH" schX={8.5} schY={3.8} pcbX={-3.4} pcbY={8.5} pcbRotation={90} schSheetName={boot}
+    <W25Q128JVSIQ name="U_FLASH" schX={8.5} schY={3.8} pcbX={-2.48} pcbY={9.9} schSheetName={boot}
       schWidth={1.385} schHeight={1.77}
       schPinArrangement={{ leftSide: [1, 6, 5, 2, 3, 7], rightSide: [], topSide: [8], bottomSide: [4] }}
       connections={{ pin1: "net.QSPI_SS", pin2: "net.QSPI_SD1", pin3: "net.QSPI_SD2", pin4: "net.GND",
         pin5: "net.QSPI_SD0", pin6: "net.QSPI_SCLK", pin7: "net.QSPI_SD3", pin8: "net.CTRL_3V3" }} />
-    <C name="C_FLASH" value="100nF" net="CTRL_3V3" schSheetName={boot} sch={[12, 6]} pcb={[2.4, 11.2]} />
+    <C name="C_FLASH" value="100nF" net="CTRL_3V3" schSheetName={boot} sch={[12, 6]} pcb={[-6.5, 14.12]} pcbRotation={180} />
     <R name="R_FLASH_CS" value="10k" from="CTRL_3V3" to="QSPI_SS" schSheetName={boot}
-      sch={[5, 7]} pcb={[-2.2, 12.25]} vertical />
-    <ABM8_272_T3 name="Y_MCU" schX={-8.8} schY={4.9} pcbX={-1.9} pcbY={-9.5} schSheetName={boot}
+      sch={[5, 7]} pcb={[-7.05, 11.05]} vertical />
+    <ABM8_272_T3 name="Y_MCU" schX={-8.8} schY={4.9} pcbX={-1} pcbY={-10.2} schSheetName={boot}
       connections={{ pin1: "net.XIN", pin2: "net.GND", pin3: "net.XOUT_CRYSTAL", pin4: "net.GND" }} />
-    <C name="C_XIN" value="15pF" net="XIN" schSheetName={boot} sch={[-12, 1.5]} pcb={[1.75, -10.35]} />
-    <C name="C_XOUT" value="15pF" net="XOUT_CRYSTAL" schSheetName={boot} sch={[-8, 1.5]} pcb={[0.95, -6.95]} />
+    <C name="C_XIN" value="15pF" net="XIN" schSheetName={boot} sch={[-12, 1.5]} pcb={[-4.5, -10.2]} pcbRotation={180} />
+    <C name="C_XOUT" value="15pF" net="XOUT_CRYSTAL" schSheetName={boot} sch={[-8, 1.5]} pcb={[2.5, -12.2]} />
     <R name="R_XOUT" value="1k" from="XOUT" to="XOUT_CRYSTAL" schSheetName={boot}
-      sch={[-4.9, 4]} pcb={[4.55, -8.75]} />
+      sch={[-4.9, 4]} pcb={[2.63, -10.2]} pcbRotation={180} />
     <R name="R_RUN" value="10k" from="CTRL_3V3" to="MCU_RUN" schSheetName={boot}
-      sch={[-11.5, -3.1]} pcb={[4.5, -12.1]} vertical />
-    <C name="C_RUN" value="100nF" net="MCU_RUN" schSheetName={boot} sch={[-8.5, -6.5]} pcb={[2.45, -13.35]} />
-    <TS_1187A_B_A_B name="SW_RESET" schSheetName={boot} schX={-5.5} schY={-6.5} pcbX={-4.6} pcbY={17.6}
+      sch={[-11.5, -3.1]} pcb={[5.7, -11.5]} vertical />
+    <C name="C_RUN" value="100nF" net="MCU_RUN" schSheetName={boot} sch={[-8.5, -6.5]} pcb={[4, -13.35]} />
+    <TS_1187A_B_A_B name="SW_RESET" schSheetName={boot} schX={-5.5} schY={-6.5} pcbX={-5.4} pcbY={17.7}
       connections={{ pin1: "net.MCU_RUN", pin2: "net.MCU_RUN", pin3: "net.GND", pin4: "net.GND" }} />
     <R name="R_BOOTSEL" value="1k" from="BOOTSEL_SW" to="QSPI_SS" schSheetName={boot}
       sch={[6, -3.5]} pcb={[-2.3, -15.1]} />
@@ -116,7 +116,7 @@ export function Microcontroller() {
     <R name="R_LED_RUN" value="1k" from="LED_RUN_DRIVE" to="LED_RUN_A" schSheetName={io}
       sch={[1, -4.5]} pcb={[5.15, 14.05]} vertical />
     <R name="R_LED_FAULT" value="1k" from="LED_FAULT_DRIVE" to="LED_FAULT_A" schSheetName={io}
-      sch={[7, -4.5]} pcb={[5.6, 12.1]} vertical />
+      sch={[7, -4.5]} pcb={[5.1, 15.56]} vertical />
     <KT_0603Y name="LED_POWER" schX={-5} schY={-7} schRotation={270} pcbX={2} pcbY={17}
       schSheetName={io} connections={{ pin1: "net.LED_POWER_A", pin2: "net.GND" }} />
     <KT_0603YG name="LED_RUN" schX={1} schY={-7} schRotation={270} pcbX={5} pcbY={17}
