@@ -21,8 +21,6 @@ import { A_0603WAF1001T5E as Resistor0603 } from "../../imports/A_0603WAF1001T5E
 import { CC0603KRX7R9BB104 as Capacitor100nF } from "../parts/C14663"
 import { CC0603KRX7R8BB105 as Capacitor1uF } from "../../imports/CC0603KRX7R8BB105"
 
-import { SafetyInputs } from "./safety-inputs"
-
 export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicDisabled?: boolean } = {}) {
   // Exposed-pad thermal arrays require POFV; routing tests allow only the 13 exact pairs.
   return <board {...boardSize} layers={4} defaultViaTenting="both_sides"
@@ -153,7 +151,6 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
     <ControlBlock />
     <FanPowerBlock />
     <TemperaturePorts />
-    <SafetyInputs />
     <XT30UPB_F30_G_Y name="J_TEC" {...connectorPlacements.J_TEC} schX={19.5} schY={3} schSheetName="POWER"
       schPinArrangement={{ leftSide: [1, 2], rightSide: [] }}
       connections={{ pin1: "net.TEC_POS", pin2: "net.GND" }} />
@@ -161,8 +158,6 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
     <EnableReadback />
 
     <group name="OPERATOR_LABELS">
-      <silkscreentext pcbX={-14.5} pcbY={-35.65} fontSize={2.2} anchorAlignment="center" text="STOP" />
-      <silkscreentext pcbX={-4.8} pcbY={-35.35} fontSize={2.2} anchorAlignment="center" text="THERMO" />
       <silkscreentext pcbX={-33.5} pcbY={17.35} fontSize={2.2} anchorAlignment="center" text="PD 20V" />
       <silkscreentext pcbX={-34} pcbY={-27.1} fontSize={2.2} anchorAlignment="center" text="PROG" />
       <silkscreentext pcbX={19.2} pcbY={-28.55} fontSize={2.2} anchorAlignment="center" text="FAN" />
@@ -203,9 +198,6 @@ export function GeneralPdDriverBoard({ schematicDisabled = false }: { schematicD
         { x: 38.356, y: 17.475 }, { x: 38.194, y: 17.313 }]} strokeWidth={0.1} />
       <silkscreenline x1={30.15} y1={-4.65} x2={29.25} y2={-4.65} strokeWidth={0.2} />
       <silkscreenpath route={[{ x: -11.48, y: -11.95 }, { x: -11.48, y: -12.33 }, { x: -11.88, y: -12.33 }]} strokeWidth={0.18} />
-      <silkscreenpath route={[{ x: -0.46, y: -35.95 }, { x: -0.46, y: -36.37 }, { x: -0.86, y: -36.37 }]} strokeWidth={0.18} />
-      <silkscreenpath route={[{ x: 11.29, y: -33.4 }, { x: 11.29, y: -33.83 }, { x: 10.89, y: -33.83 }]} strokeWidth={0.18} />
-      <silkscreenpath route={[{ x: -0.4, y: -33.25 }, { x: -0.4, y: -32.95 }, { x: -0.03, y: -32.95 }]} strokeWidth={0.18} />
     </group>
 
     <RoutedCopper {...routingData as RoutedCopperProps} />

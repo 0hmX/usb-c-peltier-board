@@ -2,7 +2,6 @@ import { createHash } from "node:crypto"
 import { cju } from "@tscircuit/circuit-json-util"
 import type { AnyCircuitElement } from "circuit-json"
 import type provenanceTemplate from "../../assets/assembly/provenance.json"
-import { enclosureParts } from "../../src/assembly/enclosure-models"
 import { assemblyConnections } from "../../src/assembly/models"
 
 export function describeAssembly(circuitSource: string, provenance: typeof provenanceTemplate) {
@@ -27,7 +26,7 @@ export function describeAssembly(circuitSource: string, provenance: typeof prove
     ...provenance.nativeAssembly,
     source: "src/assembly/general-pd-assembly.tsx",
     api: "https://docs.tscircuit.com/elements/assembly-part",
-    geometry: "Native assembly.device with CAD-only enclosure, thermal stack, peripherals and cable paths. The fan uses manufacturer NF-A8 family CAD. The enclosure and thermal geometry are prototype envelopes documented in docs/enclosure.md.",
+    geometry: "Native assembly.device with CAD-only peripherals and cable paths. The fan uses manufacturer NF-A8 family CAD.",
     components: sourceParts.filter(e => e.ftype === "subassembly").map(e => {
       const cad = cadParts.find(c => c.source_component_id === e.source_component_id)
       if (!cad?.model_jscad || cad.pcb_component_id) throw new Error(`Missing native accessory geometry: ${e.name}`)
@@ -42,7 +41,7 @@ export function describeAssembly(circuitSource: string, provenance: typeof prove
     })),
     mapping: "Connector attachment points derive from shared connector placements and exact supplier-footprint XY insertion/pin offsets. Fan contacts/locator match the actual Molex47053-1000 footprint. USB Z=2.5 mm, TEC Z=12 mm, probe Z=9 mm and fan mating Z=6.8 mm are illustrative; cable bends, plug envelopes and fan exit location are not fit-qualified.",
   }
-  if (!purchasedIds.size || components.length !== purchasedIds.size || copperTestPads.some(pad => !pad.reference) || nativeAssembly.components.length !== 12 + enclosureParts.length)
+  if (!purchasedIds.size || components.length !== purchasedIds.size || copperTestPads.some(pad => !pad.reference) || nativeAssembly.components.length !== 12)
     throw new Error("Expected a complete PCB source inventory and all native accessories")
   for (const reference of ["TP_BOOTSEL", "TP_SWCLK", "TP_RUN", "TP_SWDIO", "TP_GND", "TP_3V3", "TP_5V", "TP_SCL", "TP_SDA"])
     if (!copperTestPads.some(pad => pad.reference === reference)) throw new Error(`Missing required copper feature ${reference}`)

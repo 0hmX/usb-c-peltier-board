@@ -4,7 +4,6 @@ import { findSourcePart } from "./helpers/find-source-part"
 import { findPcbPart } from "./helpers/find-pcb-part"
 import { boardPinNets } from "./helpers/board-pin-nets"
 import { bounds } from "./helpers/bounds"
-import { box } from "./helpers/box"
 import { boxGap } from "./helpers/box-gap"
 import { courtyards } from "./helpers/courtyards"
 
@@ -19,7 +18,6 @@ const connectorBodies = {
   "B3B-PH-K-S(LF)(SN)": [7.90, 4.50], // JST PH top entry
   "B04B-XASK-1(LF)(SN)": [12.5, 6.4], // JST XA top entry
   "470531000": [10.20, 5.97], // Molex 470531000 sales drawing
-  "B2B-XH-A(LF)(SN)": [7.40, 5.75], // JST XH top entry
 } as const
 
 test("connector courtyards cover the manufacturer body dimensions", () => {
@@ -43,30 +41,6 @@ test("connector courtyards cover the manufacturer body dimensions", () => {
   expect(defects).toEqual([])
 })
 
-test("the actual XH body and mating area clear adjacent top-side parts by 1 mm", () => {
-  const defects: string[] = []
-  const all = courtyards(board)
-  const components = board.db.pcb_component.list()
-  const names = new Map(board.db.source_component.list().map(part => [part.source_component_id, part.name]))
-  for (const name of ["J_STOP", "J_THERMO"]) {
-    const header = findPcbPart(board, name)!
-    const holes = board.db.pcb_plated_hole.list().filter(hole => hole.pcb_component_id === header.pcb_component_id)
-    expect(holes).toHaveLength(2)
-    const pin1 = holes.find(hole => hole.port_hints?.some(hint => hint === "pin1" || hint === "1"))!
-    const pin2 = holes.find(hole => hole.port_hints?.some(hint => hint === "pin2" || hint === "2"))!
-    const dx = (pin1.x - pin2.x) / 2.5, dy = (pin1.y - pin2.y) / 2.5
-    const center = { x: (pin1.x + pin2.x) / 2 - 0.525 * dy, y: (pin1.y + pin2.y) / 2 + 0.525 * dx }
-    const body = box(center, { width: 7.4 * Math.abs(dx) + 5.75 * Math.abs(dy), height: 7.4 * Math.abs(dy) + 5.75 * Math.abs(dx) })
-    for (const item of all) {
-      const placed = components.find(part => part.pcb_component_id === item.owner)
-      if (!placed || placed.layer !== "top" || placed.pcb_component_id === header.pcb_component_id) continue
-      const clearance = boxGap(body, item.envelope)
-      if (clearance < 1 - 1e-6) defects.push(`${name} to ${names.get(placed.source_component_id)}: ${clearance.toFixed(2)} mm`)
-    }
-  }
-  expect(defects).toEqual([])
-})
-
 test("tach and HOT protection parts have at least 0.1 mm of courtyard clearance", () => {
   const byOwner = new Map(courtyards(board).map(item => [item.owner, item.envelope]))
   for (const [first, second] of [
@@ -78,15 +52,6 @@ test("tach and HOT protection parts have at least 0.1 mm of courtyard clearance"
     expect(boxGap(byOwner.get(findPcbPart(board, first!)!.pcb_component_id)!,
       byOwner.get(findPcbPart(board, second!)!.pcb_component_id)!)).toBeGreaterThanOrEqual(0.1)
   }
-})
-
-test("the enclosure BOM puts one DC-rated STOP pole in TEC+ and the other in the interlock", async () => {
-  const enclosure = await Bun.file(new URL("../docs/enclosure.md", import.meta.url)).text()
-  const stop = enclosure.split("\n").find(line => line.includes("Albright ED125A-27 latching"))
-  expect(stop).toMatch(/2-pole NC STOP.*125 A.*48 V DC.*15 A at 24 V DC/)
-  expect(enclosure).toContain("J_TEC pin 1 (TEC+) ── STOP pole A (main NC) ── HKW9700 NC ── Y2F ── TEC+")
-  expect(enclosure).toContain("J_STOP pins 1–2 ── STOP pole B (auxiliary NC)")
-  expect(enclosure).toMatch(/HKW9700 NC.*70 °C.*8 A at 24 V DC/)
 })
 
 test("GP13 reads the converter EN through the 3.3 V threshold buffer", () => {
@@ -140,13 +105,9 @@ test("production placements orient pin 1 over the Gerber copper land", async () 
   // Gerber board view for the specified assembly side. From the catalog
   // patterns for the parts named below. The eFuse pin 1 is a polygon.
   const pin1Offsets = {
-    Q_INTERLOCK_KILL: [1.01, 0.95],
     Q_MCU_RELEASE: [1, 0.95],
-    J_STOP: [1.25, 0],
-    J_THERMO: [1.25, 0],
     F_USB: [-2.33, 0],
     F_FAN: [-1.8534, 0],
-    R_INTERLOCK_BIAS: [-0.7534, 0],
     L_FAN: [-3, 0],
     R_PROGRAM_OVLO_TOP: [0.753364, 0],
     U_PROGRAM_OVP: [0.9149969, 0.8999982],

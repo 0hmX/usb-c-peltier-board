@@ -2,7 +2,6 @@ import { beforeAll, describe, expect, test } from "bun:test"
 import type { Circuit } from "tscircuit"
 import { boardFixture, placedComponents, FIXTURE_RENDER_TIMEOUT } from "./fixtures"
 import { assemblyConnections } from "../src/assembly/models"
-import { enclosureParts } from "../src/assembly/enclosure-models"
 import provenance from "../assets/assembly/provenance.json"
 
 import { assemblyFixture } from "./helpers/assembly-fixture"
@@ -13,7 +12,7 @@ import { electricalSignature } from "./helpers/electrical-signature"
 let device: InstanceType<typeof Circuit>
 let board: InstanceType<typeof Circuit>
 const originalNames = ["TEC_DEFAULT", "USB_PD_CABLE", "USB_PROGRAM_CABLE", "TEC_POS_LEAD", "TEC_NEG_LEAD"]
-const externalNames = ["INSULATING_MOUNT", ...originalNames, "HOT_PROBE", "COLD_PROBE", "HOT_PROBE_CABLE", "COLD_PROBE_CABLE", "FAN_DEFAULT", "FAN_CABLE", ...enclosureParts.map(part => part.name)]
+const externalNames = ["INSULATING_MOUNT", ...originalNames, "HOT_PROBE", "COLD_PROBE", "HOT_PROBE_CABLE", "COLD_PROBE_CABLE", "FAN_DEFAULT", "FAN_CABLE"]
 const originalConnections = assemblyConnections.filter(connection => originalNames.includes(connection.partName))
 
 beforeAll(async () => {
@@ -51,7 +50,6 @@ describe("native Peltier assembly", () => {
     expect(device.db.pcb_board.list()).toHaveLength(1)
     expect(placedComponents(device).filter(part => !part.do_not_place)).toHaveLength(
       placedComponents(board).filter(part => !part.do_not_place).length)
-    expect(placedComponents(device).filter(part => !part.do_not_place)).toHaveLength(197)
     expect(placedComponents(device).filter(part => part.do_not_place)).toHaveLength(9)
     expect(physicalSignature(device)).toEqual(physicalSignature(board))
     expect(electricalSignature(device)).toEqual(electricalSignature(board))

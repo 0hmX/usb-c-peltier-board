@@ -1,7 +1,6 @@
 import { assembly } from "tscircuit"
-import { enclosureParts, moduleCenter } from "./enclosure-models"
 import { GeneralPdDriverBoard } from "../board/general-pd"
-import { insulatingMountModel, moduleModel, usbPdCable, usbProgramCable, tecPositiveLead, tecNegativeLead, hotProbe, coldProbe, hotProbeCable, coldProbeCable, fan, fanCable } from "./models"
+import { insulatingMountModel, moduleCenter, moduleModel, usbPdCable, usbProgramCable, tecPositiveLead, tecNegativeLead, hotProbe, coldProbe, hotProbeCable, coldProbeCable, fan, fanCable } from "./models"
 
 // CAD-only accessories do not add PCB components, electrical ports or JLC BOM
 // entries. Native assembly.cable cannot attach to generic parts/loose TEC leads.
@@ -51,9 +50,5 @@ export function GeneralPdDriverAssembly({ schematicDisabled = false }: { schemat
       cadModel={{ jscad: fanCable.model,
         positionOffset: { x: fanCable.boardPoint[0], y: fanCable.boardPoint[1], z: fanCable.boardPoint[2] },
         modelOriginPosition: { x: 0, y: 0, z: 0 }, modelUnitToMmScale: 1 }} />
-    {enclosureParts.map(({ name, displayName, model }) =>
-      <assembly.part key={name} name={name} displayName={displayName}
-        cadModel={{ jscad: model, positionOffset: { x: 0, y: 0, z: 0 },
-          modelOriginPosition: { x: 0, y: 0, z: 0 }, modelUnitToMmScale: 1 }} />)}
   </assembly.device>
 }

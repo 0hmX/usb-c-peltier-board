@@ -95,19 +95,6 @@ test("bottom SMD lands clear plated through-hole lands by 1 mm", () => {
   expect(copper.bottomSmdToPthGaps(1)).toEqual([])
 })
 
-test("board overtemperature permission stays off the USB routes and short on outer layers", () => {
-  const name = "BOARD_THERM_OK"
-  const trace = copper.copperForNet(name)
-  const totalMm = copper.metricsForNet(name).traceLengthMm
-  const bottomMm = trace.filter(node => node.layer === "bottom").reduce((sum, node) => sum + node.lengthMm, 0)
-  const driven = ["PROGRAM_VBUS_RAW", "PROGRAM_VBUS", "VBUS_RAW", "VBUS_FUSED", "VBUS_QUALIFIED",
-    "PD_SURGE_IN", "LOGIC_5V", "CTRL_3V3", "DRIVER_ENABLE", "INTERLOCK_SENSE"]
-  const close = driven.map(net => ({ net, gapMm: copper.gapBetweenNets({ a: name, b: net }) })).filter(item => item.gapMm < 0.5)
-  expect({ hasRoute: totalMm > 0, maxLength: totalMm <= 80, maxBottom: bottomMm <= 12, close },
-    `${totalMm.toFixed(2)} mm total, ${bottomMm.toFixed(2)} mm on bottom`)
-    .toEqual({ hasRoute: true, maxLength: true, maxBottom: true, close: [] })
-})
-
 for (const side of ["F", "B"]) {
   test(`${side} silkscreen clears solder mask by 0.15 mm and the board edge by 0.4 mm`, async () => {
     const { read } = await productionGerberFixture()

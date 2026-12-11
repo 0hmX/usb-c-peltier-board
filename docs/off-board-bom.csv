@@ -4,15 +4,8 @@ Quantity per assembly,Part or specification,Function,Source
 1,Noctua NF-A8 PWM,12 V fan with tach,https://www.noctua.at/en/products/nf-a8-pwm/specifications
 1,ATS-61800W-C2-R0,Hot-side heatsink,https://www.qats.com/Product/Heat-Sinks/BGA-Heat-Sink---High-Performance/fanSINK%E2%84%A2-with-maxiGRIP%E2%84%A2-Attachment/ATS-61800W-C2-R0/3631.aspx
 2,Cable Matters 201440 1 m,PD power and USB programming,https://www.cablematters.com/pc-1532-123-usb-c-20-charging-cable-with-240w-power-delivery.aspx
-1,Albright ED125A-27,Latching STOP with two NC contacts,https://www.arc-components.com/ed125a-27-albright-emergency-disconnect-switch-125a-48v-max-with-auxiliary.html
-1,Lumonic IT-008270 (HKW9700 NC),70 °C TEC power thermostat,https://www.it-tronics.de/it-008270
-1,Uchihashi Estec Y2F,One-shot TEC thermal link,https://www.uchihashi.co.jp/en/fuse/y-f/
-1,Sensata 67L070,70 °C interlock thermostat,https://www.sensata.com/sites/default/files/a/sensata-6700%20series-subminiature%20bimetal%20disc%20thermostat-datasheet.pdf
 1,XT30U-M with 16 AWG pigtail,TEC output harness,https://www.rotorama.com/assets/docs/bae76e5fdfd79e5ff9e41b743533a9f2/47768-1/amass-xt30u-konektor-manual-en.pdf
-2,JST XHP-2 with SXH-001T-P0.6,STOP and THERMO auxiliary harnesses,https://www.jst.com/products/crimp-style-connectors-wire-to-board-type/xh-connector/
 1,JST PHR-3 with SPH-002T-P0.5S,HOT probe harness,https://www.jst.com/wp-content/uploads/2021/08/ePH-new.pdf
 1,JST XAP-04V-1 with SXA-001T-P0.6,COLD probe harness,https://www.jst.com/wp-content/uploads/2021/01/eXA-WB-new.pdf
-5,M3 standoffs with captive bases,Mount PCB over insulating sheet,enclosure.md
-1,1 mm rigid flame-retardant insulating sheet,Insulate underside of the PCB,enclosure.md
-1,Captive grommet and strain-relief set,Anchor power and signal wiring,enclosure.md
-1,Native enclosure parts and fan adapter,Guard and house the full assembly,../src/assembly/enclosure-models.ts
+5,M3 standoffs,PCB mounting,pcb-fabrication.md
+1,1 mm rigid insulating sheet,Insulate underside of the PCB,pcb-fabrication.md
