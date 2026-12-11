@@ -95,8 +95,13 @@ describe("general USB-C PD Peltier driver", () => {
     expect(component("J_FAN").supplier_part_numbers?.jlcpcb).toEqual(["C240840"])
     expect(pinNet("J_FAN", 1)).toBe("GND")
     expect(pinNet("J_FAN", 2)).toBe("FAN_12V_OUT")
-    expect(pinNet("J_FAN", 4)).toBeUndefined()
-    expect(sourcePin("J_FAN", 4).do_not_connect).toBe(true)
+    expect(pinNet("J_FAN", 4)).toBe("FAN_PWM")
+    expect(pinNet("Q_FAN_PWM", 3)).toBe("FAN_PWM")
+    expect(pinNet("Q_FAN_PWM", 2)).toBe("GND")
+    expect(pinNet("Q_FAN_PWM", 1)).toBe("FAN_PWM_DRIVE")
+    expect(pinNet("R_FAN_PWM_OFF", 1)).toBe("FAN_PWM_DRIVE")
+    expect(pinNet("R_FAN_PWM_OFF", 2)).toBe("GND")
+    expect(pinNet("U_MCU", 6)).toBe("FAN_PWM_DRIVE")
     // Check actual drilled contacts: the rotated keyed header presents GND,
     // +12 V, tach, PWM in ascending X order at the official 2.54 mm pitch.
     const contacts = [1, 2, 3, 4].map(pin => physicalPin("J_FAN", pin))

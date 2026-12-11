@@ -41,7 +41,7 @@ describe("general USB-C PD Peltier driver", () => {
     expect(pinNet("U_MCU", 19)).toBe("GND") // TESTEN must not float.
     expect(pinNet("U_MCU", 57)).toBe("GND")
     expect(pinNet("U_MCU", 5)).toBe("DRIVER_FAULT")
-    expect(pinNet("U_MCU", 6)).toBeUndefined()
+    expect(pinNet("U_MCU", 6)).toBe("FAN_PWM_DRIVE")
     expect(pinNet("R_SCL", 1)).toBe("CTRL_3V3")
     expect(pinNet("R_SDA", 1)).toBe("CTRL_3V3")
     expect(resistance("R_SDA")).toBe(4_700)
