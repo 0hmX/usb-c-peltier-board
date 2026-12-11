@@ -11,6 +11,10 @@ export const VOM1271T = (props: ChipProps<typeof pinLabels>) => {
   return (
     <chip
       pinLabels={pinLabels}
+      pinAttributes={{
+        pin1: { isPassive: true }, pin2: { isPassive: true },
+        pin3: { isPassive: true }, pin4: { isOutput: true },
+      }}
       supplierPartNumbers={{
   "jlcpcb": [
     "C146286"

@@ -81,24 +81,24 @@ export function FanPowerBlock() {
       manufacturerPartNumber="0603WAF4701T5E" supplierPartNumbers={{ jlcpcb: ["C23162"] }}
       connections={{ pin1: "net.FAN_TACH_BIAS", pin2: "net.FAN_TACH_RAW" }} />
     <Resistor0603 name="R_FAN_TACH_SERIES" resistance="10k" pcbX={24} pcbY={-21.5} pcbRotation={180}
-      schX={16} schY={0} schSheetName="FAN"
+      schX={16} schY={-0.6} schSheetName="FAN"
       manufacturerPartNumber="0603WAF1002T5E" supplierPartNumbers={{ jlcpcb: ["C25804"] }}
       connections={{ pin1: "net.FAN_TACH_RAW", pin2: "net.FAN_TACH_FILTERED" }} />
     <CL10B103KB8NNNC name="C_FAN_TACH_FILTER" maxVoltageRating="50V"
       manufacturerPartNumber="CL10B103KB8NNNC" supplierPartNumbers={{ jlcpcb: ["C1589"] }}
-      pcbX={19.7} pcbY={-30.25} schX={17} schY={-3} schRotation={270} schSheetName="FAN"
+      pcbX={19.7} pcbY={-30.25} schX={16.4} schY={-2.7} schRotation={270} schSheetName="FAN"
       connections={{ pin1: "net.FAN_TACH_FILTERED", pin2: "net.GND" }} />
     {/* 1.1–1.6 kHz RC. The open collector inverts the pulse without
         changing its cadence. The series resistor limits base current under a 12 V tach fault. */}
     <BZT52C12S name="D_FAN_TACH_GATE" pcbX={22.5} pcbY={-30.3} pcbRotation={90}
-      schX={21.3} schY={-1.8} schRotation={270} schSheetName="FAN"
+      schX={18.5} schY={-4} schRotation={90} schSheetName="FAN"
       connections={{ pin1: "net.FAN_TACH_FILTERED", pin2: "net.GND" }} />
     <MMBT3904_RANGE_100_300_ name="Q_FAN_TACH" pcbX={19} pcbY={-26.25} schX={19.8} schY={-0.6} schSheetName="FAN" />
     <trace from=".Q_FAN_TACH > .pin1" to="net.FAN_TACH_FILTERED" />
     <trace from=".Q_FAN_TACH > .pin2" to="net.GND" />
     <trace from=".Q_FAN_TACH > .pin3" to="net.FAN_TACH" />
     <Resistor0603 name="R_FAN_TACH_DRAIN" resistance="22k" pcbX={15.4} pcbY={-28.7}
-      schX={19.8} schY={2.7} schRotation={270} schSheetName="FAN"
+      schX={20} schY={2.7} schRotation={270} schSheetName="FAN"
       manufacturerPartNumber="0603WAF2202T5E" supplierPartNumbers={{ jlcpcb: ["C31850"] }}
       connections={{ pin1: "net.CTRL_3V3", pin2: "net.FAN_TACH" }} />
 

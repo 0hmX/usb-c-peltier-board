@@ -26,7 +26,7 @@ export function AdjustablePowerStage() {
       <schematictext text="TEC: 2.1–15 V / 0.5–6 A" schX={17.5} schY={6} fontSize={0.25} />
       <schematictext text="72 W maximum" schX={17.5} schY={5.3} fontSize={0.25} />
       <schematictext text="Filtered Kelvin current sense" schX={8.5} schY={-3.2} fontSize={0.25} />
-      <schematictext text="UVLO and hardware shutdown" schX={-7.5} schY={-2.9} fontSize={0.28} />
+      <schematictext text="Converter enable bias and filter" schX={-8.5} schY={-7.35} fontSize={0.28} />
       <schematictext text="5 V logic bias / bypass" schX={-0.5} schY={-7.4} fontSize={0.25} />
       <schematictext text="TI EVM compensation / verify after routing" schX={6.5} schY={-8.5} fontSize={0.25} />
       <netlabel net="GND" connectsTo={[".U_DRIVER > .pin21", ".U_DRIVER > .pin2", ".U_DRIVER > .pin5", ".U_DRIVER > .pin9", ".U_DRIVER > .pin17"]} schX={0.4} schY={-4.2} anchorSide="top" />

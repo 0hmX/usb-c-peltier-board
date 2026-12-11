@@ -111,8 +111,11 @@ test("sheet numbers are contiguous and follow the power paths", () => {
 
 test("the TEC bridge uses MOSFET symbols and the PD eFuse output is named", () => {
   const parts = circuit.db.source_component.list().filter(part => part.name?.startsWith("Q_TEC_"))
-  expect(parts.map(part => part.ftype)).toEqual(Array(4).fill("simple_mosfet"))
+  expect(parts).toHaveLength(4)
+  const symbols = circuit.db.schematic_component.list()
+  expect(parts.map(part => symbols.find(symbol => symbol.source_component_id === part.source_component_id)?.is_box_with_pins))
+    .toEqual(Array(4).fill(false))
   const sheet = circuit.db.schematic_sheet.list().find(item => item.name === "PD_PROTECTION")!
   expect(circuit.db.schematic_net_label.list().some(label =>
-    label.schematic_sheet_id === sheet.schematic_sheet_id && label.text === "VBUS_FUSED")).toBe(true)
+    label.schematic_sheet_id === sheet.schematic_sheet_id && label.text === "VBUS_FUSED" && (label.anchor_position?.y ?? 0) > 0)).toBe(true)
 })

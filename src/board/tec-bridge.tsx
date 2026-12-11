@@ -9,16 +9,16 @@ import { CC0603KRX7R9BB104 as Capacitor100nF } from "../parts/C14663"
 const sheet = "TEC_BRIDGE"
 
 const switches = [
-  { name: "A_HIGH", drain: "TEC_POS", source: "TEC_A", command: "COOL", x: 5, y: 18.4, driverX: -8, driverY: 21.55, schX: -3, schY: 4 },
-  { name: "A_LOW", drain: "TEC_A", source: "GND", command: "HEAT", x: 5, y: 25.8, driverX: -8, driverY: 29.5, schX: -3, schY: -3 },
-  { name: "B_HIGH", drain: "TEC_POS", source: "TEC_B", command: "HEAT", x: 11.6, y: 18.4, driverX: -1, driverY: 21.55, schX: 8, schY: 4 },
-  { name: "B_LOW", drain: "TEC_B", source: "GND", command: "COOL", x: 11.6, y: 25.8, driverX: -1, driverY: 29.5, schX: 8, schY: -3 },
+  { name: "A_HIGH", drain: "TEC_POS", source: "TEC_A", command: "COOL", x: 5, y: 18.4, driverX: -8, driverY: 21.55, schX: -3.8, schY: 3.6 },
+  { name: "A_LOW", drain: "TEC_A", source: "GND", command: "HEAT", x: 5, y: 25.8, driverX: -8, driverY: 29.5, schX: -3.8, schY: -3.6 },
+  { name: "B_HIGH", drain: "TEC_POS", source: "TEC_B", command: "HEAT", x: 11.6, y: 18.4, driverX: -1, driverY: 21.55, schX: 4.8, schY: 3.6 },
+  { name: "B_LOW", drain: "TEC_B", source: "GND", command: "COOL", x: 11.6, y: 25.8, driverX: -1, driverY: 29.5, schX: 4.8, schY: -3.6 },
 ] as const
 
 export function TecBridge() {
   return <>
-    <schematicsheet name={sheet} displayName="Static TEC polarity bridge" sheetIndex={16} />
-    <schematicsheet name="TEC_DIRECTION" displayName="TEC direction and enable" sheetIndex={17} />
+    <schematicsheet name={sheet} displayName="Static TEC polarity bridge" sheetIndex={4} />
+    <schematicsheet name="TEC_DIRECTION" displayName="TEC direction and enable" sheetIndex={5} />
     <group schSheetName={sheet}>
       <schematictext text="Select polarity while the bridge is disabled and TEC current is zero." schX={0} schY={8} fontSize={0.3} />
     </group>
@@ -49,22 +49,25 @@ export function TecBridge() {
           connections={{ pin1: `net.TEC_${mode}`, pin2: "net.GND" }} />
       </Fragment>
     })}
-    {switches.map(({ name, drain, source, command, x, y, driverX, driverY, schX, schY }) => <Fragment key={name}>
-      <CSD18504Q5A name={`Q_TEC_${name}`} pcbX={x} pcbY={y} pcbRotation={180} layer="bottom"
-        schX={schX} schY={schY} schSheetName={sheet} schWidth={1.45}
-        schPinArrangement={{ leftSide: [4], rightSide: [1, 2, 3], bottomSide: [5, 6, 7, 8, 9] }}
-        connections={{ pin1: `net.${source}`, pin2: `net.${source}`, pin3: `net.${source}`,
-          pin4: `net.TEC_GATE_${name}`, pin5: `net.${drain}`, pin6: `net.${drain}`,
-          pin7: `net.${drain}`, pin8: `net.${drain}`, pin9: `net.${drain}` }} />
-      <VOM1271T name={`U_TEC_${name}`} pcbX={driverX} pcbY={driverY} layer="bottom"
-        schX={schX - 4} schY={schY} schSheetName={sheet} schWidth={1.65}
-        schPinArrangement={{ leftSide: [1, 2], rightSide: [4, 3] }}
-        connections={{ pin1: `net.TEC_LED_${name}`, pin2: `net.TEC_${command}_LED_K`,
-          pin3: `net.${source}`, pin4: `net.TEC_GATE_${name}` }} />
-      <Resistor0603 name={`R_TEC_LED_${name}`} resistance="270" pcbX={driverX - 3.5} pcbY={driverY - 2.3} pcbRotation={90} layer="bottom"
-        schX={schX - 7} schY={schY + 1.8} schSheetName={sheet}
-        manufacturerPartNumber="0603WAF2700T5E" supplierPartNumbers={{ jlcpcb: ["C22966"] }}
-        connections={{ pin1: "net.LOGIC_5V", pin2: `net.TEC_LED_${name}` }} />
-    </Fragment>)}
+    {switches.map(({ name, drain, source, command, x, y, driverX, driverY, schX, schY }) => {
+      const gateRight = name.startsWith("B")
+      const side = gateRight ? 1 : -1
+      return <Fragment key={name}>
+        <CSD18504Q5A name={`Q_TEC_${name}`} pcbX={x} pcbY={y} pcbRotation={180} layer="bottom"
+          schX={schX} schY={schY} schSheetName={sheet} gateRight={gateRight}
+          connections={{ pin1: `net.${source}`, pin2: `net.${source}`, pin3: `net.${source}`,
+            pin4: `net.TEC_GATE_${name}`, pin5: `net.${drain}`, pin6: `net.${drain}`,
+            pin7: `net.${drain}`, pin8: `net.${drain}`, pin9: `net.${drain}` }} />
+        <VOM1271T name={`U_TEC_${name}`} pcbX={driverX} pcbY={driverY} layer="bottom"
+          schX={schX + 4.4 * side} schY={schY} schSheetName={sheet} schWidth={2.3}
+          schPinArrangement={gateRight ? { leftSide: [4, 3], rightSide: [1, 2] } : { leftSide: [1, 2], rightSide: [4, 3] }}
+          connections={{ pin1: `net.TEC_LED_${name}`, pin2: `net.TEC_${command}_LED_K`,
+            pin3: `net.${source}`, pin4: `net.TEC_GATE_${name}` }} />
+        <Resistor0603 name={`R_TEC_LED_${name}`} resistance="270" pcbX={driverX - 3.5} pcbY={driverY - 2.3} pcbRotation={90} layer="bottom"
+          schX={schX + 7.5 * side} schY={schY + 1.8} schSheetName={sheet}
+          manufacturerPartNumber="0603WAF2700T5E" supplierPartNumbers={{ jlcpcb: ["C22966"] }}
+          connections={{ pin1: "net.LOGIC_5V", pin2: `net.TEC_LED_${name}` }} />
+      </Fragment>
+    })}
   </>
 }

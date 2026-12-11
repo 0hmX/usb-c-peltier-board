@@ -7,7 +7,7 @@ const pinLabels = {
 
 export const A_0451007_MRL = (props: ChipProps<typeof pinLabels>) => {
   return (
-    <chip
+    <fuse currentRating="7A" voltageRating="125V"
       pinLabels={pinLabels}
       symbol={
         <symbol>
