@@ -120,7 +120,7 @@ uint16_t pd_input_current_limit(const pd_settings *s, uint32_t budget_uw, uint16
   return (uint16_t)(ma > PD_MAX_REF_MA ? PD_MAX_REF_MA : ma / 50u * 50u);
 }
 
-pd_drive pd_budget_drive(const pd_settings *s, uint32_t budget_uw, pd_drive ceilings, uint16_t load_mohm) {
+pd_drive pd_budget_drive(const pd_settings *s, uint32_t budget_uw, pd_drive ceilings, uint32_t load_mohm) {
   uint16_t conservative = pd_input_current_limit(s, budget_uw, ceilings.mv);
   if (ceilings.ma <= conservative) return ceilings;
   if (!load_mohm) return (pd_drive){ceilings.mv, conservative};
@@ -133,7 +133,7 @@ pd_drive pd_budget_drive(const pd_settings *s, uint32_t budget_uw, pd_drive ceil
   while (low < high) {
     unsigned step = (low + high + 1u) / 2u;
     uint32_t ma = step * 50u;
-    uint32_t loaded_mv = (load_mohm * ma + 999u) / 1000u;
+    uint32_t loaded_mv = ((uint64_t)load_mohm * ma + 999u) / 1000u;
     loaded_mv = (loaded_mv * 105u + 99u) / 100u;
     uint32_t mv = loaded_mv < ceilings.mv ? loaded_mv : ceilings.mv;
     if (mv < PD_MIN_REF_MV) mv = PD_MIN_REF_MV;
