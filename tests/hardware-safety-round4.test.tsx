@@ -139,10 +139,12 @@ test("production placements orient pin 1 over the Gerber copper land", async () 
 
 test("probe pinout is local to the probes and RUN is reserved for the status LED", () => {
   const labels = board.db.pcb_silkscreen_text.list().filter(label => label.layer === "top")
-  const pinouts = labels.filter(label => label.text.replace(/\s|=/g, "") === "13V32DATA3GND")
+  const pinout = ["1 3V3", "2 DATA", "3 GND"]
   const defects = ["J_HOT_SENSOR", "J_COLD_SENSOR"].filter(name => {
     const position = findPcbPart(board, name)!.center
-    return !pinouts.some(label => Math.hypot(position.x - label.anchor_position.x, position.y - label.anchor_position.y) <= 14)
+    const required = name === "J_COLD_SENSOR" ? [...pinout, "4 NC"] : pinout
+    return required.some(text => !labels.some(label => label.text === text &&
+      Math.hypot(position.x - label.anchor_position.x, position.y - label.anchor_position.y) < 12))
   })
   expect({
     missingLocalProbePinout: defects,

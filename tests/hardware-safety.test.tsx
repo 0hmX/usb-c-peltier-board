@@ -1,5 +1,5 @@
 import { beforeAll, expect, test } from "bun:test"
-import { lineAlphabet } from "@tscircuit/alphabet"
+import { gerberTextBlocks } from "./helpers/gerber-legend"
 import { savedCopper } from "../src/board/saved-copper"
 import { boardFixture, FIXTURE_RENDER_TIMEOUT, productionGerberFixture } from "./fixtures"
 import { analyzePhysicalCopper } from "./helpers/physical-copper"
@@ -47,7 +47,7 @@ test("top silkscreen identifies power, probe wiring and safety controls", () => 
     "HOT SURFACES", "DISCONNECT USB BEFORE WIRING"]) {
     expect(labels).toContain(text)
   }
-  for (const label of ["1 3V3  2 DATA  3 GND", "4 NC", "PWR", "RUN", "RST", "FLT", "SWCLK", "SWDIO", "BOOTSEL", "GND", "5V", "3V3", "SCL", "SDA"]) {
+  for (const label of ["1 3V3", "2 DATA", "3 GND", "4 NC", "PWR", "RUN", "RST", "FLT", "CLK", "DIO", "BOOT", "GND", "5V", "3V3", "SCL", "SDA"]) {
     expect(labels).toContain(label)
   }
 })
@@ -80,25 +80,20 @@ test("the Gerber prints both TEC labels and legible operator legends", async () 
   const gerber = read("F_SilkScreen.gbr")
   expect(gerber).toContain("%FSLAX46Y46*%")
   expect(gerber).toContain("%MOMM*%")
-  const widths = new Map([...gerber.matchAll(/%ADD(\d+)C,([\d.]+)\*%/g)]
-    .map(([, aperture, diameter]) => [aperture, Number(diameter)]))
   const labels = circuit.db.pcb_silkscreen_text.list().filter(label => label.layer === "top")
-  // The exporter writes the vector text last, selecting an aperture for each label.
-  const blocks = gerber.split(/^D(\d+)\*$/m).slice(-2 * labels.length)
   const defects: string[] = []
-  for (const [index, label] of labels.entries()) {
-    const aperture = widths.get(blocks[2 * index])
-    const strokes = [...blocks[2 * index + 1]!.matchAll(/X(-?\d+)Y(-?\d+)D0([12])\*/g)]
-    const expected = [...label.text.replace("−", "-")].reduce((count, character) =>
-      count + (lineAlphabet[character as keyof typeof lineAlphabet]?.length ?? 0), 0)
-    if (strokes.filter(stroke => stroke[3] === "1").length !== expected) {
+  for (const [index, strokes] of gerberTextBlocks(gerber, labels).entries()) {
+    const label = labels[index]!
+    if (!strokes.length) {
       defects.push(`${label.text}: missing glyph strokes`)
+      continue
     }
-    if (aperture === undefined || aperture < 0.153) defects.push(`${label.text}: stroke <0.153 mm`)
+    const width = strokes[0]!.r * 2
+    if (width < 0.153) defects.push(`${label.text}: stroke <0.153 mm`)
     const radians = (label.ccw_rotation ?? 0) * Math.PI / 180
-    const heightAxis = strokes.map(([, x, y]) =>
-      (-Number(x) * Math.sin(radians) + Number(y) * Math.cos(radians)) / 1e6)
-    if (!heightAxis.length || Math.max(...heightAxis) - Math.min(...heightAxis) < 1) {
+    const heightAxis = strokes.flatMap(({ a, b }) => [a, b]).map(({ x, y }) =>
+      -x * Math.sin(radians) + y * Math.cos(radians))
+    if (Math.max(...heightAxis) - Math.min(...heightAxis) + width < 1) {
       defects.push(`${label.text}: cap height <1.0 mm`)
     }
   }

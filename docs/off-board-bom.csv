@@ -2,10 +2,9 @@ Quantity per assembly,Part or specification,Function,Source
 1,HiLetgo TEC1-12706 (B00M1PM7H6),Peltier module,https://www.amazon.com/dp/B00M1PM7H6
 2,HiLetgo DS18B20 (B00M1PM55K),HOT and COLD probes,https://www.amazon.com/dp/B00M1PM55K
 1,Noctua NF-A8 PWM,12 V fan with tach,https://www.noctua.at/en/products/nf-a8-pwm/specifications
-1,ATS-61800W-C2-R0,Hot-side heatsink,https://www.qats.com/Product/Heat-Sinks/BGA-Heat-Sink---High-Performance/fanSINK%E2%84%A2-with-maxiGRIP%E2%84%A2-Attachment/ATS-61800W-C2-R0/3631.aspx
 2,Cable Matters 201440 1 m,PD power and USB programming,https://www.cablematters.com/pc-1532-123-usb-c-20-charging-cable-with-240w-power-delivery.aspx
 1,XT30U-M with 16 AWG pigtail,TEC output harness,https://www.rotorama.com/assets/docs/bae76e5fdfd79e5ff9e41b743533a9f2/47768-1/amass-xt30u-konektor-manual-en.pdf
 1,JST PHR-3 with SPH-002T-P0.5S,HOT probe harness,https://www.jst.com/wp-content/uploads/2021/08/ePH-new.pdf
 1,JST XAP-04V-1 with SXA-001T-P0.6,COLD probe harness,https://www.jst.com/wp-content/uploads/2021/01/eXA-WB-new.pdf
-4,M3 standoffs,PCB mounting,pcb-fabrication.md
+4,M3 standoffs (8 mm in assembly model),PCB mounting,pcb-fabrication.md
 1,1 mm rigid insulating sheet,Insulate underside of the PCB,pcb-fabrication.md

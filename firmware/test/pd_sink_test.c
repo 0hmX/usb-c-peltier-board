@@ -60,6 +60,18 @@ int main(void) {
   bus_ok = false;
   pd_power_tick(&power, &sink, 1500, true, false);
   assert(power.contract.mv == 0 && requests == 3);
+  bus_ok = true;
+  requests = 0;
+  power = (pd_power){0};
+  source[3] = (pd_offer){15000, 3000};
+  source[5] = (pd_offer){20000, 5000};
+  observed = source[3];
+  pd_power_tick(&power, &sink, 0, true, true);
+  assert(requests == 1 && requested.mv == 20000);
+  for (uint32_t now = 10; now < 3500; now += 10)
+    pd_power_tick(&power, &sink, now, true, true);
+  assert(power.contract.mv == 15000 && power.contract.ma == 3000);
+  assert(requests == 2 && requested.mv == 15000);
   puts("PD sink tests passed: offer selection, fan eligibility, ties, confirmation, contract loss and I²C errors.");
   return 0;
 }
