@@ -32,7 +32,7 @@ export function ProbePort({ index, pt100, sheet, schY, pcbX, pcbY }: {
       signals={[forcePlus, sensePlus, senseMinus, forceMinus]} />
 
     <Res name={`${component}1`} part={pt100 ? "pt100Feed" : "ntc"} {...position(-4, 0.9)} {...bottom(11.4, 3.7)} a="EXC" b={forcePlus} />
-    <Res name={`${component}2`} part={pt100 ? "pt100Return" : "link"} {...position(-4, -2.5)} {...bottom(14.75, 5.2)} a={forceMinus} b="GND" />
+    <Res name={`${component}2`} part={pt100 ? "pt100Return" : "link"} {...position(-4, -2.5)} {...bottom(14.75, 5.2)} pcbRotation={index === 3 ? 180 : 0} a={forceMinus} b="GND" />
     <Res name={`${component}3`} part="bias" {...position(-1.5, 2.7)} {...bottom(11.4, 2)} a="EXC" b={sensePlus} />
     <Res name={`${component}4`} part="bias" {...position(-2.4, -1.6)} {...bottom(8.2, 3.7)} pcbRotation={pcbX < 0 ? 180 : 0} a="EXC" b={senseMinus} />
 

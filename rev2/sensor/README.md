@@ -4,7 +4,7 @@ Hardware is untested. This 44 × 26 mm, four-layer schematic uses the two-ADC de
 
 ## Connections and population
 
-J5 and J6 are Qwiic in/out on the same net, with pins GND, 3.3 V, SDA, SCL in that order. Start at 100 kHz with the 2.2 kΩ pull-ups on Control. Leave R5/R6 unpopulated in that configuration. Fit them for a standalone test only when the host has no pull-ups. Use one 3.3 V source, keep expansion loading within Control's 50 mA allocation, and validate 150 pF per line and up to 300 mm total cable. FB1 filters the analog supply. Both ADS1219s take REFP and AVDD from the same `EXC` net as the probe bias. Their reference negative, AGND, DGND and exposed pads share the local ground.
+J5 and J6 are Qwiic in/out on the same bus, with pins GND, 3.3 V, SDA, SCL in that order. Both plugs face the panel's exposed right edge. Start at 100 kHz with the 2.2 kΩ pull-ups on Control. Leave R5/R6 unpopulated in that configuration. Fit them for a standalone test only when the host has no pull-ups. Use one 3.3 V source, keep expansion loading within Control's 50 mA allocation, and validate 150 pF per line and up to 300 mm total cable. FB1 filters the analog supply. Both ADS1219s take REFP and AVDD from the same `EXC` net as the probe bias. Their reference negative, AGND, DGND and exposed pads share the local ground.
 
 | Bus | 7-bit address | Device |
 | --- | --- | --- |

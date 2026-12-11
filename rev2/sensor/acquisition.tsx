@@ -71,15 +71,15 @@ export function QwiicInterface() {
   const diagnose = { schSheetName: "QWIIC", schSectionName: "DIAGNOSTICS" }
   return <>
 
-    <QwiicHeader name="J5" {...bus} schX={-12} schY={7} pcbX={-18.65} pcbY={7.5} pcbRotation={270}
+    <QwiicHeader name="J5" {...bus} schX={-12} schY={7} pcbX={18.65} pcbY={7.5} pcbRotation={90}
       schPinArrangement={{ rightSide: [1, 2, 3, 4] }} />
-    <QwiicHeader name="J6" {...bus} schX={-3} schY={7} pcbX={18.65} pcbY={7.5} pcbRotation={90}
+    <QwiicHeader name="J6" {...bus} schX={-3} schY={7} pcbX={18.65} pcbY={-7.5} pcbRotation={90}
       schPinArrangement={{ leftSide: [1, 2, 3, 4] }} />
-    <Res name="R5" {...bus} part="i2c" doNotPlace schX={-8.4} schY={3.5} pcbX={-14} pcbY={4.5}
+    <Res name="R5" {...bus} part="i2c" doNotPlace schX={-8.4} schY={3.5} pcbX={14} pcbY={4.5}
       a="V3V3" b="SDA" />
-    <Res name="R6" {...bus} part="i2c" doNotPlace schX={-5.6} schY={3.5} pcbX={-20.75} pcbY={-3} pcbRotation={90}
+    <Res name="R6" {...bus} part="i2c" doNotPlace schX={-5.6} schY={3.5} pcbX={21.05} pcbY={-2.25} pcbRotation={90}
       a="V3V3" b="SCL" />
-    <EsdArray name="D5" {...bus} schX={-12} schY={3.2} pcbX={-18.65} pcbY={7.5} layer="bottom"
+    <EsdArray name="D5" {...bus} schX={-12} schY={3.2} pcbX={18.65} pcbY={7.5} layer="bottom"
       signals={["SDA", "SCL", "V3V3", "GND"]} />
 
 

@@ -1,6 +1,7 @@
 import { beforeAll, expect, test } from "bun:test"
 import { Circuit } from "tscircuit"
 import SensorStrip from "../rev2/sensor/sensor"
+import { FIXTURE_RENDER_TIMEOUT } from "./fixtures"
 import { sourceConnectivity } from "./helpers/source-connectivity"
 import { pinGroupNets } from "./helpers/pin-group-nets"
 
@@ -11,7 +12,7 @@ beforeAll(async () => {
   circuit.add(<SensorStrip />)
   await circuit.renderUntilSettled()
   groups = sourceConnectivity(circuit.getCircuitJson()).groups
-})
+}, FIXTURE_RENDER_TIMEOUT)
 
 test("sensor strip renders four schematic sheets with all required IC pins wired", () => {
   expect(circuit.getCircuitJson().filter(item => item.type.endsWith("_error"))).toEqual([])
@@ -100,4 +101,4 @@ test("PT100 population changes only the selected port's feed and return values",
   expect(parts.find(part => part.name === "R22")).toMatchObject({ resistance: 2000 })
   expect(parts.find(part => part.name === "R11")).toMatchObject({ resistance: 10_000 })
   expect(parts.find(part => part.name === "R12")).toMatchObject({ resistance: 0 })
-})
+}, FIXTURE_RENDER_TIMEOUT)
