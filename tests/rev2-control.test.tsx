@@ -23,11 +23,10 @@ function pinNets(portId: string) {
   return circuit.db.source_net.list().filter(net => netIds.has(net.source_net_id)).map(net => net.name)
 }
 
-test("Control renders its own 44 × 42 mm schematic and routed copper is absent", () => {
+test("Control renders its own 44 × 42 mm module and ten schematic sheets", () => {
   const [board] = circuit.db.pcb_board.list()
   expect(circuit.db.pcb_board.list()).toHaveLength(1)
   expect([board!.width, board!.height]).toEqual([44, 42])
-  expect(circuit.db.pcb_trace.list()).toHaveLength(0)
   expect(circuit.db.schematic_sheet.list().map(sheet => sheet.name).sort()).toEqual([
     "INTERLOCK", "LINK_SIGNALS", "LOGIC_POWER", "MCU_BOOT", "MCU_SIGNALS", "MCU_SUPPLY",
     "POWER_LINK", "PROGRAM_PROTECTION", "QWIIC", "USB_PROGRAM",

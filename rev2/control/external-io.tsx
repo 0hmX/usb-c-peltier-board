@@ -19,7 +19,7 @@ export function Interlock() {
     <solderjumper name="SJ_STOP" footprint="solderjumper2" pcbX={-10.2} pcbY={-12.05}
       schX={-10} schY={0.5} schSheetName={safety} doNotPlace
       connections={{ pin1: "net.LOOP_OUT", pin2: "net.LOOP_MID" }} />
-    <solderjumper name="SJ_THERMOSTAT" footprint="solderjumper2" pcbX={-2.65} pcbY={-12.95}
+    <solderjumper name="SJ_THERMOSTAT" footprint="solderjumper2" pcbX={-2.65} pcbY={-13.18}
       schX={-3.6} schY={0.5} schRotation={180} schSheetName={safety} doNotPlace
       connections={{ pin1: "net.LOOP_MID", pin2: "net.LOOP_BACK" }} />
     <TPD2E2U06DCKR name="D_LOOP_ESD" pcbX={-10.25} pcbY={-5.35}
@@ -37,7 +37,7 @@ export function Interlock() {
     <AO3400A name="Q_LOOP_TEST" pcbX={-18.6} pcbY={-12.3} layer="bottom" schX={9} schY={-0.2} schSheetName={safety}
       connections={{ pin1: "net.LOOP_TEST", pin2: "net.GND", pin3: "net.LOOP_TEST_DRAIN" }} />
     <R name="R_LOOP_TEST_OFF" value="100k" from="LOOP_TEST" to="GND"
-      schSheetName={safety} sch={[5, -3.5]} pcb={[-2.35, -16.75]} vertical />
+      schSheetName={safety} sch={[5, -3.5]} pcb={[-2.35, -17.13]} vertical />
     <group schSheetName={safety}>
       <schematictext text="Fit two removable shorting plugs at assembly. Leave solder bypasses open."
         schX={-1} schY={7.5} fontSize={0.32} />

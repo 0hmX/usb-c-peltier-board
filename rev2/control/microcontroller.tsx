@@ -30,12 +30,12 @@ const decoupling = [
   ["IOVDD42", "100nF", "CTRL_3V3", -1, 5, 3.87, 0.600071, 0],
   ["IOVDD49", "100nF", "CTRL_3V3", 0.85, 5, -1.82, 2.9, 90],
   ["ADC", "100nF", "CTRL_3V3", 2.7, 5, 4.3, 1.75, 0],
-  ["USB_VDD", "100nF", "CTRL_3V3", 4.55, 5, -0.6, 3.125, 90],
+  ["USB_VDD", "100nF", "CTRL_3V3", 4.55, 5, -0.8, 3.125, 90],
   ["DVDD23", "100nF", "RP_CORE_1V1", 3, -4.5, 0.05, -7.275, 270],
-  ["DVDD50", "100nF", "RP_CORE_1V1", 4.8, -4.5, -3.1, 3.1, 0],
+  ["DVDD50", "100nF", "RP_CORE_1V1", 4.8, -4.5, -1.28, 4.31, 0],
   ["VREG_IN", "1uF", "CTRL_3V3", 6.4, 5, 2.55, 3.58, 90],
   ["VREG_OUT", "1uF", "RP_CORE_1V1", 6.6, -4.5, 1.1, 3.58, 90],
-  ["MCU_BULK", "10uF", "CTRL_3V3", 8.25, 5, -3.62, -7.26, 0],
+  ["MCU_BULK", "10uF", "CTRL_3V3", 8.25, 5, 4.48, -5.52, 90],
 ] as const
 
 export function Microcontroller() {
@@ -98,7 +98,7 @@ export function Microcontroller() {
     <TS_1187A_B_A_B name="SW_RESET" schSheetName={boot} schX={-5.5} schY={-6.5} pcbX={-5.4} pcbY={17.7}
       connections={{ pin1: "net.MCU_RUN", pin2: "net.MCU_RUN", pin3: "net.GND", pin4: "net.GND" }} />
     <R name="R_BOOTSEL" value="1k" from="BOOTSEL_SW" to="QSPI_SS" schSheetName={boot}
-      sch={[6, -3.5]} pcb={[-2.3, -15.1]} />
+      sch={[6, -3.5]} pcb={[-2.3, -15.29]} />
     <TS_1187A_B_A_B name="SW_BOOTSEL" schSheetName={boot} schX={9.5} schY={-3.5} pcbX={3.1} pcbY={-17.2}
       connections={{ pin1: "net.BOOTSEL_SW", pin2: "net.BOOTSEL_SW", pin3: "net.GND", pin4: "net.GND" }} />
     {([
